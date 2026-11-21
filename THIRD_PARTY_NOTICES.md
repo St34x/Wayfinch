@@ -1,13 +1,16 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Third-party notices
 
-**The source tree bundles two third-party items:** the vendored G2 driver source and one text, both listed below. Every
+**The source tree bundles four third-party items:** the vendored G2 driver source, the Silero VAD model with two files
+ported from its Java example, one file ported from MentraOS (`PcmFrameAssembler`) and one text (the Contributor
+Covenant), all listed below; the two binary dependencies listed with them (LC3 decoder, ONNX Runtime) are fetched at
+build time, not stored in the tree. Every
 other file in this repository is Wayfinch's own work under the Apache License 2.0 ([`LICENSE`](LICENSE),
 [`NOTICE`](NOTICE)).
 
 ## Vendored G2 driver (`android/third_party/g2-driver/`)
 
-- Component: the driver layer for Even Realities G2 glasses (three Kotlin files) of the MentraOS project.
+- Component: the driver layer for Even Realities G2 glasses (five Kotlin files) of the MentraOS project.
 - Source: <https://github.com/Mentra-Community/MentraOS>, commit `51f16163a8ab363ede97f635fbad05bbd780c451`; paths,
   per-file hashes, package mapping and the modification log: [`UPSTREAM.md`](android/third_party/g2-driver/UPSTREAM.md).
 - Copyright: 2026 Mentra Labs, Inc. (as stated in the upstream LICENSE).
@@ -16,7 +19,68 @@ other file in this repository is Wayfinch's own work under the Apache License 2.
   copied files carry no copyright header of their own.
 - Changes: each copied file starts with an SPDX line and a "Copied from ...; modified by The Wayfinch Authors" line, and
   its `package`/`import` prefix is rewritten into this project's namespace; later modifications are listed in
-  `UPSTREAM.md`. Nothing is compiled from it yet.
+  `UPSTREAM.md`. The files compile into the library `:third_party:g2-driver`, which `:glasses` depends on in main code;
+  the app module `:app` depends on `:glasses`, so this code ships in the app. Host shims of ours (listed in
+  `UPSTREAM.md`) stand in for the upstream classes that are not copied.
+
+## LC3 decoder (`com.mentraglass:lc3Lib:3.3.0-dev.595`, binary dependency)
+
+- Component: the prebuilt LC3 codec library of the MentraOS project (AAR from Maven Central, pinned by SHA-256 in
+  `android/gradle/verification-metadata.xml`), used by `:audio` to decode the glasses microphone (T1.453).
+- Licence: Apache License 2.0 (its POM). It bundles Google liblc3 (Copyright 2022 Google LLC, Apache-2.0) and
+  rnnoise (BSD-3-Clause) inside `liblc3.so`; the same JNI sources are at
+  `mobile/modules/bluetooth-sdk/android/lc3Lib/` of MentraOS commit `51f16163a8ab363ede97f635fbad05bbd780c451`.
+- Not in the source tree: Gradle resolves the pinned artifact; it ships inside the app APK.
+
+## ONNX Runtime (`com.microsoft.onnxruntime:onnxruntime-android:1.22.0`, binary dependency)
+
+- Component: Microsoft ONNX Runtime for Android (AAR from Maven Central, pinned by SHA-256 in
+  `android/gradle/verification-metadata.xml`), used by `:audio` to run the Silero VAD model of the speech gate.
+- Licence: MIT (its POM), Copyright (c) Microsoft Corporation.
+- Not in the source tree: Gradle resolves the pinned artifact; it ships inside the app APK.
+
+## Silero VAD (model `android/audio/src/main/assets/silero_vad.onnx` and two ported files)
+
+- Component: the Silero VAD model `src/silero_vad/data/silero_vad.onnx` (2,327,524 B, SHA-256
+  `1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3`), copied unchanged, and the official Java example
+  (`examples/java-example`, `SlieroVadOnnxModel.java`, `SlieroVadDetector.java`) ported to Kotlin in
+  `android/audio/src/main/kotlin/app/hudcompanion/audio/vad/SileroOnnx.kt` and `VadDetector.kt`.
+- Source: <https://github.com/snakers4/silero-vad>.
+- Licence: MIT, Copyright (c) 2020-present Silero Team.
+- Licence text (the Silero repository `LICENSE`, verbatim):
+
+```text
+MIT License
+
+Copyright (c) 2020-present Silero Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## PCM frame assembler (MentraOS, ported file)
+
+- Component: `PcmFrameAssembler` of
+  `mobile/modules/bluetooth-sdk/android/src/main/java/com/mentra/bluetoothsdk/stt/SpeechActivityEngine.kt`, ported to
+  `android/audio/src/main/kotlin/app/hudcompanion/audio/vad/PcmFrameAssembler.kt` (our package, explicit API, no
+  silence feed).
+- Source: <https://github.com/Mentra-Community/MentraOS>.
+- Licence: Apache License 2.0, Copyright 2026 Mentra Labs, Inc. (as stated in the upstream LICENSE).
 
 ## Contributor Covenant (`CODE_OF_CONDUCT.md`)
 
@@ -39,7 +103,9 @@ Dependencies are not bundled. They are installed separately and keep their own l
   and `PyYAML` (operator CLI only) only through extras that pull it in, so a Hermes installed without them lacks
   those libraries.
 - **Development** (tests and quality gates): pinned with SHA-256 hashes in `requirements-dev.txt`; the pinned
-  gitleaks binary is downloaded and checksum-verified by `tools/secret-scan.sh`.
+  gitleaks binary is downloaded and checksum-verified by `tools/secret-scan.sh`. The SAST and dependency scanners
+  (opengrep, OSV-Scanner) are downloaded by `make security-fetch` and checksum-verified before every run; they are not
+  redistributed and not bundled (details and licences: [`docs/dependencies.md`](docs/dependencies.md)).
 
 Each direct dependency, with its version and SPDX licence identifier, is listed in
 [`docs/dependencies.md`](docs/dependencies.md).

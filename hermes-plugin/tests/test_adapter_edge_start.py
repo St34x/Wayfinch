@@ -80,10 +80,12 @@ def test_an_unexpected_start_error_is_the_retryable_fatal_error_with_the_type_on
 def test_a_failing_listener_stop_still_cleans_up_runner_and_last_seen(adapter_module):  # noqa: F811 - imported fixture
     recorder = _Recorder(True)
     check = types.SimpleNamespace(close=lambda: recorder.calls.append("revoked"))  # the frame check's poll
-    edge = adapter_module._Edge(recorder, recorder, recorder, _OutboxRecorder(recorder.calls), recorder, check)
+    revoker = types.SimpleNamespace(close=lambda: recorder.calls.append("revoker"))  # its retries (T1.63c)
+    outbox = _OutboxRecorder(recorder.calls)
+    edge = adapter_module._Edge(recorder, recorder, recorder, outbox, recorder, check, revoker)
     with pytest.raises(RuntimeError, match="stop failed"):
         asyncio.run(edge.stop())
-    assert recorder.calls == ["revoked", "listener", "runner", "outbox", "last_seen"]
+    assert recorder.calls == ["revoked", "revoker", "listener", "runner", "outbox", "last_seen"]
 
 
 def test_a_failing_edge_stop_still_shuts_gate_pool_and_marks_disconnected(adapter_module):  # noqa: F811 - imported fixture

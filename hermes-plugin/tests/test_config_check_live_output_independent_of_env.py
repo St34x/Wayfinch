@@ -3,7 +3,7 @@
 or of the process environment, whether config-derived text equals, contains or is padded around it, or the
 ``config.yaml`` holds a ``${VAR}`` reference to it. A reference is not evaluated (``glasses.hermes_refs``): the field
 prints one fixed line and its checks are skipped, so a reader cannot test a guess against a secret (a tool set
-compared with the ``telegram`` one, a route ``chat_id`` compared with a lane name).
+compared with the ``api_server`` one, a route ``chat_id`` compared with a lane name).
 
 Each scenario runs the same ``config.yaml`` twice, once without the canary and once with it, and the two outputs must
 be byte-identical. Where the config itself holds a ``${VAR}`` the pair is "the canary vs another value of the same
@@ -53,8 +53,8 @@ def _clarify_ref(c):
     c["agent"]["clarify_timeout"] = "${C}"
 
 
-def _toolset_oracle(c):  # the tool set of glasses equals the telegram one iff C equals the guess written next to it
-    c["platform_toolsets"].update(glasses=["web", "${C}"], telegram=["web", "hunter2guess"])
+def _toolset_oracle(c):  # the tool set of glasses equals the api_server one iff C equals the guess written next to it
+    c["platform_toolsets"].update(glasses=["web", "${C}"], api_server=["web", "hunter2guess"])
 
 
 def _route_oracle(c):  # the route matches the lane iff C is the lane's name
@@ -66,7 +66,7 @@ def _ancestor_ref(key: str):  # the whole mapping a checked key lives in is one 
 
 
 def _every_profile_field(c):
-    c["platform_toolsets"].update(glasses=["web", "${C}"], telegram=["web", "guess"])
+    c["platform_toolsets"].update(glasses=["web", "${C}"], api_server=["web", "guess"])
     c["stt"].update(provider="${C}", language="${C}")
     _clarify_ref(c)
     _approvals_ref(c)
@@ -198,7 +198,7 @@ def test_real_live_output_is_byte_identical_with_and_without_the_canary(config, 
 @pytest.mark.parametrize("value", ["work", "assistant", "profile", "terminal", "localhost", "stt.provider", "wss"])
 def test_a_value_in_the_facts_changes_no_line_of_the_live_report(tmp_path, value):
     write_home(tmp_path)
-    odd = _profile(stt_provider="", glasses_tools=frozenset({"web", "terminal"}), telegram_tools=frozenset({"web"}))
+    odd = _profile(stt_provider="", glasses_tools=frozenset({"web", "terminal"}), api_server_tools=frozenset({"web"}))
     cfg = gcfg.load({"public_url": "wss://glasses.example.com/ws", "lanes": ["assistant", "work", "ghost"]})
 
     def report(values):

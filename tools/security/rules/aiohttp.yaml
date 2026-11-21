@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# aiohttp limits: an explicit body size, message size and read bound are decisions, not defaults.
+rules:
+  - id: wayfinch.aiohttp-app-no-client-max-size
+    languages: [python]
+    severity: ERROR
+    message: web.Application(...) without client_max_size= leaves the request body limit implicit; set it.
+    patterns:
+      - pattern: web.Application(...)
+      - pattern-not: web.Application(..., client_max_size=..., ...)
+
+  - id: wayfinch.aiohttp-websocket-no-max-msg-size
+    languages: [python]
+    severity: ERROR
+    message: web.WebSocketResponse(...) without max_msg_size= leaves the message size limit implicit; set it.
+    patterns:
+      - pattern: web.WebSocketResponse(...)
+      - pattern-not: web.WebSocketResponse(..., max_msg_size=..., ...)
+
+  - id: wayfinch.aiohttp-unbounded-stream-read
+    languages: [python]
+    severity: ERROR
+    message: Reading a request stream to EOF is unbounded; read in bounded chunks and count the bytes.
+    pattern-either:
+      - pattern: $X.content.read()
+      - pattern: $X.content.read(-1)

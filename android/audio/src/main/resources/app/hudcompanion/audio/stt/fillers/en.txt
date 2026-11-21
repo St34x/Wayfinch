@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# English fillers: only sounds that are never a word in ru, uk, en or fr. One base spelling per line, lower case,
+# whole word; held letters (ummm, uhhh, hmmm, ermm) are the filter's rule.
+# NOT here on purpose: "like", "so", "well", "you know", "i mean", "er" (real words or phrases); "mm" (millimetres);
+# "hum" (a verb).
+uh
+um
+uhm
+hmm
+mmm
+erm

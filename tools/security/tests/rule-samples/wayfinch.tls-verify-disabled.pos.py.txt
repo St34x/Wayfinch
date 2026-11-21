@@ -1,0 +1,12 @@
+import ssl
+
+import aiohttp
+
+
+async def fetch(url):
+    context = ssl.create_default_context()
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    async with aiohttp.ClientSession() as session:
+        await session.get(url, ssl=False)
+        return aiohttp.TCPConnector(verify_ssl=False)

@@ -169,5 +169,14 @@ else
 	ok "key only in the index is detected"
 fi
 
+# Q11. The config allowlists suppress findings with no reason or expiry: the effective .gitleaks.toml (comments and
+# blank lines aside) is pinned here, so a new allowlist, path, regex or stopword is a reviewed diff of this test.
+printf '%s\n' 'title = "Wayfinch secret scan"' '[extend]' 'useDefault = true' '[[allowlists]]' \
+	'description = "Deliberately fake secrets used as test fixtures (never real credentials)"' \
+	"paths = ['''(^|/)tests/fixtures/fake-secrets/''']" >"$WORK/toml-want"
+grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$ROOT/.gitleaks.toml" >"$WORK/toml-got" || true
+cmp -s "$WORK/toml-want" "$WORK/toml-got" && ok ".gitleaks.toml allowlists equal the pinned set" ||
+	bad ".gitleaks.toml changed: review the suppression, then update the pin in this test"
+
 echo "test_secret_scan_edges: $PASS passed, $FAIL failed, $NOTE notes"
 [ "$FAIL" -eq 0 ]

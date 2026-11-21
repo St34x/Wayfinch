@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The app's one notification listener (app/src/test/.../sat/ManifestRules.kt notificationListener(): declared once,
+     the bind permission, exactly one filter with only the listener action, no own process, no service type,
+     enabled="false" until the Notifications master switch is on, exported="false"). <queries> holds only the
+     MAIN/LAUNCHER intent, so the app list holds launcher apps and QUERY_ALL_PACKAGES stays denied (queries()). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application>
+        <service
+            android:name="app.hudcompanion.notifications.PhoneNotificationListener"
+            android:enabled="false"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- T1.371 [operator 2026-11-04]: the screenshots setting of the Settings page (PH61). Off by default. -->
+    <string name="app_settings_screenshots">Allow screenshots</string>
+    <string name="app_settings_screenshots_hint">Off by default. When on, the screens of this app can be captured, except the enrolment screens and dialogs, which stay protected. It applies to each screen when it opens or comes back. Only this phone\'s own screenshots are affected.</string>
+    <string name="app_settings_screenshots_failed">The setting could not be saved. Nothing changed.</string>
+</resources>

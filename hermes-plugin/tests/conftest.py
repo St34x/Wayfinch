@@ -24,6 +24,30 @@ if str(PLUGIN_ROOT) not in sys.path:
 HERMES_MODULES = ("gateway", "hermes_cli", "hermes_constants", "run_agent", "tools", "agent")
 
 
+def leaf_commands_with_a_config_flag() -> set[str]:
+    """Names of the ``glasses-admin`` leaf subcommands that declare ``--config``, read off ``build_parser()``.
+
+    The admin test files keep a table of the argv of each such command; each one checks its table against this
+    set, so a new subcommand with ``--config`` cannot be left out of the file-kind, URL and special-file cases.
+    """
+    import argparse
+
+    from glasses import admin
+
+    found: set[str] = set()
+
+    def walk(parser: argparse.ArgumentParser, prefix: str) -> None:
+        subs = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
+        for action in subs:
+            for name, sub in action.choices.items():
+                walk(sub, f"{prefix} {name}".strip())
+        if not subs and any("--config" in a.option_strings for a in parser._actions):
+            found.add(prefix)
+
+    walk(admin.build_parser(), "")
+    return found
+
+
 def hermes_modules_loaded() -> list[str]:
     return sorted(name for name in sys.modules if name.split(".", 1)[0] in HERMES_MODULES)
 

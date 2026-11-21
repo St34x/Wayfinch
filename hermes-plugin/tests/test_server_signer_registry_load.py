@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Upgrades against the signer's registry file while the signer rewrites it (T1.179): concurrent upgrades see only
-whole files, a bad file gives 401 and nothing else, and a large registry read does not stall the event loop."""
+whole files, so every upgrade is 101 or, for a torn or bad file, 503 (never a 401 or a 500), and a large registry read
+does not stall the event loop."""
 
 from __future__ import annotations
 
@@ -71,7 +72,7 @@ def test_concurrent_upgrades_during_atomic_signer_rewrites_all_succeed(tmp_path)
     assert list(json.loads((tmp_path / "state" / "last-seen.json").read_text())["seen"]) == [device.device_id]
 
 
-def test_upgrades_while_the_file_is_rewritten_in_place_are_101_or_401_never_a_server_error(tmp_path):
+def test_upgrades_while_the_file_is_rewritten_in_place_are_101_or_503_never_a_500(tmp_path):
     target, _, token = publish(tmp_path)
     good = target.read_bytes()
     stop = threading.Event()
@@ -91,7 +92,7 @@ def test_upgrades_while_the_file_is_rewritten_in_place_are_101_or_401_never_a_se
         stop.set()
         writer.join(10)
         seen.close()
-    assert set(statuses) <= {101, 401}
+    assert set(statuses) <= {101, 503}  # a torn read is a file that cannot be read: 503, never 401 (T1.63c)
 
 
 def test_a_large_registry_read_does_not_stall_the_event_loop(tmp_path):

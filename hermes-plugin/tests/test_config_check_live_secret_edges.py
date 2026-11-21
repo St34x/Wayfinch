@@ -38,8 +38,8 @@ def _process(where: str, value: str):
     return {"C": value} if where == "process" else None
 
 
-def _telegram_list(ref: str):
-    return lambda config: config["platform_toolsets"].__setitem__("telegram", ["web", ref])
+def _api_server_list(ref: str):
+    return lambda config: config["platform_toolsets"].__setitem__("api_server", ["web", ref])
 
 
 def _fresh(tmp: str) -> tuple[Path, Path]:
@@ -51,10 +51,10 @@ def _fresh(tmp: str) -> tuple[Path, Path]:
 # -- a .env value in the other places a name can come from ---------------------------------------------------------
 
 
-def test_real_live_a_dotenv_value_in_the_telegram_tool_list_is_not_printed():
+def test_real_live_a_dotenv_value_in_the_api_server_tool_list_is_not_printed():
     with _scratch() as tmp:
         home, user = _fresh(tmp)
-        _edit(home, _telegram_list("${CANARY}"))
+        _edit(home, _api_server_list("${CANARY}"))
         proc = _run(home, user, f"CANARY={CANARY}\n")
     assert (
         proc.returncode == admin.EXIT_OK

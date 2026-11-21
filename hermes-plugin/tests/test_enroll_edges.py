@@ -309,21 +309,21 @@ def test_a_worker_whose_request_already_freed_the_slot_makes_no_call():
     relay = EnrollRelay(
         lambda: pytest.fail("no signer call"), peer_allowed=is_loopback_peer, limiter=RateLimiter(per_minute=1000)
     )
-    loop = mock.Mock()
+    slot = mock.Mock()
     with pytest.raises(asyncio.CancelledError):
-        relay._enrol(loop, (SPKI, CODE, SIG), claim)
-    loop.call_soon_threadsafe.assert_not_called()
+        relay._enrol((SPKI, CODE, SIG), claim, slot)
+    assert slot.mock_calls == []
 
 
 @pytest.mark.parametrize("error", [KeyboardInterrupt, SystemExit])
 def test_a_base_exception_from_the_signer_call_is_not_swallowed_and_the_slot_is_freed(error):
-    """Only ``Exception`` becomes the 503 outcome; a shutdown signal propagates and the slot is still freed."""
+    """Only ``Exception`` or a client ``CancelledError`` becomes the 503; a shutdown signal propagates, slot freed."""
 
     def interrupted() -> object:
         raise error()
 
     relay = EnrollRelay(interrupted, peer_allowed=is_loopback_peer, limiter=RateLimiter(per_minute=1000))  # type: ignore[arg-type]
-    loop = mock.Mock()
+    slot = mock.Mock()
     with pytest.raises(error):
-        relay._enrol(loop, (SPKI, CODE, SIG), threading.Lock())
-    loop.call_soon_threadsafe.assert_called_once_with(relay._release)
+        relay._enrol((SPKI, CODE, SIG), threading.Lock(), slot)
+    slot.free_soon.assert_called_once_with()

@@ -148,13 +148,15 @@ else bad "the fixture tasks accept another exit code than 2 (detekt) / 1 (ktlint
 # only Gradle output directories are skipped: a Kotlin package may be called build
 if grep -Fq '**/build/**' "$BUILD" "$ROOT/android/app/build.gradle.kts"; then bad "a glob skips every directory named build"
 else ok "no **/build/** glob in the gate sources"; fi
-if grep -Fq 'val outputDirs = listOf("build/**", "*/build/**", "modules/*/build/**")' "$BUILD"; then ok "outputDirs lists the Gradle output dirs"
+if grep -Fq 'val outputDirs = listOf("build/**", "*/build/**", "modules/*/build/**", "third_party/*/build/**")' "$BUILD"; then ok "outputDirs lists the Gradle output dirs"
 else bad "outputDirs changed"; fi
 # the generated-code exemption is the listed directory plus the marker, never a name pattern
 if grep -Fq '"/generated/" in' "$BUILD"; then bad "isGenerated exempts any directory named generated"; else ok "isGenerated has no name pattern"; fi
-if grep -Fq 'val generatedDirs = listOf(file("protocol/src/main/kotlin/app/hudcompanion/protocol/generated"))' "$BUILD"; then
-	ok "generatedDirs lists the one emitter output directory"
-else bad "generatedDirs changed (the exemption must stay the exact emitter output directory)"; fi
+if grep -Fxq 'val generatedDirs =' "$BUILD" &&
+	grep -Fxq '    listOf("protocol" to "protocol", "ui-tokens" to "uitokens")' "$BUILD" &&
+	grep -Fxq '        .map { (module, pkg) -> file("$module/src/main/kotlin/app/hudcompanion/$pkg/generated") }' "$BUILD"; then
+	ok "generatedDirs lists exactly the two emitter output directories (protocol, ui-tokens)"
+else bad "generatedDirs changed (the exemption must stay the exact emitter output directories)"; fi
 # ktlint must refuse a nested .editorconfig before it runs
 n=$(grep -c 'requireSingleEditorconfig()' "$BUILD")
 if [ "$n" -ge 3 ]; then ok "ktlintCheck and ktlintFormat call requireSingleEditorconfig"; else bad "requireSingleEditorconfig is not called by both ktlint tasks ($n uses)"; fi
@@ -174,10 +176,14 @@ for line in 'max_line_length = 120' 'indent_size = 4' 'ktlint_code_style = ktlin
 done
 
 # --- a rule exclude hides real findings while every fixture (under config/) stays green: only the placeholder test may be
-# excluded, and ForbiddenImport bans android.util.Log alone (android.util.Size stays allowed)
+# excluded, plus the one app logger file from ForbiddenImport (SAT-PL-09, T1.338: the line right after its imports, that
+# one path), and ForbiddenImport bans android.util.Log alone (android.util.Size stays allowed)
+APPLOG_EXCLUDE="    excludes: ['**/hermeslink/src/main/kotlin/app/hudcompanion/hermeslink/log/AppLog.kt']"
 n=$(grep -cE '^[[:space:]]*(excludes|includes):' "$CFG")
-if [ "$n" -eq 1 ] && grep -Fq "excludes: ['**/ModuleTest.kt']" "$CFG"; then ok "detekt.yml has no exclude but the placeholder test's"
-else bad "detekt.yml has $n excludes/includes entries; only EmptyFunctionBlock's '**/ModuleTest.kt' is allowed"; fi
+after_imports=$(grep -A1 -F "imports: ['android.util.Log', 'android.util.Log.*']" "$CFG" | tail -n 1 | cut -d'#' -f1 | sed 's/ *$//')
+if [ "$n" -eq 2 ] && grep -Fq "excludes: ['**/ModuleTest.kt']" "$CFG" && [ "$after_imports" = "$APPLOG_EXCLUDE" ]; then
+	ok "detekt.yml has no exclude but the placeholder test's and the app logger's ForbiddenImport path"
+else bad "detekt.yml has $n excludes/includes entries; only EmptyFunctionBlock's '**/ModuleTest.kt' and ForbiddenImport's AppLog.kt path are allowed"; fi
 if grep -Fq "imports: ['android.util.Log', 'android.util.Log.*']" "$CFG"; then ok "ForbiddenImport bans android.util.Log and its members alone"
 else bad "ForbiddenImport imports changed (android.util.Size must stay allowed, android.util.Log.d stay banned)"; fi
 if grep -Fxq 'import android.util.Size' "$D/ok/AndroidUtilSize.kt"; then ok "an ok fixture imports android.util.Size"

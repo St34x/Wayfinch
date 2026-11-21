@@ -1,0 +1,4 @@
+async def handler(request):
+    chunk = await request.content.read(4096)
+    body = await request.read()
+    return chunk, body

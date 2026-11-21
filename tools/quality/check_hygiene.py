@@ -24,6 +24,10 @@ Tree mode (default, part of `make test` via mk/hygiene.mk):
       public document that carries the reasoning (ENGINEERING.md, docs/, protocol/README.md) or state the
       behaviour inline. Whole file text and every tracked path name are matched, not only comments; a file
       name with a `_qa`/`-qa<n>` suffix before its extension is a finding too (`_PROCESS_NAME`).
+  (e) no release signing value in any tracked text file outside `.team/` (T1.59): a `RELEASE_STORE...` or
+      `RELEASE_KEY...` name followed by `=` or `:` and a value (`_SIGNING_VALUE`, comments included); in
+      `SIGNING_NAMES_ONLY` (the build's tracked properties) the names may only appear in comment lines, so even an
+      empty assignment there is a finding. Findings name the file, line and name, never the value.
 Commit mode (`--commits [RANGE]`, run at merge time; CI planned):
   (b) every commit subject in the range starts with `<task id>: ` or a lowercase area prefix (`SUBJECT_PREFIXES`)
       followed by text. Without RANGE the range is `<gate start>..HEAD`: the gate start is the commit hash in
@@ -61,7 +65,6 @@ PRIVATE_DIR = ".team/"
 _KW = "TO" + "DO"
 VENDORED_MARKER_LINES: dict[str, frozenset[str]] = {
     "android/third_party/g2-driver/src/main/kotlin/app/hudcompanion/g2driver/sgcs/G2.kt": frozenset({
-        f"// {_KW}: Implement",
         f"// {_KW}: Implement via dev_settings",
         f"// {_KW}: Could send via dev_settings",
     }),
@@ -107,6 +110,10 @@ _PROCESS_TAG = (
 )
 _PRIVATE_DOC = re.compile(rf"\badr[-_/# ]{{0,2}}\d+|\b(?:qa|review)[-_](?:{TASK_ID})\b|{_PROCESS_TAG}", re.IGNORECASE)
 _PROCESS_NAME = re.compile(r"[-_]qa\d*\.[^./]+$", re.IGNORECASE)
+SIGNING_NAMES_ONLY = "android/gradle.properties"
+_SIGNING_VALUE = re.compile(r"(RELEASE_(?:STORE|KEY)[A-Z_]*)\s*[=:]\s*\S")
+_SIGNING_NAME = re.compile(r"RELEASE_(?:STORE|KEY)[A-Z_]*")
+_PROPERTIES_COMMENT = re.compile(r"\s*[#!]")
 
 
 class HygieneError(Exception):
@@ -176,6 +183,22 @@ def private_name_findings(path: str) -> list[str]:
         for pattern in (_PRIVATE_FOLDER, _PRIVATE_DOC, _PROCESS_NAME)
         for hit in pattern.finditer(path)
     ]
+
+
+def signing_value_findings(path: str, text: str) -> list[str]:
+    """Findings for a release signing value set in a tracked file (rule (e) above); the value is never shown."""
+    names_only = path == SIGNING_NAMES_ONLY
+    findings = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        hits = [hit.group(1) for hit in _SIGNING_VALUE.finditer(line)]
+        if names_only and not _PROPERTIES_COMMENT.match(line):
+            hits += [hit.group() for hit in _SIGNING_NAME.finditer(line) if hit.group() not in hits]
+        findings += [
+            f"{path}:{lineno}: sets {name} (a release signing value: set it in ~/.gradle/gradle.properties or the "
+            "environment, docs/building-android.md)"
+            for name in hits
+        ]
+    return findings
 
 
 def subject_ok(subject: str) -> bool:
@@ -292,6 +315,7 @@ def check_tree(top: Path) -> tuple[list[str], str]:
         if text is not None:
             checked += 1
             findings += private_ref_findings(name, text)
+            findings += signing_value_findings(name, text)
             findings += todo_findings(name, text, VENDORED_MARKER_LINES.get(name, frozenset()))
     if checked == 0:
         raise HygieneError("no tracked text files to check")

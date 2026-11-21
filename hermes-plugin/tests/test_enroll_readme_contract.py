@@ -18,7 +18,6 @@ from fake_signer import Script
 
 from glasses import enroll
 from glasses.enroll import BODY_CAP, MAX_IN_FLIGHT, RateLimiter
-from glasses.signer_client import Timeouts
 
 fake = enroll_helpers.fake  # the shared fixture, bound here so pytest finds it
 
@@ -62,10 +61,7 @@ def test_the_section_numbers_are_the_relay_numbers():
     text = section()
     assert documented_range("spki") == 256 and documented_range("signature") == 80
     assert re.search(r"\b22-character base64url code\b", text)
-    assert f"`{BODY_CAP}` bytes" in text
-    assert re.search(rf"up to {Timeouts().enrol_s:.0f} s", text)  # the answer can take as long as the signer deadline
-    assert f"({RateLimiter()._per_minute} a minute in total)" in text
-    assert {2: "two"}[MAX_IN_FLIGHT] + " enrolments already running" in text
+    assert f"`{BODY_CAP}` bytes" in text  # the rate, deadline and in-flight numbers: test_enroll_contract.py
 
 
 def test_the_documented_status_set_is_exactly_the_set_the_relay_can_answer(fake):
@@ -77,7 +73,7 @@ def test_the_documented_status_set_is_exactly_the_set_the_relay_can_answer(fake)
     seen.add(post(relay_for(fake), json=BODY, headers={"Content-Type": "text/plain"}).status)  # 400
     limited = relay_for(fake, limiter=RateLimiter(per_minute=1))
     seen.add(enroll_helpers.exchange(app_with(limited), {"json": BODY}, {"json": BODY})[1].status)  # 429
-    assert seen == documented_statuses() == {200, 400, 404, 413, 429, 503}
+    assert seen == documented_statuses()  # and the documented set is the relay's source set: test_enroll_contract.py
 
 
 SIGNER_ANSWERS = [

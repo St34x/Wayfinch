@@ -51,7 +51,17 @@ def test_echo_fields_are_the_expected_names_and_paths():
         "signer.user",
         "signer.public_dir",
         "meeting.language_hints",
+        "voice.mint.credentials_dir",
+        "voice.mint.home_dir",
     }
+
+
+@pytest.mark.parametrize("field", ["key_env", "credentials_dir_env"])
+def test_a_provider_key_pasted_into_an_env_name_field_is_not_shown(field):
+    pasted = "Ab12cd34EF56gh78IJ90kl12"  # key-shaped: fails the env-name pattern
+    errors = gcfg.check({"voice": {"mint": {field: pasted}}}).errors
+    assert errors and all(pasted not in e and pasted[:8] not in e for e in errors), errors
+    assert any("a string of" in e for e in errors), errors
 
 
 @pytest.mark.parametrize("plant", PLANTS)

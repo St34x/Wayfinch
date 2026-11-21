@@ -27,8 +27,9 @@ def welcome() -> dict[str, Any]:
     return frame
 
 
-def test_welcome_is_the_one_unnumbered_server_to_device_type() -> None:
-    assert {"welcome"} == UNNUMBERED_S2D and UNNUMBERED_S2D <= S2D_ONLY
+def test_welcome_agent_status_voice_token_and_the_weather_answers_are_the_unnumbered_types() -> None:
+    unnumbered = {"welcome", "agent.status", "voice.token", "weather.current", "weather.unavailable"}
+    assert unnumbered == UNNUMBERED_S2D and UNNUMBERED_S2D <= S2D_ONLY
 
 
 def test_the_server_sends_a_welcome_without_seq_and_refuses_one_with_seq() -> None:

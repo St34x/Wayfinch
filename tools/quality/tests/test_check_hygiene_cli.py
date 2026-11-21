@@ -109,7 +109,9 @@ def test_cli_planted_todo_with_id_passes(repo: Path) -> None:
 
 
 VENDORED_G2 = "android/third_party/g2-driver/src/main/kotlin/app/hudcompanion/g2driver/sgcs/G2.kt"
-UPSTREAM_LINES = "".join(f"    // {KW_TODO}: {text}\n" for text in ("Implement", "Implement via dev_settings"))
+UPSTREAM_LINES = "".join(
+    f"    // {KW_TODO}: {text}\n" for text in ("Implement via dev_settings", "Could send via dev_settings")
+)
 
 
 def test_cli_vendored_upstream_marker_lines_are_exempt_in_that_file_only(repo: Path) -> None:

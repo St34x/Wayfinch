@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The test APK only (T1.24h item 10): the instrumented link tests open a TLS server and a client on localhost, and
+     Android refuses an AF_INET socket to an app without INTERNET. The library's own manifest stays empty. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+</manifest>

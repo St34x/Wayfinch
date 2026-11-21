@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.378: the dark colours of the app theme, one entry per role of android/ui-tokens/tokens.json `color.phone_dark`
+     (see values/colors_tokens.xml; ThemeColoursMatchTokensTest pins both files to Color.PhoneDark). -->
+<resources>
+    <color name="token_background">#232427</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.BACKGROUND, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_surface">#2D2E31</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.SURFACE, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_surface_variant">#38393D</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.SURFACE_VARIANT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_on_surface">#ECEBE7</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.ON_SURFACE, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_muted">#ABAAA5</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.MUTED, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_outline">#8E8D8A</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.OUTLINE, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_outline_variant">#45464A</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.OUTLINE_VARIANT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_accent">#ECEBE7</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.ACCENT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_on_accent">#1C1D1F</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.ON_ACCENT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_critical">#FF8A80</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.CRITICAL, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_attention">#FFF176</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.ATTENTION, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_icon_tint">#ECEBE7</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.ICON_TINT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_surface_well">#1C1D1F</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.SURFACE_WELL, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_slider_fill">#4E4F54</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.SLIDER_FILL, pinned by ThemeColoursMatchTokensTest -->
+</resources>

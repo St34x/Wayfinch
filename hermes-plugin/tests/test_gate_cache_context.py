@@ -76,7 +76,7 @@ class Counted:
 
 @pytest.fixture
 def hermes(install):  # noqa: F811 - the imported fixture is used by name
-    return install(ScopedHermes({"dev": {}}))
+    return install(ScopedHermes({"work": {}}))
 
 
 @pytest.mark.parametrize(("name", "value"), SWITCH_VALUES)

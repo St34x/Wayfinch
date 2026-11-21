@@ -277,14 +277,14 @@ def test_msg_out_byte_fixtures(name: str, expected: Violation | None) -> None:
 
 
 def test_msg_in_byte_fixtures_through_decode() -> None:
-    assert decode((PROTOCOL / "fixtures/codec-valid/d2s-msg-in-text-2000b-cyrillic.json").read_bytes(), VALIDATOR)
+    assert decode((PROTOCOL / "fixtures/codec-valid/d2s-msg-in-text-2048b-cyrillic.json").read_bytes(), VALIDATOR)
     with pytest.raises(FieldTooLong):
-        decode((PROTOCOL / "fixtures/codec-invalid/d2s-msg-in-text-2002b-cyrillic.json").read_bytes(), VALIDATOR)
+        decode((PROTOCOL / "fixtures/codec-invalid/d2s-msg-in-text-2050b-cyrillic.json").read_bytes(), VALIDATOR)
 
 
 def test_byte_limit_rejection_does_not_echo() -> None:
     frame = load("valid/msg.in.json")
-    frame["body"]["text"] = MARKER + utf8_text(2000)
+    frame["body"]["text"] = MARKER + utf8_text(2048)
     with pytest.raises(FieldTooLong) as caught:
         decode(json.dumps(frame), VALIDATOR)
     assert_no_echo(caught.value)
@@ -321,12 +321,21 @@ def test_feb_29_in_every_timestamp_field(stamp: str, expected: Violation | None)
         assert violation(frame, from_device=from_device) is expected, (name, stamp)
 
 
+def _timestamp_paths(spec: dict[str, Any], prefix: str = "") -> set[str]:
+    """The dotted paths below an object schema whose property is the shared timestamp definition."""
+    found = set()
+    for field, child in spec.get("properties", {}).items():
+        if child.get("$ref") == "#/$defs/timestamp":
+            found.add(prefix + field)
+        found |= _timestamp_paths(child, f"{prefix}{field}.")
+    return found
+
+
 def test_timestamp_fields_equal_the_schema() -> None:
     found = set()
     for name, body in SCHEMA["$defs"].items():
-        for field, spec in body.get("properties", {}).items():
-            if name.startswith("body.") and spec.get("$ref") == "#/$defs/timestamp":
-                found.add((name[len("body.") :], field))
+        if name.startswith("body."):
+            found |= {(name[len("body.") :], path) for path in _timestamp_paths(body)}
     assert found == set(envelope_rules.TIMESTAMP_FIELDS)
     assert SCHEMA["properties"]["ts"] == {"$ref": "#/$defs/timestamp"}
 

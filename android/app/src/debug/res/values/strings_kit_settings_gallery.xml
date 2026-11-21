@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- DS-FAN: texts of the debug gallery of the settings elements (KitSettingsGalleryActivity); not a release screen. -->
+<resources>
+    <string name="kit_settings_gallery_title">Kit settings elements</string>
+    <string name="kit_settings_gallery_choices">Single choice (Check)</string>
+    <string name="kit_settings_gallery_metric">Metric</string>
+    <string name="kit_settings_gallery_imperial">Imperial</string>
+    <string name="kit_settings_gallery_values">Values</string>
+    <string name="kit_settings_gallery_version">Software version</string>
+    <string name="kit_settings_gallery_version_value">1.0 (5336)</string>
+    <string name="kit_settings_gallery_opens">Weather data</string>
+    <string name="kit_settings_gallery_opens_value">Open-Meteo</string>
+    <string name="kit_settings_gallery_fan">Angle fan</string>
+    <string name="kit_settings_gallery_fan_disabled">Angle fan, disabled</string>
+    <string name="kit_settings_gallery_fan_zero">Angle fan at 0 degrees</string>
+    <string name="kit_settings_gallery_fan_name">Head-up angle</string>
+    <string name="kit_settings_gallery_fan_value">%1$d°</string>
+    <string name="kit_settings_gallery_fan_state">%1$d degrees</string>
+    <string name="kit_settings_gallery_fan_zone">HeadUp display</string>
+</resources>

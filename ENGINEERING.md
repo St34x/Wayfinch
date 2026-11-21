@@ -12,8 +12,12 @@ rules whose gates are not built yet (module boundaries, coverage). The Kotlin st
 explicit API, the text rules) and the generated-types gate are live in `make test-android` (needs a JDK and the Android
 SDK); `make test` does not run them.
 Reviewers use this file as their checklist: a size/complexity violation is a **should-fix**, a dependency-direction
-(boundary) violation is a **blocker**. The short form for coding agents and contributors, with what blocks a merge and
-what is only a follow-up, is [AGENTS.md](AGENTS.md).
+(boundary) violation is a **should-fix**, not a merge blocker. The short form for coding agents and contributors, with
+what blocks a merge and what is only a follow-up, is [AGENTS.md](AGENTS.md).
+
+**Principle: everything that works on one deployment must be easy to install and use for any other user.** A
+feature that needs host configuration is not done until a fresh install can enable it from the README and
+`deploy/examples/` alone; the checklist is [section 11](#11-reuse-on-a-fresh-install).
 
 ## 1. Architecture: ports and adapters
 
@@ -78,7 +82,9 @@ an external signature (a fake of a framework API) may exceed the parameter limit
 ## 3. Atomic changes
 
 - One task = one behaviour, about 20 minutes of work, **≤ ~300 changed lines of non-test, non-generated code**
-  (tests and generated files do not count; documentation, build fragments and configuration do).
+  (tests and generated files do not count; documentation, build fragments and configuration do). The limit counts the
+  non-test, non-generated lines a task **adds**; deleted lines do not offset them, and whole-file deletions are listed
+  separately in the report with the `git grep` proof that nothing imports them.
 - **Every commit is green**: `make test` passes at every commit, not only at the branch head.
 - Commit messages: `T<id>: <what changed>` for task work (e.g. `T1.06: reject lone surrogates in the codec`);
   other commits use a lower-case prefix (the prefixes for contributors are listed in `CONTRIBUTING.md`; the gate's
@@ -104,7 +110,8 @@ an external signature (a fake of a framework API) may exceed the parameter limit
   `decodeEnvelope`, like the Python codec, refuses text that is not JSON, nesting over 35 brackets, duplicate keys,
   nulls, quoted or fractional integers, integers outside the schema bounds and quoted booleans (the fixtures of `protocol/fixtures` run on both
   stacks). It is not equivalent: it accepts what only a pattern, a string length, a byte limit, a `seq` direction rule,
-  the calendar of `ts`, a lone surrogate or the depth of an open object refuses. The gap list is in `protocol/README.md`
+  the calendar of `ts`, a lone surrogate or the depth of an open object refuses; the phone's frame codec
+  (`decodeIncoming`, `encodeOutgoing`, T1.18a) runs it first and then closes those gaps. The gap list is in `protocol/README.md`
   (*Limits and validation notes*) and a test keeps it exact. Generated files are committed and never edited by hand:
   `protocol_types.py` and `Envelope.kt` carry an `@generated` header,
   `generated/__init__.py` a "Code generated" docstring, and the schema copy is byte-identical to
@@ -113,10 +120,23 @@ an external signature (a fake of a framework API) may exceed the parameter limit
   generated directory _(gate)_. Byte limits and delivery rules live in `protocol/README.md`.
 - **Plugin configuration**: `hermes-plugin/glasses/config.schema.json` drives validation (`jsonschema`) and the
   generated reference `docs/reference/config.md` (freshness checked like codegen) _(gate)_.
-- **UI strings** live in catalogs only (planned: no catalog exists yet, because no UI code does): Android
-  `res/values*/strings*.xml`, the HUD catalog `android/hud/src/main/resources/i18n/`, plugin catalogs
-  `hermes-plugin/glasses/i18n/<locale>.json`. Code refers to message ids, never to literal user-visible text (Android
-  lint `HardcodedText` as error; catalog parity tests).
+- **Design tokens**: `android/ui-tokens/tokens.json` (placeholder values) is the only definition of colours and sizes
+  in our code (the vendored driver keeps its own literals); `tools/codegen/gen_tokens.py` generates `Tokens.kt` of
+  `:ui-tokens` from it (`@generated` header; colours `Long` ARGB, sizes `Int` with the unit in the name,
+  `TOKENS_STATUS`) and `make check-codegen` fails on a stale, edited
+  or missing file _(gate)_. Screens use the constants, never a literal colour or size (the Compose guard is planned).
+- **UI strings** live in catalogs only; code refers to message ids, never to literal user-visible text. Android
+  _(gate, `test-android`)_: every module with UI keeps `res/values/strings*.xml` (English is the unqualified locale,
+  `app/src/main/res/resources.properties`; AGP generates the locale config); `android/lint.xml` makes the lint checks
+  `HardcodedText` (XML text), `SetTextI18n` (`setText` or `.text =` with a literal or a concatenation) and
+  `MissingTranslation` errors; `UiStringRulesTest` fails on a string literal where Kotlin hands text to the user
+  (`Text("…")`, `text =`, `contentDescription =` and the other names in its KDoc) in any shipped source, on a Kotlin
+  lexer (strings, raw strings, templates, nested comments), exempting only three exact directories (the vendored driver
+  and two codegen outputs). It is a tripwire: a literal that reaches the call through a `val` or an expression, and a
+  default parameter value, stay open (its KDoc; lint covers XML only). `StringCatalogTest` keeps the locale set and
+  the keys of every module equal and forbids a `strings.xml` in a non-locale folder such as `values-night` (it
+  silences `MissingTranslation` for all locales). Planned: the HUD catalog `android/hud/src/main/resources/i18n/` and
+  the plugin catalogs `hermes-plugin/glasses/i18n/<locale>.json`, with catalog parity tests.
 - **Terms**: one concept = one name, defined in `docs/glossary.md`.
 - **Names** _(gate, planned: `check-private`)_: no other company's or product's name in our identifiers, paths,
   package, module and class names or configuration keys. Third-party names appear only where law or a licence
@@ -135,11 +155,11 @@ an external signature (a fake of a framework API) may exceed the parameter limit
   per follow-up task) is exempt until that task types it and deletes the block. Today this is one test-only tool (the
   minimal test platform, `tools/test-hermes/glasses_min`); `mypy.ini` is the current list, and new modules never get
   a block. Hermes packages are not installed in the dev venv, so every Hermes import is untyped (`Any`,
-  `ignore_missing_imports` in `mypy.ini`); in the plugin, only `adapter.py` (with `adapter_router.py`), `gate.py`, `hermes_facts.py` and
-  `hermes_env.py` import Hermes. Small `typing.Protocol`s or typed records type the Hermes objects of the plugin's entry points
+  `ignore_missing_imports` in `mypy.ini`); in the plugin, only `adapter.py` (with `adapter_router.py`), `gate.py`, `hermes_facts.py`,
+  `hermes_read.py`, `hermes_env.py` and `profile_config_guard.py` import Hermes. Small `typing.Protocol`s or typed records type the Hermes objects of the plugin's entry points
   (`register`'s plugin context, the adapter's platform config and inbound event, the gate's Hermes readers). Values
   whose shape the plugin checks itself at run time still come in as `Any` or `object`: the platform config in the
-  `validate_config` and `is_connected` hooks, and Hermes' config and tool sets in `hermes_facts.py`
+  `validate_config` and `is_connected` hooks, and Hermes' config and tool sets in `hermes_facts.py` / `hermes_read.py`
   (`config check --live`). The plugin tests (`hermes-plugin/tests/`) are not type-checked yet: they will be covered
   by a **test profile** — strict, except that test functions may omit annotations (fixtures stay fully typed) —
   ratcheted per file once that follow-up lands. `ruff check` + `ruff format --check` cover all Python code.
@@ -286,32 +306,60 @@ violation fails, and the task that fixes a file deletes its own block. New code 
 | No secrets in the tree or history | `secret-scan` | live |
 | SPDX licence header on every source file | `check-spdx` | live |
 | File and function length (section 2) | `check-size` | live |
+| No dp, sp, radius, colour or font literal of the forms `tools/quality/check_ui_literals.py` lists, in the phone UI sources and resource XML (known gaps, not caught yet: `tools/quality/README.md`); reserved security roles only in the safe composables (section 9 of the design system) | `check-ui-literals` | live |
 | Lint, format, complexity, parameters, nesting, dead code, catch-all (sections 2, 3, 7) | `lint-py` | live |
 | Static types, `mypy --strict` (section 5) | `typecheck-py` | live |
 | Dependencies point inward, Python (section 1) | `check-imports` | live |
 | Generated protocol types (Python and Kotlin) are fresh; no hand-written file in a generated directory (section 4) | `check-codegen` | live |
-| `TODO` with a task id, glossary terms unique, no private references (sections 3, 9) | `check-hygiene` | live |
+| `TODO` with a task id, glossary terms unique, no private references (sections 3, 9); no release signing value (a `RELEASE_STORE` or `RELEASE_KEY` name with `=` or `:` and a value) in a tracked file outside the team folder, and the names only in comments of `android/gradle.properties` | `check-hygiene` | live |
 | Commit subjects (section 3) | `check_hygiene.py --commits` | live at merge time; CI planned |
 | Module READMEs: Purpose / Public API / Invariants, ≤40 lines (section 1) | `check-hygiene` | live |
 | pytest temp dirs: one `--basetemp` under `.local/pytest-tmp/` per call (section 6) | `check-hygiene` | live |
 | Configuration reference is fresh (sections 4, 9) | `check-codegen` | live |
+| Design-token constants are fresh (section 4) | `check-codegen` | live |
 | Coverage: plugin core files ≥90 %, other plugin files ≥70 %, exact ratchet entries below that (section 6) | `coverage-py` | live |
-| Component test suites: plugin, protocol, mock LLM, test-Hermes harness, secret-scan wrapper, make wiring, hash-pinned venv install (section 6) | `test-plugin`, `test-protocol`, `test-mock-llm`, `test-hermes-harness`, `test-secret-scan`, `test-make-wiring`, `test-venv-hashes` | live |
+| Component test suites: plugin, protocol, mock LLM, test-Hermes harness, secret-scan wrapper, make wiring, hash-pinned venv install, security fetch script and shared helpers (section 6) | `test-plugin`, `test-protocol`, `test-mock-llm`, `test-hermes-harness`, `test-secret-scan`, `test-make-wiring`, `test-venv-hashes`, `test-security-fetch`, `test-security` | live |
 | Python code parses (every tracked `*.py`) and type-checks for the oldest Python that Hermes declares in `requires-python`, except modules under a mypy ratchet block (section 8) | `lint-py`, `typecheck-py` | live |
 | Docs: internal links and anchors resolve, every document is indexed (section 9) | `check-docs` | live |
 | Docs: make-target reference and this table match `mk/*.mk` (section 9) | `check-make-docs` | live |
 | Dependency ledger lists exactly the declared direct dependencies (section 8) | `check-ledger` | live |
+| Security scans on the real tree: gitleaks over the working tree and history, opengrep with the in-repo rules over the tracked Python, OSV-Scanner offline over the tracked `requirements*.txt`; every suppression is a reasoned, expiring entry of `tools/security/triage.toml` (section 8; needs `make security-fetch` once, Linux only) | `security` | live |
 | Gradle wrapper keeps its pinned URL and distribution SHA-256 (each key once) and the SHA-256 of its four files (section 8) | `check-android-wrapper` | live |
 | Kotlin gate thresholds equal the section 2 limits, planted fixtures sit on the boundaries, `check` runs all six gate tasks, the vendored-code exemption covers exactly the copied files (section 2; static, no JDK) | `check-kotlin-gate-config` | live |
-| Vendored G2 driver equals the pinned upstream files apart from the documented header lines and package rewrite; its tests plant one defect per case (section 4; offline) | `check-upstream-import` | live |
+| Vendored G2 driver equals the pinned upstream files apart from the documented header lines, package rewrite and listed hunks, and its module holds only the listed shims; its tests plant one defect per case (section 4; offline) | `check-upstream-import` | live |
 | CLI reference is fresh (section 9) | `check-codegen` | planned |
 | Commands in docs exist; marked doc tests run (section 9) | `test-docs` | planned |
 | No private deployment identifiers in the tree; no third-party names in identifiers and paths (section 4) | `check-private` | planned |
 | Make fragments follow `mk/README.md` | `check-mk-fragments` | planned |
 | Licences on the allowlist; generated third-party notices | `licence-check` | planned |
 | Kotlin style and size: detekt, ktlint, explicit API, the text rules `sourceRules` (`!!`, `@Suppress` reason), a single `.editorconfig`, with planted fixtures (sections 2, 3, 5, 7) | `test-android` | live outside make test (needs JDK + Android SDK) |
+| Android UI strings: lint `HardcodedText`, `SetTextI18n`, `MissingTranslation` as errors, the literal rules over shipped Kotlin, equal locale sets and keys per module, `UiLocale` tags valid on the wire (section 4) | `test-android` | live outside make test (needs JDK + Android SDK) |
 | Generated Kotlin types compile under explicit API and decode the protocol fixtures strictly (section 4) | `test-android-jvm`, `test-android` | live outside make test (needs JDK + Android SDK) |
 | Kotlin: module boundaries, ArchUnit, Kover (T1.108; not in the tree yet) | `test-android` | planned |
+
+## 11. Reuse on a fresh install
+
+Everything that works on one deployment must be easy to install and use for any other user who installs the app and
+the plugin. This is a principle the project works towards, not a property every feature has today. It applies to
+every feature that depends on host configuration: a profile prompt, a scheduled job, a profile or lane list, a reply
+or approval channel, an outside service (calendars, task lists, notes). Such a feature ships:
+
+- **A neutral example** under `deploy/examples/<feature>/`: a `README.md` plus the files a host admin copies, listed
+  in the [examples index](deploy/examples/README.md).
+- **A "What a fresh install needs" paragraph** in that README: what a host without any of our examples gets by
+  default, and what each piece adds. Say which side owns each piece (host admin, plugin, phone app) and mark every
+  step the code does not do yet as planned, with its task id.
+- **No owner-specific value** in code, docs or examples: no chat ids, user ids, host names, addresses, personal names,
+  and no profile or lane names beyond the documented defaults (lane `assistant`, the default profile). Use the
+  example values of `CONTRIBUTING.md` and placeholders such as `<platform>` or `<chat id>`.
+- **A test or a documented check that the default works with no chat platform besides the app configured**: the
+  default reply channel is the app, and nothing may assume one particular chat service.
+
+**Done** for such a feature means: a fresh install (no owner profiles, no other chat platform, the app as the reply
+channel) can enable it by following the README and `deploy/examples/` alone. In review, a missing example or
+paragraph is a should-fix finding that does not block the merge; an owner-specific value in a tracked file blocks it,
+because the identifier scan run before every publication fails on it (its public gate, `check-private`, is planned in
+section 10).
 
 ## Pinned toolchain
 
@@ -330,6 +378,8 @@ violation fails, and the task that fixes a file deletes its own block. New code 
 | ArchUnit | 1.5.1 | Kotlin/JVM architecture rules (planned: chosen version, not in the tree yet) |
 | Kover | 0.9.11 | Kotlin coverage gates (planned: chosen version, not in the tree yet) |
 | kotest-property | 6.2.5 | Kotlin property tests, test-only (planned: chosen version, not in the tree yet) |
+| opengrep | v1.31.0 | Python SAST (`make security-sast`); binary downloaded by `make security-fetch`, pinned by SHA-256 in `tools/security/pins.txt` (`docs/dependencies.md`) |
+| osv-scanner | v2.7.0 | Python dependency audit against the OSV database (`make security-sca`, offline); downloaded by `make security-fetch`, pinned by SHA-256 in `tools/security/pins.txt` (`docs/dependencies.md`) |
 | `tools/codegen/` | in-tree | schema → Python and Kotlin types, config schema → docs |
 
 Upgrading a pin is its own change with its own task id.

@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+# Example: the reply-channel settings of the glasses plugin. PLANNED: the plugin of today does not
+# read these keys yet; this file shows the intended shape only. When the keys are built they are listed with their
+# exact path, bounds and defaults in docs/reference/config.md, and that reference wins over this file.
+#
+# Channel ids are Hermes platform names. The id of the Wayfinch app is `glasses`; it is always offered, shown as
+# "App", and it is the default: with no setting at all, and with no other chat platform configured, every reply goes
+# to the app.
+
+gateway:
+  platforms:
+    glasses:
+      extra:
+        reply_channel:
+          # Which other platforms the phone may pick. Empty (the default) = every platform the gateway has enabled and
+          # configured AND for which the default profile has a home channel. A non-empty list narrows that set; it can
+          # never add a platform the gateway does not have. Platform names only: never a chat id or a user id.
+          platforms: []
+          # platforms: [<platform>, <platform>]   # e.g. two of the platforms your gateway has configured
+          #
+          # One line added to every glasses turn so each agent names the chosen channel; "" = no line.
+          turn_line: "Reply channel: {channel}. Your answers and hand-off results reach the operator there; when you say where a reply will come, name this channel."
+          app_name: "the Wayfinch app"        # what {channel} says when the app is chosen
+          stub_text: "Answer sent to {channel}."   # what the app shows when an answer went to another channel
+          failed_text: "Could not send to {channel}; the answer is here."
+          app_copy: stub                      # stub | full: whether the app also keeps the full text
+
+# The choice itself is not configuration: the plugin will store the phone's pick in <state dir>/reply-channel.json
+# as {"platform": "<channel id>"} (atomic replace, mode 0600; state dir default $HERMES_HOME/glasses). Until the
+# plugin writes it, the file is absent and the example sweep reads that as the app.

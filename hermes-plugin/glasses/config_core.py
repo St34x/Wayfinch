@@ -22,8 +22,8 @@ PLATFORM_NAME = "glasses"
 LANE_RE = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 PLATFORM_RE = LANE_RE
 # Keys the gateway itself puts into PlatformConfig.extra at the pinned Hermes: not ours, never
-# warned about (gateway/run_adapters.py:1890 group/thread_sessions_per_user;
-# gateway/config_loader.py:162,375 ``_enabled_explicit``).
+# warned about (gateway/run_adapters.py:1912 group/thread_sessions_per_user;
+# gateway/config_loader.py:162,380 ``_enabled_explicit``).
 HERMES_EXTRA_KEYS = frozenset({"group_sessions_per_user", "thread_sessions_per_user", "_enabled_explicit"})
 # = protocol welcome.lanes maxItems (protocol/envelope.schema.json; contract test_protocol_bounds.py).
 MAX_LANES = 32
@@ -34,6 +34,12 @@ MSG_OUT_TEXT_LONGREF_MAX_BYTES = 512
 LONG_FULLTEXT_MAX_BYTES = 4_096
 # long_threshold counts characters; at most 4 UTF-8 bytes each, so a head below it always fits msg.out.text.
 MAX_LONG_THRESHOLD = MSG_OUT_TEXT_MAX_BYTES // 4  # 512
+# voice.region default: a name of glasses.stt.soniox_mint_worker.REGIONS (the one table of the provider hosts;
+# test_voice_region.py pins this name, the schema's default and enum to it).
+VOICE_REGION_DEFAULT = "us"
+# approval_ttl_s default: how long an approval.request card can be answered (= the schema's default; a card always
+# expires, fail closed: the schema allows 30-900 s and has no 'off' value).
+APPROVAL_TTL_DEFAULT_S = 120
 
 # Equal to the schema's "default" values (test_config_schema.py).
 DEFAULTS: dict[str, Any] = {
@@ -43,13 +49,48 @@ DEFAULTS: dict[str, Any] = {
     "public_url": "",
     "lanes": ["assistant"],
     "home_lane": "assistant",
+    "agents": {},
     "client_cert_header": "X-Client-Cert",
     "client_cert_encoding": "pem-urlescaped",
     "long_threshold": 280,
+    "answer_max_bytes": 0,
+    "approval_ttl_s": APPROVAL_TTL_DEFAULT_S,
     "long_answers": {"platform": "telegram"},
     "signer": {"socket": "", "user": "", "public_dir": ""},
     "meeting": {},
+    "voice": {},
+    "weather": {},
 }
+
+
+@dataclass(frozen=True)
+class VoiceMintConfig:
+    """``voice.mint``: how the temporary-key mint child is started (T1.165a). No secret value is held here: the
+    credentials are read from files at spawn time (``secret_env_files``), never from this value."""
+
+    command: tuple[str, ...] = ()
+    child_env: tuple[tuple[str, str], ...] = ()
+    credentials_dir: str = ""
+    credentials_dir_env: str = "CREDENTIALS_DIRECTORY"
+    secret_env_files: tuple[tuple[str, str], ...] = ()
+    home_dir: str = ""
+    key_env: str = ""  # "" = the default key env name of the voice.region (stt.soniox_mint_worker.REGIONS)
+    timeout_s: int = 20
+    per_minute: int = 0  # optional mint limit per 60 s, 0 = none (T1.452)
+    per_hour: int = 0  # optional mint limit per 3600 s, 0 = none (T1.452)
+
+
+@dataclass(frozen=True)
+class WeatherConfig:
+    """``weather``: the ``weather.request`` answer (Open-Meteo through the server; ``glasses.weather_answer``)."""
+
+    enabled: bool = True
+    base_url: str = ""  # "" = glasses.weather.DEFAULT_BASE_URL (the built-in host)
+    cache_minutes: int = 30  # answers per rounded cell; 0 = no cache
+    timeout_s: int = 5  # one HTTP attempt; one retry after a timeout, a network error or a 5xx
+    per_minute: int = 10  # per device; 0 = no limit (a security limit against a flooding device: on by default)
+    per_hour: int = 120  # per device; 0 = no limit
+
 
 ECHO_MAX_CHARS = 64
 # An unknown key is named in a message only when it is a near-miss of a schema key at the same level (see
@@ -59,7 +100,7 @@ _KEY_LIKE_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,31}")
 _KEY_LIKE_MAX_DIGITS = 2
 # Near-miss: at most max(2, 20 % of the schema key's length) edits (insert, delete, replace, swap of two
 # neighbours) after lower-casing and reading '-' as '_'. A RANDOM 16+ character token is never this close to a key; a
-# printed name is at most 24 characters and has at most 4 characters that differ from a public schema key name.
+# printed name is at most 26 characters and has at most 4 characters that differ from a public schema key name.
 NEAR_MISS_MIN_EDITS = 2
 NEAR_MISS_SHARE_DIVISOR = 5  # 20 %
 MISSING = object()
@@ -82,6 +123,17 @@ class GlassesConfig:
     signer_user: str
     signer_public_dir: str
     language_hints: tuple[str, ...] = ()  # meeting.language_hints (reserved; read by config check)
+    voice_token_ttl_s: int = 60
+    voice_mint: VoiceMintConfig = VoiceMintConfig()
+    voice_stream_stt: str = ""  # "" = streaming off: every voice.session is refused not_configured
+    voice_region: str = VOICE_REGION_DEFAULT  # voice.region: a name of stt.soniox_mint_worker.REGIONS
+    voice_stream_minutes_per_day: int = 0  # 0 = no daily limit (the default); N = minted minutes per device and day
+    answer_max_bytes: int = 0  # 0 = an answer goes out whole; N = cut to N UTF-8 bytes first
+    weather: WeatherConfig = WeatherConfig()
+    # agents.name / agents.about: lane -> label / description for welcome.agents, sorted by lane (lane_agents)
+    agent_names: tuple[tuple[str, str], ...] = ()
+    agent_about: tuple[tuple[str, str], ...] = ()
+    approval_ttl_s: int = APPROVAL_TTL_DEFAULT_S  # life of an approval.request card (30-900 s, no 'off' value)
 
     @property
     def home_chat_id(self) -> str | None:
@@ -254,7 +306,8 @@ def strip_lane_prefix(value: str) -> str:
 
 
 def relation_errors(own: Mapping[str, Any], failed: set[str], schema: Mapping[str, Any]) -> dict[str, str]:
-    """``home_lane`` is one of ``lanes`` unless ``lanes`` is ``[]``."""
+    """``home_lane`` and every key of ``agents.name`` / ``agents.about`` are one of ``lanes`` unless ``lanes`` is
+    ``[]``."""
     v = {**DEFAULTS, **own}
     found: dict[str, str] = {}
     if touched("lanes", failed) or touched("home_lane", failed):
@@ -262,7 +315,23 @@ def relation_errors(own: Mapping[str, Any], failed: set[str], schema: Mapping[st
     home = strip_lane_prefix(v["home_lane"])
     if v["lanes"] and home and home not in v["lanes"]:
         found["home_lane"] = message("home_lane", schema_node(schema, ("home_lane",)), v["home_lane"], "x-in-lanes")
+    for keys in (("agents", "name"), ("agents", "about")):
+        path, texts = ".".join(keys), lookup(own, keys)
+        if v["lanes"] and isinstance(texts, Mapping) and not touched(path, failed) and set(texts) - set(v["lanes"]):
+            found[path] = message(path, schema_node(schema, keys), texts, "x-in-lanes")
     return found
+
+
+def approval_ttl_warning(ttl_s: int, approvals_timeout: int) -> str | None:
+    """The ``config check --live`` warning when an approval card (``approval_ttl_s``) outlives a routed profile's
+    ``approvals.timeout`` (Hermes then denies before the card expires); None otherwise. No number is shown: the
+    timeout may come from an environment reference. A timeout of 0 or less is an error of its own."""
+    if not 0 < approvals_timeout < ttl_s:
+        return None
+    return (
+        f"{PLATFORM_NAME}.approval_ttl_s is longer than approvals.timeout — Hermes denies the request before its "
+        f"card on the phone expires; set approval_ttl_s to at most approvals.timeout"
+    )
 
 
 def is_long(text: str, threshold: int) -> bool:

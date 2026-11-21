@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Ukrainian fillers: only sounds that are never a word in ru, uk, en or fr. One base spelling per line, lower case,
+# whole word; held letters (еммм, хмм) and repeated parts (е-е-е) are the filter's rule.
+# A line ending in " @unit" is also a unit abbreviation (мм = millimetres): it stays right after a number (5 мм).
+# NOT here on purpose: "ну", "типу", "значить", "як би" (real words); "ем" (the Russian verb "I eat": the tables
+# are applied together, so it would cut that verb out of Russian speech).
+е-е
+емм
+мм @unit
+хм

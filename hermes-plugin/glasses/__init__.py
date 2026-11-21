@@ -20,6 +20,8 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
 from . import config as _config
+from . import handoff_guard as _handoff_guard
+from . import status_wiring as _status_wiring
 from .config import ALLOWED_USERS_ENV, MAX_MESSAGE_LENGTH, PLATFORM_NAME, validate_config
 
 if TYPE_CHECKING:  # the adapter imports Hermes; never at run time outside the gateway
@@ -40,6 +42,9 @@ class PluginContext(Protocol):
         **entry_kwargs: object,
     ) -> object:
         """Register a gateway platform; extra keywords go to Hermes' ``PlatformEntry``."""
+
+    def register_hook(self, hook_name: str, callback: Callable[..., dict[str, str] | None]) -> None:
+        """Register a lifecycle hook (``pre_tool_call`` is the hand-off loop guard, T1.154)."""
 
 
 __all__ = ["register", "check_requirements", "validate_config", "is_connected"]
@@ -94,8 +99,8 @@ def register(ctx: PluginContext) -> None:
         is_connected=is_connected,
         allowed_users_env=ALLOWED_USERS_ENV,
         # allow_all_env deliberately absent: registering it makes the gateway honour the switch
-        # per event (gateway/authz_mixin.py:646-652).
-        # send_message tool chunk size (tools/send_message_tool.py:605-620); the adapter class
+        # per event (gateway/authz_mixin.py:667-670).
+        # send_message tool chunk size (tools/send_message_tool.py:608-615); the adapter class
         # carries the same value as MAX_MESSAGE_LENGTH for the gateway's own chunking (config.py).
         max_message_length=MAX_MESSAGE_LENGTH,
         platform_hint=PLATFORM_HINT,
@@ -103,3 +108,6 @@ def register(ctx: PluginContext) -> None:
         allow_update_command=False,
     )
     logger.debug("glasses platform registered (config keys: %s)", ", ".join(_config.DEFAULTS))
+    ctx.register_hook("pre_tool_call", _handoff_guard.pre_tool_call)
+    for name, callback in _status_wiring.CALLBACKS.items():  # agent.status and provider errors (T1.351c)
+        ctx.register_hook(name, callback)

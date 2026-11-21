@@ -8,13 +8,15 @@ Order: the device id is checked (16 lower-case hex, else exit 2 and nothing is s
 (wire format ``glasses.admin_protocol``) asks the plugin for the live cut. Any signer failure, ``unknown_device``
 included (also an unexpected exception in the signer call), still calls the socket: the cut only narrows access and
 covers a signer whose registry was lost while the plugin holds a session for that id; the signer leg then counts as
-not confirmed and the exit is 1. The server half of the socket is T1.63a (planned). Every line is fixed
+not confirmed and the exit is 1. The server half of the socket is ``admin_socket`` (T1.63a); its ``not_persisted``
+answer (the cut ran, the deny record was not written) is a plugin leg not confirmed, exit 1. Every line is fixed
 text; no traceback, path, answer text or exception text is printed, apart from the config error lines shared with
 the other subcommands; the command writes no file. A config with errors stops revoke before both steps: fix the
 config first (``glasses-admin config check``), or the open session stays until a gateway restart. Exit status:
 0 = signer and plugin confirmed, 1 = a leg not confirmed (``unknown_device`` is never 0) or a config with
 errors, 2 = a bad device id, an unreadable config, a ``--config``/``--hermes-home``/``$HERMES_HOME`` that is a URL
 (``://``; refused before any path is made, value not shown, nothing read), a missing module or a usage error.
+``list`` (the published registry, read-only) is ``glasses.admin_list``.
 """
 
 from __future__ import annotations
@@ -164,6 +166,12 @@ def _plugin_leg(state_dir: Path, device_id: str, out: TextIO) -> bool:
     try:
         counts = call_admin_socket(state_dir, device_id)
     except admin_protocol.AdminRefusal as exc:
+        if exc.code == "not_persisted":
+            print(
+                "error: revoke: the plugin cut the session but could not write its deny record; run revoke again",
+                file=out,
+            )
+            return False
         print(f"error: revoke: the plugin refused ({exc.code})", file=out)
         return False
     except admin_protocol.AdminError as exc:

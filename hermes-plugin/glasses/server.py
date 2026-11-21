@@ -22,8 +22,9 @@ The ``/ws`` handler, in this order:
 4. ``server_auth.authenticate`` with that fingerprint: 503 / 401 / 403 before any WebSocket exists. From the cap to the
    WebSocket the socket is not read (only aiohttp's first read or reads are parsed at ``prepare``); every refusal,
    hang-up or cancellation reads again unless the transport is closing. A refused upgrade with a malformed request
-   pipelined behind it loses its answer by design: aiohttp parses that tail again before it prepares the response
-   (``Connection: close`` does not help) and ends the connection; no legitimate client pipelines behind an upgrade.
+   pipelined behind it is answered twice (aiohttp 3.14.4): the upgrade's own status, then ``400`` with the status phrase
+   only, and the connection ends; aiohttp parses that tail again before it prepares the response (``Connection: close``
+   does not help), and 3.14.3 lost both answers. No legitimate client pipelines behind an upgrade.
    The parser error (an ``HttpProcessingError``, or any ``ValueError`` of the parser's ``feed_data``, yarl's among
    them) is logged by type only (``server_runner``). A client that hangs up before the upgrade completes ends the
    request quietly (DEBUG line, access-log status 499; no error record or 500).
@@ -33,14 +34,19 @@ The ``/ws`` handler, in this order:
    check, ``deps.on_frame``, the read pause and the inbound byte budget.
 
 ``/enroll`` is routed for every method to the ONE ``EnrollRelay`` of the app (its peer check precedes its 405); it never
-upgrades. On shutdown (``on_shutdown``, before aiohttp waits for the handlers; ``on_cleanup`` repeats it, closes the
+upgrades. The app states its request body bound itself (``client_max_size=CLIENT_MAX_SIZE``, 16 KiB): a handler's
+``request.read()`` above it answers 413; no route reads a body that way today (``/enroll`` reads up to ``BODY_CAP``).
+On shutdown (``on_shutdown``, before aiohttp waits for the handlers; ``on_cleanup`` repeats it, closes the
 relay, on the loop thread) the registry hop is closed first: an upgrade waiting on a registry read is answered ``503``
 at once (the worker is not joined); then every connection is closed ``1001``, also a device whose upgrade completes
 afterwards (``ConnectionTable.admit``).
 
 ``welcome`` carries no ``seq`` (never stored or replayed). With ``deps.on_hello`` (the outbox, T1.09b) ``resumeFrom`` is
 what it returns and its replayed frames follow the ``welcome`` in the same send queue (without it ``lastAckedSeq`` + 1,
-at most 2**53 - 1). A frame the send queue refuses ends the connection ``1008`` (``Connection.refused``). Planned: a
+at most 2**53 - 1). A frame the send queue refuses ends the connection ``1008`` (``Connection.refused``). With
+``deps.agent_names`` (``lane_agents.AgentNames``) the session records each ``hello.protocol``: 2 or more adds
+``welcome.agents`` (the lanes with a known profile; none: the key is left out); 1 gets the ``welcome`` as before and
+every replayed ``msg.out`` without ``agent``. Planned: a
 server-initiated ``ping`` every 25 s, ``4400`` for an unsupported protocol.
 
 ``serve(app, listener)`` runs the app (``build_runner``, ``server_runner.py``, re-exported) on the edge unix socket
@@ -61,11 +67,12 @@ from dataclasses import dataclass
 from aiohttp import WSCloseCode, web
 
 from .connections import Connection, ConnectionTable, TooManyUpgrades, UpgradeCap
-from .enroll import EnrollRelay
+from .enroll import BODY_CAP, EnrollRelay
 from .envelope import FrameSchema
 from .generated.protocol_types import Frame
+from .lane_agents import AgentNames
 from .registry import Device
-from .server_auth import AuthDeps, RegistryPort, authenticate, unauthorized, unavailable
+from .server_auth import AuthDeps, RegistryPort, authenticate, check_revoked, unauthorized, unavailable
 from .server_auth import TryAgainLater as TryAgainLater  # what an ``on_hello`` raises when it cannot check the device
 from .server_runner import AiohttpDrift as AiohttpDrift
 from .server_runner import build_runner as build_runner
@@ -82,6 +89,9 @@ _LOG = logging.getLogger(__name__)
 _WS_LIMIT = MAX_MSG_SIZE + 1  # aiohttp closes a message of >= max_msg_size bytes (reader_py.py): one more
 MAX_AUDIO_SEC = 30  # the schema forbids promising a longer clip
 _CLIENT_LEFT = 499  # access-log status of a request whose client hung up before the upgrade (nothing is sent)
+CLIENT_MAX_SIZE = 4 * BODY_CAP  # 16 KiB: bound of a handler's request.read()/json()/post() body (aiohttp: 413 above)
+# Why 4 * BODY_CAP: never below the one body the app reads today (the enrol request) and 1/64 of aiohttp's 1 MiB
+# default, which no route here needs. ``/ws`` frames are bounded by ``MAX_MSG_SIZE``, not by this.
 
 
 @dataclass(frozen=True)
@@ -110,6 +120,9 @@ class ServerDeps:
     on_hello: Callable[[str, int, Connection], Awaitable[tuple[int, list[str]]]] | None = None
     on_revoked: Callable[[str | None], None] | None = None
     on_closed: Callable[[str, Connection], None] | None = None
+    status_snapshot: Callable[[Device], list[str]] | None = None  # sent right after ``welcome`` (T1.351c)
+    # Each hello's ``protocol`` is recorded here; 2 or more: ``welcome.agents`` and named ``msg.out`` (lane_agents)
+    agent_names: AgentNames | None = None
 
 
 CONNECTIONS = web.AppKey("connections", ConnectionTable)
@@ -148,6 +161,15 @@ def _announce(deps: ServerDeps, device: Device) -> None:
         _LOG.warning("glasses ws: on_authenticated failed (%s)", type(exc).__name__)
 
 
+def _revoked_since(auth: AuthDeps, device: Device) -> bool:
+    """The re-check right after ``admit`` (T1.63a line 3): only a plain ``True`` cuts here; a pending or failing
+    check is the frame loop's (it holds or drops the first frame)."""
+    try:
+        return check_revoked(auth, device.device_id) is True
+    except Exception:  # noqa: BLE001 - ReadPending / 503: the per-frame check of the session decides
+        return False
+
+
 async def _serve(request: web.Request, ws: web.WebSocketResponse, device: Device) -> web.WebSocketResponse:
     """The connection of an authenticated device: registered (replacing an older one), served, then forgotten."""
     app = request.app
@@ -156,6 +178,9 @@ async def _serve(request: web.Request, ws: web.WebSocketResponse, device: Device
     try:
         with conn.reads_paused():  # unread while admit waits for the replaced connection's close (up to 0.5 s)
             admitted = await table.admit(conn)
+        if admitted and _revoked_since(app[_AUTH], device):  # revoked while it upgraded: close_device missed it
+            await conn.close(CLOSE_REVOKED)
+            admitted = False
         if admitted:  # the pause ended without a turn of the loop in between: the frame loop's first receive() is next
             _announce(deps, device)
             await _frames(conn, device, deps, app[_AUTH])
@@ -183,7 +208,7 @@ async def _upgrade(request: web.Request, fingerprint: str) -> tuple[Device, web.
     try:
         with app[_CAP].slot(fingerprint):  # held until the WebSocket exists, not for its lifetime
             device = await authenticate(request, app[_AUTH], fingerprint)
-            ws = web.WebSocketResponse(max_msg_size=_WS_LIMIT, autoping=False)
+            ws = web.WebSocketResponse(max_msg_size=_WS_LIMIT, autoping=False, compress=False)  # T1.334: no deflate
             await ws.prepare(request)
     except BaseException:  # a refusal, a hang-up, a cancellation: never leave the connection unread
         if transport is not None and not transport.is_closing():
@@ -234,7 +259,7 @@ def build_app(deps: ServerDeps) -> web.Application:
     one ``EnrollRelay`` per app, closed in ``on_cleanup``."""
     if not 1 <= deps.max_audio_sec <= MAX_AUDIO_SEC:
         raise ValueError(f"max_audio_sec must be 1-{MAX_AUDIO_SEC}")
-    app = web.Application()
+    app = web.Application(client_max_size=CLIENT_MAX_SIZE)
     app[_DEPS] = deps
     app[CONNECTIONS] = ConnectionTable()
     app[_CAP] = UpgradeCap()

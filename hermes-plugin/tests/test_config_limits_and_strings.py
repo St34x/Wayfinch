@@ -95,11 +95,41 @@ def test_long_answers_platform_never_glasses(value):
 # --------------------------------------------------------------------------------------------
 
 
+#: Exact exemptions (file name, whole statement): a positional lexer step cannot be a fullmatch.
+FULLMATCH_EXEMPT = {("handoff_policy.py", "while (match := lexer.match(text, pos)) is not None:")}
+
+
+def _match_rule_violations(sources: dict[str, str]) -> list[str]:
+    """File names in ``{name: text}`` that use ``.match(`` or ``re.search(``; each exemption covers one exact
+    statement once in its own file only."""
+    bad = []
+    for name, text in sources.items():
+        for exempt_name, statement in FULLMATCH_EXEMPT:
+            if exempt_name == name and text.count(statement) == 1:
+                text = text.replace(statement, "")
+        if ".match(" in text or "re.search(" in text:
+            bad.append(name)
+    return bad
+
+
 def test_sources_use_fullmatch_only():
-    for path in sorted(PLUGIN_DIR.glob("*.py")):
-        text = path.read_text()
-        assert ".match(" not in text, path.name
-        assert "re.search(" not in text, path.name
+    sources = {path.name: path.read_text() for path in sorted(PLUGIN_DIR.glob("*.py"))}
+    assert _match_rule_violations(sources) == []
+
+
+def test_fullmatch_exemption_does_not_widen():
+    policy = (PLUGIN_DIR / "handoff_policy.py").read_text()
+    ((exempt_name, statement),) = FULLMATCH_EXEMPT
+    assert policy.count(statement) == 1  # the exemption names a statement that exists
+    planted = {
+        "handoff_policy.py": policy + "\nx = _NAME.match(value)\n",  # a second .match( in the exempt file
+        "config.py": "x = lexer.match(text, pos)\n",  # any other source file
+        "adapter.py": statement + "\n",  # the exempt statement itself, in another file
+        "registry.py": "x = re.search(a, b)\n",
+    }
+    assert sorted(_match_rule_violations(planted)) == sorted(planted)
+    twice = {exempt_name: policy + "\n" + statement + "\n"}  # the exempt statement twice
+    assert _match_rule_violations(twice) == [exempt_name]
 
 
 @pytest.mark.parametrize(

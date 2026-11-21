@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# Pinned downloads of the security scanners, read by tools/security/fetch.sh.
+# Columns, one asset per line, separated by single spaces: tool version platform asset sha256
+# Platform keys are those of tools/secret-scan.sh: linux_arm64 = aarch64, linux_x64 = x86_64.
+# fetch.sh refuses every file whose SHA-256 differs from its line here. Changing a pin is its own reviewed change.
+#
+# opengrep: the SHA-256 is the asset "digest" field of the GitHub release API,
+# https://api.github.com/repos/opengrep/opengrep/releases/tags/v1.31.0 (asset digest field, no checksum file).
+opengrep v1.31.0 linux_arm64 opengrep_manylinux_aarch64 2b713a29a00237f85408b83002fc111db5b94c7fa8d263f0a93184a960655d9d
+opengrep v1.31.0 linux_x64 opengrep_manylinux_x86 dbbe3c2058dbe600c449a8ba22ea79a1643a6660658400090d0323a8d0d31147
+#
+# osv-scanner: the SHA-256 is copied from
+# https://github.com/google/osv-scanner/releases/download/v2.7.0/osv-scanner_SHA256SUMS
+# (equal to the asset digest of the GitHub release API).
+osv-scanner v2.7.0 linux_arm64 osv-scanner_linux_arm64 4061ef4c021ed3c47f203b818f337e351336cc5cd67c0274fc36bd1dfc728dd7
+osv-scanner v2.7.0 linux_x64 osv-scanner_linux_amd64 160c6253e2922e9e0a6a9771c5c4c40a4b3c6090b34a3cdd5e80c96cc2e4218b

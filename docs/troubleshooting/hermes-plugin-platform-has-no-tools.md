@@ -14,7 +14,9 @@ no tools unless the profile lists them.
 
 ## Fix
 In **each** profile that serves a glasses lane, set `platform_toolsets.glasses: [...]` in that profile's own
-`config.yaml` (the routed profile's list applies), e.g. the same toolsets the profile has on Telegram.
+`config.yaml` (the routed profile's list applies), the same list as the profile's `platform_toolsets.api_server` (the
+check `glasses-admin config check --live` compares the two; it does not compare with the `telegram` list, which may hold
+shell and file tools that a phone channel must not get).
 
 ## Verified
 Verified on an isolated test gateway, Hermes `a4648c5f58`, 2026-10-04: without the key `n_tools: 0`; with it the

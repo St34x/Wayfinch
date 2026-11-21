@@ -40,12 +40,12 @@ def _in_threads(count: int, work) -> list[Any]:
 
 def test_concurrent_callers_share_one_recompute():
     fake = Counting()
-    fake.problems = ["profile dev: bad"]
+    fake.problems = ["profile work: bad"]
     slow = fake.compute
     fake.compute = lambda: (time.sleep(0.05), slow())[1]
     cache = fake.cache()
     results = _in_threads(16, cache.violations)
-    assert results == [["profile dev: bad"]] * 16
+    assert results == [["profile work: bad"]] * 16
     assert fake.computed == 1
 
 
@@ -71,8 +71,8 @@ def test_after_the_window_every_thread_sees_the_new_verdict():
     fake = Counting()
     cache = fake.cache()
     assert cache.violations() == []
-    fake.problems, fake.now = ["profile dev: bad"], 1.0
-    assert _in_threads(12, cache.violations) == [["profile dev: bad"]] * 12
+    fake.problems, fake.now = ["profile work: bad"], 1.0
+    assert _in_threads(12, cache.violations) == [["profile work: bad"]] * 12
     assert fake.computed == 2
 
 
@@ -91,11 +91,11 @@ def test_an_error_in_the_recompute_releases_the_lock():
 
 def test_a_list_returned_from_a_cache_hit_cannot_change_the_cached_verdict():
     fake = Counting()
-    fake.problems = ["profile dev: bad"]
+    fake.problems = ["profile work: bad"]
     cache = fake.cache()
     cache.violations()
     cache.violations().append("injected")  # the second call is the first one served from the cache
-    assert cache.violations() == ["profile dev: bad"]
+    assert cache.violations() == ["profile work: bad"]
     assert fake.computed == 1
 
 

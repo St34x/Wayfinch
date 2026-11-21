@@ -8,8 +8,9 @@ the HTTP parser refuses (an ``HttpProcessingError``, or any ``ValueError`` raise
 for an absolute-form target among them, which the parser stand-in turns into a ``BadHttpMessage``) is answered with the
 status phrase and logged by type only (aiohttp quotes the offending line, which may be a ``Bearer`` line). A
 ``ValueError`` raised elsewhere, e.g. by the payload sink, is not converted. The tail a client pipelines behind a
-refused upgrade, which aiohttp parses again outside ``handle_error`` (T1.239), is logged the same way but gets no
-answer: its ``401`` is lost by design and the connection ends. Not every bad request is answered: a request target the
+refused upgrade, which aiohttp parses again outside ``handle_error`` (T1.239), is logged the same way and, since
+aiohttp 3.14.4, answered ``400`` with the status phrase after the upgrade's own answer (3.14.3 lost both and the
+connection ended); the connection ends after it. Not every bad request is answered: a request target the
 parser accepts but the request factory refuses (a bad port) can leave the connection open and unanswered, a known gap
 tracked as a follow-up. The access log has no query string.
 """
@@ -42,7 +43,8 @@ class _TypeOnlyParser:
     logs such an error, traceback included, from ``asyncio`` (a first request) or ``start()`` (the tail behind a refused
     upgrade), so every ``ValueError`` of ``feed_data`` becomes a ``BadHttpMessage`` with a fixed text here (one raised
     elsewhere, e.g. by the payload sink, is not converted). A first request is then answered 400; the re-parsed tail
-    behind a refused upgrade gets no answer (the connection ends). Every log path that already filters
+    behind a refused upgrade is answered 400 too, after the upgrade's own answer (aiohttp 3.14.4; 3.14.3 lost both and
+    the connection ended). Every log path that already filters
     ``HttpProcessingError`` logs its type only."""
 
     def __init__(self, parser: Any) -> None:

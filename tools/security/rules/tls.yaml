@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# TLS: certificate and hostname verification stay on. ruff S501/S323 cover requests, httpx and
+# _create_unverified_context only; these are the aiohttp and ssl-module shapes.
+rules:
+  - id: wayfinch.tls-verify-disabled
+    languages: [python]
+    severity: ERROR
+    message: Certificate or hostname verification is switched off; trust the right CA instead of disabling the check.
+    pattern-either:
+      - pattern: $F(..., ssl=False, ...)
+      - pattern: $F(..., verify_ssl=False, ...)
+      - pattern: $X.check_hostname = False
+      - pattern: $X.verify_mode = ssl.CERT_NONE

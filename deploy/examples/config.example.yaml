@@ -37,15 +37,72 @@ gateway:
         long_answers:
           platform: telegram
         # meeting: reserved for meeting mode; leave it out until you use it.
+        voice:                           # talk: voice.session -> voice.token with a key minted per capture
+          stream_stt: soniox             # empty (default) = streaming off: every voice.session is refused not_configured
+          # region: us (default) | eu | jp | in. A provider key works only in its own region, so the mint API host, the
+          # stream endpoint of every grant and the default key env name all follow this one line. Switching region =
+          # change it (the secret manager must hold that region's key) and restart the gateway.
+          region: us
+          stream_minutes_per_day: 60     # 1-1440 min of MINTED stream time per device and UTC day (35 s / 45 s per grant)
+          token_ttl_s: 60                # 1-60 s; the stream cap (35 s / 45 s) is fixed in code
+          mint:                          # one child per mint, started through your secrets broker's wrapper command
+            # The wrapper (ending with the -- separator) starts the mint worker with an HTTPS proxy, a CA bundle and
+            # only a key PLACEHOLDER; the broker swaps the real key on the wire. Absolute path: the child's PATH is
+            # /usr/bin:/bin.
+            command: [/usr/local/bin/example-broker-run, --]
+            child_env: {}                # optional: non-secret settings the wrapper needs; never PATH, HOME, LD_*, PYTHON*
+            credentials_dir: ""          # where secret_env_files live; empty = $CREDENTIALS_DIRECTORY (systemd
+                                         # LoadCredential=); not read while secret_env_files is empty
+            secret_env_files: {}         # optional: env var -> file in that directory, for a wrapper that takes a
+                                         # login credential by env; read per mint, by env only (never argv)
+            home_dir: /srv/example/mint-home       # writable HOME and working directory of the child
+            # key_env: SONIOX_API_KEY    # env var with the placeholder the wrapper gives the worker; unset = the
+            #                            # region's default name: us SONIOX_API_KEY, eu SONIOX_EU_API_KEY,
+            #                            # jp SONIOX_JP_API_KEY, in SONIOX_IN_API_KEY
+            timeout_s: 20                # 5-30 s per attempt, then the child's process group is killed
+        weather:                         # weather.request -> Open-Meteo (needs outbound HTTPS to api.open-meteo.com)
+          enabled: true                  # false = every request answered weather.unavailable{disabled}
+          base_url: ""                   # empty = the built-in host api.open-meteo.com (or the paid customer-api host)
+          cache_minutes: 30              # 0-1440 per rounded cell (2 decimals); 0 = no cache
+          timeout_s: 5                   # 1-30 s per attempt; one retry after a timeout or a 5xx
+          per_minute: 10                 # per device; 0 = no limit
+          per_hour: 120                  # per device; 0 = no limit
 
 # Each profile a lane is routed to (here the default profile; repeat in profiles/work/config.yaml):
-platform_toolsets:                       # glasses gets exactly the tools the profile has on Telegram
-  glasses: [hermes-telegram]
-  telegram: [hermes-telegram]
+platform_toolsets:                       # glasses gets exactly the tools of the profile's api_server list
+  glasses: [web, memory]                 # `config check --live` errors when this differs from api_server
+  api_server: [web, memory]
 stt:
   provider: local                        # any provider your Hermes has; transcribes fallback voice clips
   language: ""                           # auto-detect; "en" translates other languages into English
 agent:
-  clarify_timeout: 0                     # clarifying questions never expire on the glasses
+  clarify_timeout: 0                     # 0 = clarifying questions never expire; profile-wide; a positive value is only a warning
 approvals:
   timeout: 300                           # approvals expire and fail closed
+
+# Hand-off loop guard (T1.154): a hand-off from the glasses is one hop; the hook is a safety net against confused
+# agents, not a sandbox. In the Hermes home that dispatches Kanban work, list EVERY profile that may take cards and
+# never the front-desk profile, and set the same list in every home that serves the glasses (the session rule reads
+# the key of the home the session runs in). Leaving the key out lets the home claim cards for any existing profile;
+# an empty list claims nothing. Enable the glasses plugin in every home that runs a worker (it registers the
+# pre_tool_call hook; the platform itself needs no enabling there) and keep kanban.auto_subscribe_on_create at its
+# default (true). handoff_origin_profiles names the front-desk profile(s) as a YAML list (a comma-separated string is
+# refused as unverified): a card created by one of them is a
+# glasses card even after its worker dropped the notify subscription (example names, set it in each worker home).
+# A worker with file or shell tools can still rename plugins/ or config.yaml away in its own home: a write check is
+# not protection; the planned control is a root-owned managed hook (see docs/architecture.md, section 2.3).
+# kanban:
+#   dispatch_profiles: [alpha, beta, content]    # example names; never the front-desk profile
+# plugins:
+#   enabled: [glasses]
+#   entries:
+#     glasses:
+#       settings:
+#         handoff_origin_profiles: [assistant]   # example: your front-desk profile
+#         # Relay of glasses work (T1.236): the keys below together (handoff_relay_except optional), or none of them
+#         # for the one-hop rule; an invalid value also keeps the one-hop rule and logs one WARNING per process.
+#         handoff_relay_profiles: "*"             # or a list of profile names, e.g. [alpha, beta]
+#         handoff_relay_except: [gamma]           # optional, only with "*": never sends or receives relays
+#         handoff_max_hops: 6                     # steps from the front desk, 1-8
+#         handoff_max_cards_per_request: 40       # cards and review hand-offs in one request tree, 1-1000
+#         handoff_max_cards_per_minute: 15        # new ones per minute in a tree or from the front desk, 1-120

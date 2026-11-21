@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="about_title">About this build</string>
+    <string name="about_version_name">Version name</string>
+    <string name="about_version_code">Version code</string>
+    <string name="about_commit">Commit</string>
+    <string name="about_apk_sha256">Installed APK SHA-256</string>
+    <string name="about_signer_sha256">Signing certificate SHA-256</string>
+    <string name="about_pinned_signer_sha256">Pinned signer SHA-256</string>
+    <string name="about_pin_status">Signer check</string>
+    <string name="about_row">%1$s\n%2$s</string>
+    <string name="about_pin_same">Same as the pin</string>
+    <string name="about_pin_different">DIFFERENT from the pin</string>
+    <string name="about_pin_unset">No pin in this build</string>
+    <string name="about_pin_none">None</string>
+    <string name="about_log_ring">Log ring</string>
+    <string name="about_log_ring_failed">Cannot write the log ring (storage full?); this visit is not logged</string>
+    <string name="about_export_logs">Export logs</string>
+    <string name="about_export_title">Share the log bundle</string>
+</resources>

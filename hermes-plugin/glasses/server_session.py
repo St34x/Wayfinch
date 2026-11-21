@@ -37,10 +37,12 @@ from typing import TYPE_CHECKING, cast
 from aiohttp import WSCloseCode, WSMessage, WSMsgType, web
 
 from .config import MAX_LANES
+from .connections import CLOSE_REVOKED as CLOSE_REVOKED  # one constant: the phone wipes on this code
 from .connections import ByteBudget, Connection
 from .envelope import FrameRejected, InvalidFrame, decode, error_frame
 from .envelope_encode import encode
 from .generated.protocol_types import Frame, HelloFrame, WelcomeFrame
+from .lane_agents import AgentNames
 from .registry import Device
 from .server_auth import AuthDeps, TryAgainLater, note_revoked, revoked_now
 
@@ -53,7 +55,6 @@ MAX_MSG_SIZE = 65_536  # bytes; also welcome.limits.maxFrame and the codec's cap
 _CONTROL = (WSMsgType.PING, WSMsgType.PONG)  # autoping is off: the frame loop sees, charges and answers these
 _DATA_AND_CONTROL = (WSMsgType.TEXT, WSMsgType.BINARY, *_CONTROL)  # any other message type ends the session
 MAX_SEQ = 2**53 - 1  # the schema maximum of a seq number
-CLOSE_REVOKED = 4403
 _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
@@ -66,15 +67,19 @@ def _now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _welcome(device: Device, resume: int, max_audio_sec: int) -> WelcomeFrame:
+def _welcome(device: Device, resume: int, max_audio_sec: int, names: AgentNames | None) -> WelcomeFrame:
     now = _now()
-    body = {
+    lanes = list(device.lanes[:MAX_LANES])
+    body: dict[str, object] = {
         "deviceId": device.device_id,
         "serverTime": now,
-        "lanes": list(device.lanes[:MAX_LANES]),
+        "lanes": lanes,
         "limits": {"maxFrame": MAX_MSG_SIZE, "maxAudioSec": max_audio_sec},
         "resumeFrom": resume,
     }
+    agents = names.welcome(device.device_id, lanes) if names is not None else []
+    if agents:  # only for a device whose hello.protocol is 2 or more (lane_agents); the last key of the body
+        body["agents"] = agents
     return cast(WelcomeFrame, {"v": 1, "id": _ulid(), "type": "welcome", "ts": now, "body": body})
 
 
@@ -146,14 +151,21 @@ class _Session:
             await self.deps.on_frame(self.device, frame)
 
     async def _hello(self, hello: HelloFrame) -> None:
-        """``welcome``, then the replayed frames in ``seq`` order, queued with no await in between (no live frame
-        of the outbox can come first)."""
+        """``welcome``, the ``agent.status`` snapshot of the device's lanes, then the replayed frames in ``seq`` order,
+        queued with no await in between (no live frame of the outbox can come first). The device's ``protocol`` is
+        recorded first (``deps.agent_names``): it decides ``welcome.agents`` and the ``agent`` of its ``msg.out``."""
         acked, replay = hello["body"]["lastAckedSeq"], list[str]()
+        names, device_id = self.deps.agent_names, self.device.device_id
+        if names is not None:
+            names.hello(device_id, hello["body"]["protocol"])
         resume = min(acked + 1, MAX_SEQ)  # the schema maximum: no overflow at 2**53 - 1
         if self.deps.on_hello is not None:
-            resume, replay = await self.deps.on_hello(self.device.device_id, acked, self.conn)
-        _reply(self.conn, _welcome(self.device, resume, self.deps.max_audio_sec), self.deps)
-        if not all(self.conn.send(text) for text in replay):
+            resume, replay = await self.deps.on_hello(device_id, acked, self.conn)
+        if names is not None:
+            replay = names.replay(device_id, replay, self.deps.schema)  # protocol 1: no stored agent name
+        _reply(self.conn, _welcome(self.device, resume, self.deps.max_audio_sec, names), self.deps)
+        snapshot = self.deps.status_snapshot(self.device) if self.deps.status_snapshot is not None else []
+        if not all(self.conn.send(text) for text in [*snapshot, *replay]):
             self.conn.refused()
         self.welcomed = True
 

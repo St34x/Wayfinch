@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <string name="proto_title">Prototype</string>
+    <string name="proto_open">Prototype (typed text to the glasses)</string>
+    <string name="proto_hint">Type a question</string>
+    <string name="proto_send">Send</string>
+    <string name="proto_sent">Sent</string>
+    <string name="proto_refused">Refused: %1$s</string>
+    <string name="proto_glasses_state">Glasses: %1$s</string>
+    <string name="proto_connect_glasses">Connect glasses</string>
+    <string name="proto_cancel">Cancel</string>
+    <string name="proto_forget_glasses">Forget glasses</string>
+    <string name="proto_glasses_forgotten">Glasses: not connected, none saved. Forgotten in this app only; to unpair fully, remove them in Android Bluetooth settings.</string>
+    <string name="proto_forget_failed">Forget failed: the pin may still be stored</string>
+    <string name="proto_about">About this build</string>
+    <!-- interim, removed by T1.400 (with the Settings button on this screen) -->
+    <string name="app_home_settings">Settings</string>
+    <string name="proto_entry_asked">You asked: %1$s</string>
+    <string name="proto_entry_answer">Answer: %1$s</string>
+    <!-- T1.376b: Home's action banner (spec 10-phone-screens 7.1 rows 2, 5, 7; 20-flows-link PH80-fault, N-7, N-9)
+         and the dialog PS-52 (section 11). The banner words moved to the main set (strings_banners.xml, T1.383b).
+         Cancel and Continue are app_action_cancel (strings_link.xml) and app_action_continue (main): one string each. -->
+    <string name="app_banner_not_running">The link could not start</string>
+    <string name="app_fault_title">Can\'t read this phone\'s link data</string>
+    <string name="app_fault_body">This can happen right after a restart while the phone is locked. Try again; if it keeps failing, enrol this phone again.</string>
+    <string name="app_retry_failed">Still can\'t connect</string>
+    <string name="app_dialog_reenrol_title">Enrol this phone again?</string>
+    <string name="app_dialog_reenrol_body">You will paste a new enrolment link from your server. Nothing is erased, and the current enrolment keeps working until the new one succeeds.</string>
+</resources>

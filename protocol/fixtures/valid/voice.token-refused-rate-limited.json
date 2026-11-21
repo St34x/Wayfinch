@@ -1,0 +1,12 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ1",
+  "type": "voice.token",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "sessionId": "01JXYZ0123456789ABCDEFGHJM",
+    "refused": {
+      "reason": "rate_limited"
+    }
+  }
+}

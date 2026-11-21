@@ -2,11 +2,11 @@
 """Allow-all / wildcard gate of the ``glasses`` platform, read the way the Hermes gateway reads it.
 
 The gateway decides per inbound event whether a sender is admitted, reading the gate variables
-through ``platform_gate_env`` (``gateway/platforms/_shared.py:69-86`` at the pinned d923a5eb48):
+through ``platform_gate_env`` (``gateway/platforms/_shared.py:69-86`` at the pinned bf0203a794):
 under ``multiplex_profiles`` that is the authorising profile's secret scope, built from the
 profile's own ``.env`` by ``agent.secret_scope.build_profile_secret_scope``
-(``agent/secret_scope.py:390-418``, installed by ``gateway/run.py:1788-1820`` around every
-authorisation check, ``gateway/run.py:4037-4042``), not ``os.environ``. A value added to any
+(``agent/secret_scope.py:399-427``, installed by ``gateway/run.py:1803-1835`` around every
+authorisation check, ``gateway/run.py:3808-3813``), not ``os.environ``. A value added to any
 profile's ``.env`` while the gateway runs takes effect from the next event.
 
 So this module checks, every time it is asked:
@@ -14,7 +14,7 @@ So this module checks, every time it is asked:
 * the process environment (single-profile gateways, the default profile's bridged values);
 * the active scope via Hermes' own ``platform_gate_env`` (only when Hermes is already loaded);
 * the secret scope of every profile this process serves via ``build_profile_secret_scope``
-  (``hermes_cli/profiles.py:1135-1160`` ``profiles_to_serve(True)``): only those can authorise a
+  (``hermes_cli/profiles.py:1136-1161`` ``profiles_to_serve(True)``): only those can authorise a
   glasses event here. A parked or standalone profile is not read (``glasses-admin config check --live``
   asks the same question and only adds the safety of every installed profile's ``.env`` file).
 

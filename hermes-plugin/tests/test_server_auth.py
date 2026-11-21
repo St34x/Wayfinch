@@ -141,28 +141,29 @@ def test_a_header_sent_twice_is_refused_not_picked(tmp_path):
         pytest.param(lambda d: d.__setitem__("devices", "x"), id="devices-not-a-list"),
     ],
 )
-def test_a_corrupt_registry_file_gives_401_and_only_the_error_type_is_logged(tmp_path, caplog, change):
+def test_a_corrupt_registry_file_gives_503_and_only_the_error_type_is_logged(tmp_path, caplog, change):
     registry, _device, token = enrolled(tmp_path)
     tamper(tmp_path, change)
     reply = get(make_app(deps_for(registry), []), creds(token))
-    assert refusal(reply, *UNAUTHORIZED)
+    assert refusal(reply, *UNAVAILABLE) and reply.headers["Retry-After"] == "5"  # the phone backs off (T1.63c)
     logged = [r for r in caplog.records if "registry error" in r.getMessage()]
     assert [r.getMessage() for r in logged] == ["glasses ws: registry error (RegistryCorruptError); refusing"]
 
 
-def test_a_garbage_or_unsafe_registry_file_gives_401(tmp_path):
+def test_a_garbage_or_unsafe_registry_file_gives_503(tmp_path):
     registry, _device, token = enrolled(tmp_path)
     path = tmp_path / "state" / "devices.json"
     path.write_bytes(b"{not json")
-    assert refusal(get(make_app(deps_for(registry), []), creds(token)), *UNAUTHORIZED)
+    assert refusal(get(make_app(deps_for(registry), []), creds(token)), *UNAVAILABLE)
     os.chmod(path, 0o644)
-    assert refusal(get(make_app(deps_for(registry), []), creds(token)), *UNAUTHORIZED)
+    assert refusal(get(make_app(deps_for(registry), []), creds(token)), *UNAVAILABLE)
 
 
 @pytest.mark.parametrize("error", [RegistryCorruptError("x"), OSError("disk"), PermissionError("no")])
-def test_any_registry_error_or_os_error_fails_closed(tmp_path, error):
+def test_a_registry_error_or_os_error_fails_closed_with_503_and_retry_after(tmp_path, error):
     app = make_app(deps_for(SpyRegistry(error=error)), [])
-    assert refusal(get(app, creds("t" * 43)), *UNAUTHORIZED)
+    reply = get(app, creds("t" * 43))
+    assert refusal(reply, *UNAVAILABLE) and reply.headers["Retry-After"] == "5"
 
 
 def test_a_revoked_device_gets_403_with_the_marker_on_every_revoked_path(tmp_path):

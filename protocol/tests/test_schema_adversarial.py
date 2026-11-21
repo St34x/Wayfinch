@@ -108,7 +108,7 @@ def test_top_level_must_be_object(v):
 # (type, field path, limit). The schema's maxLength is a code-point bound equal to the UTF-8 byte limit that the
 # codec enforces (README "Limits"); these tests exercise the schema, i.e. code points.
 LIMITS = [
-    ("msg.in", "text", 2000),
+    ("msg.in", "text", 2048),
     ("msg.out", "text", 2048),
     ("approval.request", "summary", 300),
     ("approval.request", "detail", 4000),
@@ -212,8 +212,8 @@ def test_limits_count_code_points_not_utf16_or_graphemes(v):
     # Python jsonschema counts code points. An emoji outside the BMP is 1 code point but 2 UTF-16 units
     # (Kotlin String.length); a ZWJ family is 5 code points but 1 grapheme. Both stacks must count the same way.
     family = "\U0001f468\u200d\U0001f469\u200d\U0001f467"
-    ok(v, fr("msg.in", body={"text": family * 400, "origin": "ptt"}))  # 2000 code points, 400 graphemes
-    bad(v, fr("msg.in", body={"text": family * 401, "origin": "ptt"}))
+    ok(v, fr("msg.in", body={"text": family * 409, "origin": "ptt"}))  # 2045 code points, 409 graphemes
+    bad(v, fr("msg.in", body={"text": family * 410, "origin": "ptt"}))
     ok(v, fr("meeting.hint", body=body("meeting.hint", text="\U0001f600" * 60)))  # 120 UTF-16 units
 
 

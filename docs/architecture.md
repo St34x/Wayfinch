@@ -53,7 +53,7 @@ built-in wake-phrase engine. The glasses have no speaker and no camera. Wayfinch
 
 | Module | Responsibility |
 |---|---|
-| `glasses` | The BLE link through a vendored copy of the open-source (Apache-2.0) G2 driver layer from MentraOS, behind our own `G2Page` / settings / mic API. No third-party UI and no analytics code. Connects only to the enrolled glasses |
+| `glasses` | The BLE link through a vendored copy of the open-source (Apache-2.0) G2 driver layer from MentraOS, behind our own `G2Page` / settings / mic API. No third-party UI and no analytics code. Every frame passes `FrameGuard` (`glasses/gate`: only the hardware-proven service/command rows, the text-page rows plus the image upload and the mic row (`0xE0:15`, only the driver's mic on / mic off message), everything else denied, IMU control included, decision line `ALLOW svc= cmd= bytes=` or `DENY svc= cmd= bytes=` without payload bytes); with no gate installed the driver writes nothing; a GATT connect after the final Disconnect is vetoed. `G2GlassesText` (`glasses/text`, behind the `GlassesText` interface: connect, show text, clear, release, forget) installs the gate and raises the veto before it builds the driver, lowers the veto only in its own `connect()`, and the connect shim refuses every GATT callback that is not one of its driver's two and every device that is not the pinned pair by address (pinned on the first connect that completes auth, in app-private storage; before a pin only the bonded pair; an unreadable store connects nothing; a pin write the store did not take puts the adapter in ERROR with one fixed line and refuses its later connects; `forget()` drops the pin and reports false when the store did not take it); every driver line and the gate's decision line reach the app's log port (`GlassesLog`) through a sink that masks them: every driver line with a detail after its label is cut after the label, and addresses with or without separators, serials and hex runs are replaced anywhere in a line. Connects only to the enrolled glasses. `G2GlassesPort` (`glasses/port`, behind `GlassesPort`: declare, relayout, setText, setImage by box id, release, `events`) sits on a `G2GlassesText` and reaches the glasses only through `G2Page`: a new link starts with an empty page, the text path (`showText`, `clear`) drops the declared page with a `PageLost` event, and `rebuildPending` clears when the page's create frame has passed the gate (the driver reports no completion); battery and gesture events come from the driver's typed callbacks (an out-of-range battery value is unknown, the gesture source number is kept); the interface has no method that takes bytes, base64 or coordinates for an image. Both `GlassesPort` and `GlassesText` expose `picture` (T1.417), a read-only `GlassesPicture` of what the page shows now (layout, last text and tile per box; the text path gives a full-canvas text wall): RAM only, never logged (`toString` prints box counts), set after each call that handed the driver a frame, null before a link's first write and after reset, release, a lost link or the text path. `FakeGlasses` is the test double |
 | `hud` | Pure Kotlin. Fixed layout skeletons, glyph and width budgets, text wrapping and paging, a small animated finch face, and a scheduler that turns screen changes into the fewest display operations within the BLE budget |
 | `input` | Pure state machine: gestures from the touchpads → UI actions (idle / listening / answer / card) |
 | `voice` | Push-to-talk and the glasses' wake event. The mic is on only from the wake/press until end of speech or 30 s. The audio streams from the phone directly to the streaming STT provider with a short-lived token from the plugin, and only the final text goes to the plugin. Fallback, when streaming STT is not configured or not available: the clip goes to the plugin as Opus chunks while capturing |
@@ -69,14 +69,14 @@ the device-CA signer to generate and publish it, `crl --check`; the plugin holds
 tombstone and CRL, then the plugin's admin socket), the signer client, the `/enroll` relay (mounted on the WebSocket server's HTTP app, which
 is served on the edge's unix socket only), device registry and allow-all gate, the read-only reader of the signer's published registry with the plugin's
 deny overlay and last-seen file (`registry_signer_file.py`; wired by the adapter's `connect()`),
-the server-side envelope codec and the WebSocket session that calls it (`server_session.py`, run by `server.py`), the edge listener on the unix socket `edge.socket` with the check of the forwarded client certificate (`edge_listener.py`, `edge_auth.py`, `edge_cert.py`), and an adapter that fails closed (`connect()` starts the listener only while the allow-all gate is closed and the edge settings are usable, otherwise it reports "not connected" and retries; a `msg.in` on an allowed lane becomes a gateway text event with the authenticated device's id as `user_id`, which the gateway checks against `GLASSES_ALLOWED_USERS` (`inbound.py`, in-memory dedupe by `id`; any other frame type is not dispatched yet) and `send()` stores one `msg.out` per recipient (every non-revoked registry device holding the lane) in the outbox, writes it to a welcomed connection and replays it on the next `hello` until acked (`outbox.py`, `outbound.py`, T1.09b). Everything else in this table is planned.
+the server-side envelope codec and the WebSocket session that calls it (`server_session.py`, run by `server.py`), the edge listener on the unix socket `edge.socket` with the check of the forwarded client certificate (`edge_listener.py`, `edge_auth.py`, `edge_cert.py`), and an adapter that fails closed (`connect()` starts the listener only while the allow-all gate is closed and the edge settings are usable, otherwise it reports "not connected" and retries; a `msg.in` on an allowed lane becomes a gateway text event with the authenticated device's id as `user_id`, which the gateway checks against `GLASSES_ALLOWED_USERS` (`inbound.py`, in-memory dedupe by `id`; a text over 2048 bytes arrives as `msg.in` parts that `inbound_parts.py` joins in order before the hand-on, T1.454; any other frame type is not dispatched yet) and `send()` stores one `msg.out` per recipient (every non-revoked registry device holding the lane) in the outbox, writes it to a welcomed connection and replays it on the next `hello` until acked (`outbox.py`, `outbound.py`, T1.09b). Everything else in this table is planned.
 
 | Component | Responsibility |
 |---|---|
 | Reverse proxy | The deployer's own nginx, Caddy or similar. It terminates TLS, requires on `/ws` a client certificate and verifies it against the **device CA only**, forwards the certificate to the plugin in a header (stripping any client-supplied copy), and proxies `/ws` and `/enroll` (always routed: the signer refuses an enrolment while no window is open) |
-| `glasses` plugin | A Hermes gateway platform plugin. WebSocket server on the edge's unix socket only (no TCP listener), one connection per device; credentials checked at the HTTP upgrade; device registry; envelope codec; short-lived speech-to-text tokens minted per command or meeting session (the long-lived provider key stays here); inbound text (incl. the final text of a command) and fallback voice clips → gateway message events; `send()` → notice classification → long-answer router → durable outbox with sequence numbers and acks; approval and clarify cards; HUD state; audit log |
+| `glasses` plugin | A Hermes gateway platform plugin. WebSocket server on the edge's unix socket only (no TCP listener), one connection per device, no WebSocket extension negotiated (never `permessage-deflate`, T1.334); credentials checked at the HTTP upgrade; device registry; envelope codec; short-lived speech-to-text tokens minted per command or meeting session (the long-lived provider key stays here); inbound text (incl. the final text of a command) and fallback voice clips → gateway message events; `send()` → notice classification → long-answer router → durable outbox with sequence numbers and acks; approval and clarify cards; HUD state; audit log; the weather answer (`weather.request` → Open-Meteo over HTTPS, cached per rounded ~1 km cell, no coordinate in any log line) |
 | Phone bridge | Planned (Phase 2). An MCP endpoint inside the plugin on a second loopback port. It offers four stable meta-tools (list skills, describe a skill, read, act) and forwards validated calls to the phone over the existing connection |
-| `glasses-admin` | Operator CLI. Today it has `config check` (`--live` also checks the host and the routed Hermes profiles; it writes nothing into the Hermes home, reads `<home>/.env` (a regular file of at most 1 MiB, never rewritten; names that load code or move directories, such as `PATH`, `LD_*` or the plugin switches, are not taken from it, and the plugin discovery never sees it) for the `${VAR}` refs, `HERMES_LOCAL_STT_LANGUAGE` and the `allow_all_users` grant of `config.yaml` (top level or under `gateway:`) the gateway would see, prints no `.env` value of four characters or more and no value that a `${VAR}` puts into a timeout or into the whole name of a routed profile (a shorter `.env` value, or a process-environment value, inside a longer profile name can still be printed, and so can a `.env` value padded with white space inside quotes, `NAME=" value "`, when it is used as a whole route profile name: Hermes strips and lower-cases that name, the mask and the hiding compare the raw value, so it is printed in its stripped, lower-cased form; tool names outside Hermes' toolset table are only counted, profile names must be plain identifiers, Hermes' own log output is silent), and refuses, exit 2, a home the effective user does not own; plugins installed under a profile's own home are not discovered by this check, so tool parity is computed from the config only) and `crl` / `crl --check` (`crl` asks the device-CA signer over `signer.socket` to generate and publish the device CRL and prints one line per CA; a signer that is down, slow or refuses is one fixed error line and exit 1; the plugin holds no CA key and never signs; `crl --check` checks the CA and CRL bundles the signer publishes in `signer.public_dir`: it warns 14 days before a CRL and 180 days before a CA expires, exits 1 on errors and 3 on warnings only, and never reads the edge copy) and `revoke DEVICE_ID` (asks the signer's `revoke` op for the tombstone and the CRL, then the running plugin over `$state_dir/admin.sock`; exit 0 only when both confirm; the admin-socket server and the live cut are planned, T1.63a). The signer itself (device CA, issuance) is a separate service, planned; enrolment windows are opened only from the root side, never by this CLI. Planned: device list (T1.15f), the live cut (T1.63a), the plugin's daily `crl --check`, and server pins. Command reference: [admin-cli.md](admin-cli.md) |
+| `glasses-admin` | Operator CLI. Today it has `config check` (`--live` also checks the host and the routed Hermes profiles; it writes nothing into the Hermes home, reads `<home>/.env` (a regular file of at most 1 MiB, never rewritten; names that load code or move directories, such as `PATH`, `LD_*` or the plugin switches, are not taken from it, and the plugin discovery never sees it) for the `${VAR}` refs, `HERMES_LOCAL_STT_LANGUAGE` and the `allow_all_users` grant of `config.yaml` (top level or under `gateway:`) the gateway would see, prints no `.env` value of four characters or more and no value that a `${VAR}` puts into a timeout or into the whole name of a routed profile (a shorter `.env` value, or a process-environment value, inside a longer profile name can still be printed, and so can a `.env` value padded with white space inside quotes, `NAME=" value "`, when it is used as a whole route profile name: Hermes strips and lower-cases that name, the mask and the hiding compare the raw value, so it is printed in its stripped, lower-cased form; tool names outside Hermes' toolset table are only counted, profile names must be plain identifiers, Hermes' own log output is silent), and refuses, exit 2, a home the effective user does not own; plugins installed under a profile's own home are not discovered by this check, so tool parity is computed from the config only) and `crl` / `crl --check` (`crl` asks the device-CA signer over `signer.socket` to generate and publish the device CRL and prints one line per CA; a signer that is down, slow or refuses is one fixed error line and exit 1; the plugin holds no CA key and never signs; `crl --check` checks the CA and CRL bundles the signer publishes in `signer.public_dir`: it warns 14 days before a CRL and 180 days before a CA expires, exits 1 on errors and 3 on warnings only, and never reads the edge copy), `list` (the signer-published device registry, read-only: one line per device with state, last seen and lanes, the name escaped; never a token, hash or fingerprint), and `revoke DEVICE_ID` (asks the signer's `revoke` op for the tombstone and the CRL, then the running plugin over `$state_dir/admin.sock`; exit 0 only when both confirm; the admin-socket server and the live cut are built, T1.63a: `4403` within one second, then `403 device_revoked`; the outbox, voice, approval and clarify steps are T1.63b). The signer itself (device CA, issuance) is a separate service, planned; enrolment windows are opened only from the root side, never by this CLI. Planned: the revoke hooks (T1.63b), the plugin's daily `crl --check`, and server pins. Command reference: [admin-cli.md](admin-cli.md) |
 | Meeting engine | Later (Phase 4). It mints a short-lived provider token per meeting session (the phone streams the audio to the streaming STT provider directly, with speaker labels), receives the transcript text from the phone, and runs tool-less LLM passes for hints, notes and the summary. It never receives meeting audio |
 
 ## 2. Data flows
@@ -142,15 +142,37 @@ A fast front-desk profile answers short questions itself. Longer jobs go to othe
 framework's own task hand-off. The glasses show a short "handed off" acknowledgement. Later results, blocked tasks
 and notices arrive through `send()`, are classified (agent reply, task notice, system notice, transcript echo) and
 pushed as `msg.out`. While the phone is offline they wait in the outbox (TTL 24 h, at most 500 per device) and are
-replayed after `hello.lastAckedSeq` on reconnect.
+replayed after `hello.lastAckedSeq` on reconnect. Such a result comes back on the front-desk chat, so for a phone that reads agent names (`hello.protocol` 2; built on the server, `lane_agents.py`) it is labelled with the front-desk lane's profile: the notifier passes no field naming the profile that did the work.
+
+**A hand-off is one hop** (hand-off loop guard, built): what the plugin's `pre_tool_call` hook refuses, what its
+terminal rule does not read, and the residual risks are in [handoff-guard.md](handoff-guard.md).
 
 ### 2.4 Approvals and clarifying questions
 
 The plugin overrides the gateway's approval and clarify prompts:
 
-- **Exec approvals** become `approval.request` cards. The only choices are `once` or `deny`, *deny* is preselected,
-  confirming takes two steps, and expiry fails closed. Card text is cut on code-point boundaries, and bidi control
-  characters are rejected so the text cannot be visually reordered.
+- **Exec approvals** become `approval.request` cards: choices `once` or `deny` only, *deny* always offered and
+  preselected, confirming takes two steps, expiry fails closed; Hermes approvals only (`source` `hermes`; root-side and
+  notify-only items never use it) with allowlisted metadata only. Built (T1.354b, `glasses/approval_request.py`): the
+  `pre_approval_request` hook of a glasses session with Hermes' `gateway` surface (never `smart`, `cli`, MCP or vault
+  prompts) becomes a sequenced outbox request for the lane's devices: `summary` (the command filtered: NFKC, card
+  glyphs mapped, no controls, bidi or zero-width; one line, cut with `…` within 300 B), `choices` `deny` (+ `once`;
+  `session`/`always` dropped), `requestedAt`, `expiresAt`, `forText` only when the plugin's own `msg.in` started the
+  turn; a cut summary adds `detail`, the whole command filtered alike (line breaks kept) up to 4000 B, else deny-only;
+  `profile` only from Hermes' session context and route table (`approval_profile.py`; served, pattern-valid, not
+  reserved). An `approval.response` must name an id we issued to a device holding the lane, with `via` `phone`
+  (another `via`: no-op, card kept), before `expiresAt`; an unoffered choice is `deny`; an unknown, second or late
+  answer is a no-op. It resolves only the card's own Hermes entry (never the session's oldest, Hermes' default without
+  a request id): at show time the plugin binds the first free `list_gateway_approvals` entry with the card's command
+  and pattern keys (T1.354c). No such entry or the list raised: no card, no id drawn; Hermes resolved none: outcome
+  `gone`; resolve raised: `port_error`. Residual: identical prompts give interchangeable cards, each bound to one
+  entry. Coalesced follower hooks get no card. Hermes' `post_approval_response` (`gateway` surface only) closes the
+  session's cards whose bound entry is gone, never by command (all of them if the decided pattern keys are missing or
+  the list raised). One audit line per answer, errors included (`approvalId`, choice, `via`, outcome; never the
+  texts). One live card per session (`approval_cards.py`); a second prompt waits. `card.state` (sequenced, outboxed,
+  own ids): `answered`, `expired` (at `requestedAt` + setting `approval_ttl_s`, 120 s default, 30-900 s, `config check
+  --live` warns above `approvals.timeout`; or a late answer), `answered_elsewhere`. Live count per device (0-99): no
+  `hud.state.pendingApprovals` producer yet. Text is cut on code points; bidi controls refused.
 - **Clarifying questions** never expire. If the agent moves on, the card stays as a *detached* question, and answering
   it later starts a new turn. Only an explicit dismissal or a revocation removes it.
 
@@ -183,20 +205,46 @@ Kotlin envelope types are in the `:protocol` module). The server-side codec that
 decodes or encodes is built (`hermes-plugin/glasses/envelope*.py`); the WebSocket session that calls it on every frame is
 built too (`server.py`, `server_session.py`, `server_auth.py`, `connections.py`; served on the edge's unix socket by `edge_listener.py`); the dedupe by `id`
 is built for `msg.in` (in memory, `inbound.py`, T1.08; durable dedupe planned, T1.168); the outbox is built (`outbox.py`,
-T1.09b); the Android codec is planned.
+T1.09b); the Android codec is built (`android/protocol/.../codec/`, T1.18a: `decodeIncoming`, `encodeOutgoing`; property tests planned, T1.18b).
 
 - **Envelope:** `v`, `id` (ULID), `type`, `ts`, optional `seq`, `corr`, `lane`, and a strict `body` (no extra fields;
   every field bounded).
-- **27 frame types:** session (`hello`, `welcome`, `ping`, `pong`, `ack`, `error`), messages (`msg.in`, `msg.out`,
-  `long.status`), voice (`audio.*`: the fallback clip path; the frames that hand the phone a speech-to-text token
-  are planned), cards (`approval.*`, `clarify.*`, `card.state`), HUD state (`hud.state`), phone
-  skills (`skill.*`) and meeting mode (`meeting.*`).
+- **30 frame types:** session (`hello`, `welcome`, `ping`, `pong`, `ack`, `error`), messages (`msg.in`, `msg.out`,
+  `long.status`), voice (`audio.*`: the fallback clip path; `voice.session` / `voice.token`: the request for a
+  short-lived speech-to-text key and its answer: the frames, the server's key mint (T1.165a) and its handling on the
+  server (T1.165b) are built, the phone link lane too (T1.445), its speech stream is planned), cards (`approval.*`, `clarify.*`, `card.state`), HUD state (`hud.state`),
+  agent status (`agent.status`: the frame, its send limits, the Hermes hooks that send it and the snapshot after
+  `welcome` are built; `queued` and `step` are not sent),
+  phone skills (`skill.*`) and meeting mode (`meeting.*`).
 - **Delivery:** server-to-device frames carry a per-device `seq` and stay in the outbox until acked. Device-to-server
-  frames are deduplicated by `id`. Keep-alives are never queued.
+  frames are deduplicated by `id`. Keep-alives are never queued. The phone's session (T1.24b) takes the numbered
+  frames of a connection only from the `welcome`'s `resumeFrom` upwards and rising (gaps are legal), else it ends the
+  connection without raising its floor; a `seq` is handed on and raises the floor in one step, and the floor (which
+  the `ack` and the next `hello` report) rises only once the frame is in the inbox, so two connections never deliver
+  it twice and no frame is acked before it is delivered; a `welcome` counts only while its connection is the live one;
+  it ends a connection whose `welcome` is not there 10 s after the upgrade, and OkHttp pings every 25 s.
 - **Limits:** frame caps are checked before parsing (64 KiB; 32 KiB for audio). String limits are **UTF-8 byte**
   limits. A test proves that every schema-valid frame fits its cap even with worst-case escaping.
 - **Close codes:** `4400` unsupported version, `4401` unauthorised, `4403` revoked, `4409` replaced by a newer
   connection. Authentication failures before the upgrade are plain HTTP `401`/`403`.
+- **Reconnect (phone; the T1.24g policy, used by `HermesLink` since T1.24h):** the waits are 1, 2, 4 ... 60 s, each
+  shortened by up to a fifth (jitter); the step goes back to 1 s only when a drop comes at least 60 s after a `welcome`;
+  that up time keeps counting across a `4410` reconnect (the gap up to the next `welcome` included) until the next drop
+  or refusal, and a drop in that gap, before the reconnect is welcomed again, never resets the step; so a server that
+  accepts and closes at once cannot make the phone reconnect every second. A refused
+  upgrade (`429`, `503`) waits max(`Retry-After`, the next step) and never resets the step (the floor is 1 to 3600 s).
+  Close `4410` reconnects at once outside the sequence, at most every other time unless that connection was up for 60 s
+  (counted per connection from its `welcome`), and never inside a `4409` hold or a `Retry-After` wait. A test checks
+  these loops against a model of the edge's `/ws` rate zone (30 a minute, burst 10) for 10 minutes.
+- **Failure classes (phone, T1.393):** each failed attempt also names the hop that broke, for the Home row only: no
+  validated network or a sign-in page (the system's network view), an unknown host, a server certificate or pin the
+  stored trust does not cover (read from the exception types, never a message), busy (`429`/`503`), replaced (`4409`),
+  an unmarked `403`, and unreachable for everything else (EOF, reset, timeout, the edge's silent drop, other closes, no
+  `welcome`). A class never changes what the link does and is never a revocation signal: only `4403` and the marked
+  `403` revoke, and no class erases anything. The third unmarked `403` in a row (any other end in between, or a
+  `welcome`, ends the run) reads "Not accepted"; the first two read as unreachable; an unreachable or DNS row reads
+  "Connecting…" for the first 30 s of an outage; a store fault or a refused plan reads as the fault row, never
+  "Connecting…".
 
 ## 4. Security model
 
@@ -211,10 +259,10 @@ device-CA signer's socket (owner and peer-uid checks, no CA key in the plugin), 
 (`server.py`, `server_auth.py`: token and verified certificate fingerprint, registry and revocation answers), the check of the forwarded client certificate (`edge_cert.py`: verified against the signer's `device-ca.pem`; the device identity is the SHA-256 of that certificate, a forwarded fingerprint header is never read), the edge listener (`edge_listener.py`, `edge_auth.py`: `/ws` and `/enroll` served only
 on the unix socket `edge.socket`, mode 0660, no TCP listener; a path that is not a stale socket of the plugin's user is
 left untouched and the listener does not start; every connection whose `SO_PEERCRED` uid is not `edge.user`'s, or
-whose credentials cannot be read, is closed before a byte of it is read, and the same check guards each request), the reader of the signer-published `devices.json` (`registry_signer_file.py`: the directory opened once, refused when it is a symlink, owned by the plugin user or writable by group or others, then a regular file in it owned by the signer user, mode 0640 or stricter, read-only, no cached copy, any other state is an error and no device authenticates; a symlink is refused for the last path component only, the parents of `signer.public_dir` are the operator's job: root- or signer-owned, not writable by the plugin user; the plugin's own deny overlay `revoked-local.json` and `last-seen.json` beside it, the overlay a convenience copy held by the plugin's own user: a process with that uid can drop an entry (effective at the next gateway restart) or add one (that phone is told it was revoked and wipes itself), real revocations go through the signer, whose tombstone that user cannot edit (removing an id from `revoked-local.json` does not bring a purged device back: its outbox purge is permanent and it gets no outbox rows again, a revoked id is never reused); the live cut and the alert when the file turns bad are T1.63a), the
+whose credentials cannot be read, is closed before a byte of it is read, and the same check guards each request), the reader of the signer-published `devices.json` (`registry_signer_file.py`: the directory opened once, refused when it is a symlink, owned by the plugin user or writable by group or others, then a regular file in it owned by the signer user, mode 0640 or stricter, read-only, no cached copy, any other state is an error and no device authenticates; a symlink is refused for the last path component only, the parents of `signer.public_dir` are the operator's job: root- or signer-owned, not writable by the plugin user; the plugin's own deny overlay `revoked-local.json` and `last-seen.json` beside it, the overlay a convenience copy held by the plugin's own user: a process with that uid can drop an entry (effective at the next gateway restart) or add one (that phone is told it was revoked and wipes itself), real revocations go through the signer, whose tombstone that user cannot edit (removing an id from `revoked-local.json` does not bring a purged device back: its outbox purge is permanent and it gets no outbox rows again, a revoked id is never reused); the live cut is T1.63a (built); a file that turns bad closes every live session `1001` and refuses every upgrade `503` until a valid read, with one alert `registry_bad` per episode, T1.63c (built)), the
 signer-then-admin-socket client of `glasses-admin revoke`, and the pinned secret
 scan in `make test`. Everything else here (the signer service itself, mTLS verification of the
-enrolment window and the app's enrolment, the plugin's side of the admin socket and the live cut, the phone bridge, the
+enrolment window and the app's enrolment, the live cut's other hooks (T1.63b), the phone bridge, the
 app's controls, CI and release signing) is planned.
 
 | Boundary | Controls |
@@ -235,7 +283,7 @@ holds no CA key and asks the signer over its unix socket. Only the root side ope
 from a root-side confirmation card on his phone, a root-side administrator at his request, or the signer's root CLI - never
 `glasses-admin`, the plugin or an agent. The window's payload (URL, one-time code, server pins) goes to the operator as
 an app link or QR text (the app reads the link, a pasted link or the pasted JSON with one strict parser, built in
-`:protocol`, T1.23a; its enrolment screen and client, T1.23b, are planned). The app generates its key in the Android Keystore and sends the public key with a
+`:protocol`, T1.23a; its enrolment POST is built, `android/hermeslink/.../enroll/`, T1.23b; storing the answer is built in part, T1.23f-T1.23i, T1.376a: certificate key check, canary, then the kill-safe identity swap (`enroll/IdentitySwap.kt`, ARC-3): the new token and trust record staged in their own sealed files (`identity/token-staged.bin`, `trust-staged.bin`, own Keystore keys), the commit record (`swap_alias`, `swap_cert` in `hermeslink_enrol`) written, then the old link stopped, then the token and trust record written over the current ones, the flags cleared, `install` last (it retires the old key), the record removed, then the staged files (a kill between their two deletes leaves no record, so the next start drops what is left and never refuses the link); nothing of the current identity is touched before the commit, so a failed, refused, timed-out, cancelled or killed attempt leaves the old identity usable, and a kill after the commit is finished by the start-up check (which resumes the swap before it reads the in-flight marker) so the new identity is the one left; the in-flight marker and start-up check (a marker an earlier attempt kept, or an unreadable one, gets the full check before the next attempt's write, which sends nothing while it stays; the check abandons the pending key but never wipes the token, T1.376a R3-1), and the catch rule around the client and the result handling; the one public entry is `EnrolEntry.get(context)`, T1.23k0: one per process, it builds the attempt, the marker in `hermeslink_enrol`, the one `RevokeWiring` over `hermeslink_link`, the one `IdentityStores`, `HARDWARE` keys and the app logger `AppLog` as its log, T1.338 (09-log: SAT-PL-09 allows `android.util.Log` only there; fixed event words to Logcat under the tag `HudLink` in every build, any other line written as `unlisted`, every call site pinned by a source test; the link owner logs through the same object), and offers seven blocking methods refused on the main thread; its one caller is the enrolment screen, T1.23d, built in part: T1.23k reads the link from `intent.data` only, shows "Enrol at <host>" of the one parser output, enables the tap only after `startupCheck` returned and starts one attempt per tap with that same payload; T1.23l shows the waiting state with the T1.23c fingerprint of the attempt's key and the result (the device id next to that fingerprint, then `MainActivity`; a new-link text after no answer), keeps the running attempt in one process-wide holder that a recreated screen re-attaches to, and shows or logs no exception message; T1.23m adds the guards (T1.376a, B3: a link opened while enrolled whose origin OR pin set differs from the stored trust record, `enroll/Enrolled.kt` `isOtherServer`, is refused as not usable before any confirm, attempt, key or marker, until the other-server screen PS-12b exists; a code pasted in the app keeps the re-enrol confirm; the re-enrol mode comes from the stored identity only, never from an intent extra, and the debug Settings page offers "Enrol this phone again" for an enrolled phone, which asks the RE-1 step-1 confirm (`app_reenrol_confirm_title`/`_body`, Continue/Cancel, covered touches dropped, its window always `FLAG_SECURE`, OPEN-S3-3) and then opens the paste input, shown for an enrolled phone with the `app_reenrol_title` title and the `app_reenrol_notice` notice); T1.23n the paste input without a link (the same parse and confirm, the text in memory only, a primary clip equal to it cleared once the attempt ended and a screen of it has window focus; the attempt holds the text in memory until then) and shows a non-null start-up check result in place of the payload: `Failed` asks for a new link, `Stored` says "enrolled" without a device id). The app generates its key in the Android Keystore (built: `android/hermeslink/.../identity/`, T1.22b - a fresh non-exportable P-256 key per attempt, StrongBox or TEE only; the token and the server origin and pins sealed with AES-256-GCM Keystore keys in credential-encrypted storage) and sends the public key with a
 proof-of-possession signature to `/enroll`; the plugin relays it to the signer (`enroll.py`, built: request checks, rate
 limit, then the signer's `enrol` op; mounted for every method by `server.py`, T1.07c, and served on the edge's unix socket). The signer issues a
 short-lived certificate and a 256-bit token only after the operator confirms the key fingerprint on a root-side card;
@@ -248,24 +296,61 @@ running plugin over the unix-domain admin socket `$state_dir/admin.sock` (one JS
 uid). It exits 0 only when both confirm; any signer failure, `unknown_device` included, still calls the socket (the cut
 only narrows access) and then exits 1. A config with errors stops `revoke` before both steps (neither the signer nor
 the plugin is asked): fix the config first (`glasses-admin config check`), or the open session stays until a gateway
-restart. The socket server and the live cut below are planned (T1.63a): the plugin then kills the token, keeps the fingerprint
-only as a tombstone, closes the connection with `4403` within one second, purges the outbox, drops unhandled inbound
+restart. The socket server and the live cut are built (T1.63a): `revoke_now` marks the device revoked in memory,
+closes its connection with `4403` within one second (every close of a revoked connection is `4403`, whatever started
+it), writes the deny overlay in a worker thread while the close runs, and writes one audit entry; one revocation is one
+run (the signer's file poll and the socket share it). When the deny record could not be written the socket answers
+`not_persisted` and `revoke` says so; the plugin retries the write itself (1 s, 5 s, 30 s, then every 60 s until it
+persists, one alert per episode, T1.63c), and running `revoke` again also retries it. Planned with T1.63b and later:
+the plugin then also kills the token, keeps the fingerprint
+only as a tombstone, purges the outbox, drops unhandled inbound
 frames and in-flight voice, denies pending approvals, cancels clarify cards, closes phone-bridge sessions, stops
 minting speech-to-text tokens and stops a running meeting. The revocation signal is close `4403` or a marked `403`
 (`RevocationMarker`, `:protocol`, T1.24d: media type `application/json`, at most `charset=utf-8`, a body of at most
 1 024 bytes, read through a cap, whose strict JSON object has `error` = `device_revoked`); any other `403` is "access
-denied" and wipes nothing. The phone side of the signal is planned (T1.24a/b wire it; only the `:core` class exists,
-T1.24c): on the revocation signal the link will run the ordered, fail-safe `RevocationSequence` (steps 0 to 6; every
-hook is guarded, a step-0 hook stores the revoked flag and the sequence reports step 0 as failed when the flag is not
-set afterwards, so that an app killed in between re-runs it at the next start) and will close any open provider
-stream, wipe its tokens and send no fallback clip. Until then, a revocation the signer confirmed refuses new
-connections (tombstone and CRL); an already open session, idle or not, is closed with `4403` within about a second
-(the plugin polls the stat of the signer's `devices.json` every 0.5 s and re-reads it when it changes, T1.248) and gets
-no queued answer replayed, so the signer's revocations need no restart; a revocation only in the plugin's deny overlay
-still waits for the plugin's live cut (planned, T1.63a / T1.179) or a gateway restart; `revoke` says so when the socket
-leg is not confirmed. That poll is the file-change backstop for the signer's revocations even when the socket was
-unreachable; the rest of the live cut (token kill, the alert on a bad file, the other hooks) is planned (T1.63a /
-T1.179). A regenerated CRL for the proxy
+denied" and wipes nothing. On the phone, `LinkStates` (T1.24e) takes the signal and the WebSocket session (T1.24b)
+feeds it one terminal event per connection; the facade `HermesLink` (T1.24h; the sequence class is `:core`, T1.24c)
+starts the link. On the revocation signal it runs the ordered, fail-safe `RevocationSequence` (steps 0 to 6; every hook
+is guarded): step 0 stores the revoked flag in a `commit()`ed preference (the sequence reports step 0 as failed when
+the flag is not set afterwards, and the facade shows that persist failure), step 1 stops the link, step 3 wipes the
+token under a wipe-pending flag, and the app's enrolment entry adds the server trust record and the Keystore identity
+aliases to that step (T1.371), so a revoked phone reads as not enrolled and opens the enrolment screen; at start a set revoked flag or a set wipe-pending flag
+re-runs the sequence (through `LinkStates`, which ends in `REVOKED`; step 0 records the stored device identity; while
+the run of this process failed to write the flag, every `start()` re-runs it, so a disk that recovers gets the flag),
+and a flag that cannot be read means no attempt. A content-free canary (`link_canary`) sits in the same preference
+file: preferences that read without it while a token is stored count as unreadable (no attempt, nothing wiped); the
+start check reads the canary before either flag. Enrolment (`enroll/EnrolResultHandler`, T1.23g, T1.376a) arms the canary
+through `RevokeWiring.armCanary()`; its swap writes the new token over the stored one and only then calls
+`RevokeWiring.clearAfterNewEnrolment()`, which clears the wipe-pending flag before the revoked flag (never cleared over an old token): the only clear
+path outside the link module. A revocation signal is bound to the identity generation it came on (T1.376a, B1):
+each `HermesLink` attempt records the SPKI SHA-256 of the identity it was built from, and `LinkStates` asks the facade
+before it runs the sequence; a signal whose generation is not the stored identity any more (a re-enrolment swap
+replaced it) runs nothing (no flag, no wipe, no state change, a plain stop; log `link: revoked signal stale=true`) and
+leaves no trace of the old generation (the read retires any installed alias but the newest, and the stored leaf
+becomes the identity a later revocation records); unknown on either side runs the wipe as before. The swap stops the
+old link before it writes anything over the old identity (B1 point 3, SEC-SPEC-02, T1.376a QA I-1): `IdentitySwap`
+runs a `stop_old` step right after the commit, before the current writes and `install`;
+`EnrolEntry.swapLinks` carries it to `LinkOwner.retire` (`HermesLink.stop(retire = true)`: every later revocation
+signal of that link is stale, a signal being decided finishes first, and `start()` never runs it again; then stop and drop the live link: its epoch
+ends, so a pending reconnect wait runs no attempt, and its session is closed `1000`; the close is sent, not awaited). While the commit
+record is on disk the owner hands out no link (`none reason=swapping`); a stop hook that throws fails the step, so the
+old key is kept and the swap finishes at the next start. After `SWAPPED`, `LinkEntry.onSwapped` callers (the debug
+`ProtoController.restart`) ask the owner again and get the link of the new key. A `REVOKED` link stays `REVOKED` for the life of its `HermesLink` (enrolment never
+resets `LinkStates`); after a `Stored` enrolment result the owner must build a new `HermesLink` (that owner, T1.23d's success path and later T1.25, is planned and takes the `RevokeWiring` and `IdentityStores` that `EnrolEntry` owns, never a second one; no main code builds a `HermesLink` today). After step 1 the facade
+hands on no more frames. An
+automatic attempt refused inside a minimum wait (`4409`,
+`Retry-After`) is retried once after the rest of it and at least 1 s; in `REENROL`, `UPDATE_APP` or `REVOKED` none is.
+`send` returns the `msg.in` id, and a numberless `error` `lane_forbidden` or `lane_unrouted` naming it reaches the
+facade's `refusals`. Steps 2 and 4 to 6 (provider streams, shown and
+stored content, audit; no fallback clip) are planned for their owners. On the server, a revocation the signer
+confirmed refuses new connections (tombstone and CRL); an already open session, idle or not, is closed with `4403`
+within about a second (the plugin polls the stat of the signer's `devices.json` every 0.5 s and re-reads it when it
+changes, T1.248) and gets no queued answer replayed, so the signer's revocations need no restart; a revocation through
+the admin socket is cut by `revoke_now` at once; `revoke` says so when the socket leg is not confirmed. That poll is
+the file-change backstop for the signer's revocations even when the socket was unreachable (it runs the same
+`revoke_now`); a bad file (missing, unreadable, malformed, wrongly owned, loose mode) cuts every live session with
+`1001` and raises one alert per episode until a valid file is read (T1.63c); the token kill and the other
+hooks (T1.63b). A regenerated CRL for the proxy
 is optional extra hardening.
 
 **Secrets and logs.** Nothing secret is in git (`make test` runs a pinned gitleaks scan). Tokens are stored only as

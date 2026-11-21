@@ -5,7 +5,6 @@ ordinary paths that merely look similar (``//``, ``:/``), and the order of the c
 
 from __future__ import annotations
 
-import argparse
 import io
 import subprocess
 import sys
@@ -15,12 +14,12 @@ import pytest
 
 from glasses import admin
 
-from conftest import PLUGIN_ROOT
+from conftest import PLUGIN_ROOT, leaf_commands_with_a_config_flag
 
 KEY = "KEY-must-not-show-4c1e"
 URL = f"scheme://{KEY}"
 DEVICE_ID = "0123456789abcdef"
-COMMANDS = {"config check": ["config", "check"], "crl": ["crl"], "revoke": ["revoke", DEVICE_ID]}
+COMMANDS = {"config check": ["config", "check"], "crl": ["crl"], "revoke": ["revoke", DEVICE_ID], "list": ["list"]}
 REFUSAL = "not a local path (it contains '://'; the value is not shown)"
 
 
@@ -117,22 +116,6 @@ def test_a_home_holding_an_at_sign_is_hidden_not_refused(command, source):
     assert code == 2 and lines == [
         "error: <path not shown: it contains '@' or '://'>: cannot read (FileNotFoundError)"
     ], lines
-
-
-def leaf_commands_with_a_config_flag() -> set[str]:
-    """Names of the registered leaf subcommands that declare ``--config`` (walks the parser, no command list)."""
-    found: set[str] = set()
-
-    def walk(parser: argparse.ArgumentParser, prefix: str) -> None:
-        subs = [a for a in parser._actions if isinstance(a, argparse._SubParsersAction)]
-        for action in subs:
-            for name, sub in action.choices.items():
-                walk(sub, f"{prefix} {name}".strip())
-        if not subs and any("--config" in a.option_strings for a in parser._actions):
-            found.add(prefix)
-
-    walk(admin.build_parser(), "")
-    return found
 
 
 def test_every_subcommand_with_a_config_flag_is_covered_by_the_url_tests():

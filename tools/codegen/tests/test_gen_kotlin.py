@@ -68,7 +68,7 @@ def test_marker_and_spdx_are_in_the_first_lines() -> None:
 
 
 def test_every_frame_type_has_one_serial_name_class_with_its_frame_type() -> None:
-    assert len(MODEL.frames) == 27
+    assert len(MODEL.frames) == 33
     for frame in MODEL.frames:
         pattern = (
             rf'@Serializable\n@SerialName\("{re.escape(frame.type_name)}"\)\n'
@@ -76,7 +76,7 @@ def test_every_frame_type_has_one_serial_name_class_with_its_frame_type() -> Non
             rf'    override val frameType: String\n        get\(\) = "{re.escape(frame.type_name)}"\n\}}'
         )
         assert len(re.findall(pattern, TEXT, re.DOTALL)) == 1, frame.type_name
-    assert len(re.findall(r"^public data (?:class|object) \w+Body\b", TEXT, re.MULTILINE)) == 27
+    assert len(re.findall(r"^public data (?:class|object) \w+Body\b", TEXT, re.MULTILINE)) == 33
 
 
 def test_empty_bodies_are_data_objects() -> None:

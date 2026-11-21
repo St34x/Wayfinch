@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.264b (REV R8): the eight resource keys of the `todo` module manifest (TODO_MANIFEST). No item text ever sits
+     in a key or a text here; the privacy note names both of the module's own reads: its store and the next alarm. -->
+<resources>
+    <string name="module_todo_name">To-do list</string>
+    <string name="module_todo_summary">A short to-do list on the glasses card, with your phone\'s next alarm.</string>
+    <string name="module_todo_reason_clock">The time, to show when an item is due.</string>
+    <string name="module_todo_privacy">Your to-do items stay on this phone, encrypted, and are never sent to the server. The module also reads the next alarm from your phone\'s clock app. Removing this phone from your server deletes the list.</string>
+    <string name="module_todo_glance_alarm">Next alarm</string>
+    <string name="module_todo_glance_open">Open to-dos</string>
+    <string name="module_todo_widget_name">To-do</string>
+
+    <!-- PD-07 (T1.264b): the To-do list page and its Home row (the page title and the row are module_todo_name) -->
+    <string name="app_todo_add_label">New to-do</string>
+    <string name="app_todo_add">Add</string>
+    <string name="app_todo_due">Due time</string>
+    <string name="app_todo_due_remove">Remove due %1$s</string>
+    <string name="app_todo_section">To do</string>
+    <string name="app_todo_empty">Nothing to do</string>
+    <string name="app_todo_empty_body">Add an item in the field above.</string>
+    <string name="app_todo_done">Done</string>
+    <string name="app_todo_delete">Delete</string>
+    <string name="app_todo_move_up">Move up</string>
+    <string name="app_todo_move_down">Move down</string>
+    <string name="app_todo_alarm_title">Next alarm</string>
+    <string name="app_todo_alarm_note">The next alarm from your phone\'s clock</string>
+    <string name="app_todo_err_blank">Write something first.</string>
+    <string name="app_todo_err_too_long">That is too long. Keep it under 120 characters.</string>
+    <string name="app_todo_err_full">The list is full. Delete or tick an item first.</string>
+    <string name="app_todo_err_gone">That item is already gone.</string>
+    <string name="app_todo_err_not_stored">Could not save the list. Try again.</string>
+</resources>

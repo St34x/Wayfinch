@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.413b (PS-21 Home quick row, 10-phone-screens.md section 7.2, operator rounds 5-8): the Brightness slider, the
+     Silent mode and Screen position tiles (no reason line since T1.263b r2). The full names are the TalkBack labels
+     and the long-press tooltips; the visible line of a small tile is the state (Silent mode) or the short word
+     (Position). -->
+<resources>
+    <string name="app_quick_brightness">Brightness</string>
+    <string name="app_quick_brightness_value">%1$d %%</string>
+    <string name="app_quick_brightness_state">%1$d percent</string>
+    <string name="app_quick_auto">Auto</string>
+    <string name="app_quick_brightness_auto_off">Auto brightness off</string>
+    <string name="app_quick_silent">Silent mode</string>
+    <string name="app_quick_state_off">Off</string>
+    <string name="app_quick_state_on">On</string>
+    <string name="app_quick_position">Screen position</string>
+    <string name="app_quick_position_short">Position</string>
+    <string name="app_quick_action_open">open</string>
+</resources>

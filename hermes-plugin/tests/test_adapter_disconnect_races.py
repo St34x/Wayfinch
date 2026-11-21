@@ -67,7 +67,7 @@ def rig(module, monkeypatch, path: Path, *, delay: float = 0.1, fail: bool = Fal
         listener = EdgeListener(str(path), os.geteuid())
         await listener.start(asyncio.Protocol)
         log["started"].append(listener)
-        edge = module._Edge(listener, _Noop(), _Noop(), _NoopOutbox(), _Noop(), _Noop())
+        edge = module._Edge(listener, _Noop(), _Noop(), _NoopOutbox(), _Noop(), _Noop(), _Noop())
 
         real_stop = edge.stop
 

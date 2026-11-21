@@ -46,7 +46,7 @@ def test_a_planted_token_and_fingerprint_appear_in_no_response_and_no_log(tmp_pa
         reply = get(make_app(deps, []), headers)
         statuses.append(reply.status)
         assert leaks(reply.body.decode() + str(dict(reply.headers))) == []
-    assert statuses == [401, 401, 503, 401, 401, 403, 403, 403]
+    assert statuses == [401, 401, 503, 503, 503, 403, 403, 403]
     assert leaks(caplog.text) == []
     assert leaks(" ".join(str(r.args) + r.getMessage() + str(r.exc_info) for r in caplog.records)) == []
 

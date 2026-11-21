@@ -1,0 +1,21 @@
+import os
+import pathlib
+from pathlib import Path
+
+# PurePath stays unimported: imported from pathlib, opengrep resolves it to pathlib.PurePath and the bare-name
+# sanitiser would have no line of its own.
+
+
+async def handler(request, ws, rows, settings):
+    name = os.path.basename(request.match_info["name"])
+    safe = os.path.join("/srv", name)
+    leaf = os.path.join("/srv", Path(await ws.receive_str()).name)
+    under = Path("/srv") / os.path.basename(request.query["f"])
+    fixed = Path("/srv").joinpath("a", "b") / settings.name
+    async for row in rows:
+        open(row.path)
+    open(PurePath(request.query["a"]).name)
+    open(pathlib.Path(request.query["b"]).name)
+    open(pathlib.PurePath(request.query["c"]).name)
+    with open("/srv/fixed.txt") as handle:
+        return handle.read(), safe, leaf, under, fixed

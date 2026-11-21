@@ -104,7 +104,7 @@ def test_after_the_blocker_is_released_the_next_call_is_judged_normally_and_the_
 
 
 def test_the_holders_own_refusal_is_stored_not_the_timeout_refusal_of_a_waiter():
-    blocker = Blocker(["profile dev: bad"])
+    blocker = Blocker(["profile work: bad"])
     cache = gate.VerdictCache(clock=lambda: 0.0, compute=blocker.compute, lock_timeout=0.05)
     holder, held = _start(cache.violations)
     try:
@@ -113,7 +113,7 @@ def test_the_holders_own_refusal_is_stored_not_the_timeout_refusal_of_a_waiter()
     finally:
         blocker.release.set()
     _finish(holder)
-    assert held == [["profile dev: bad"]] and cache.violations() == ["profile dev: bad"]
+    assert held == [["profile work: bad"]] and cache.violations() == ["profile work: bad"]
 
 
 def test_many_waiters_are_all_refused_and_none_recomputes():

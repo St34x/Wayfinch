@@ -5,7 +5,8 @@ no clock of its own; the adapter passes the clock and its Hermes calls in (``Por
 ``Inbound.msg_in(device_id, device_lanes, frame)``, in this order:
 
 1. the lane: the frame's ``lane``, else ``home_lane``. It must be one of the device's registry lanes and one of the
-   config ``lanes`` (``lanes: []`` = the device's lanes only), else ``error`` ``lane_forbidden``;
+   config ``lanes`` (``lanes: []`` = the device's lanes only), else ``error`` ``lane_forbidden``; the device's lanes
+   arrive granted (``registry_parse.granted_lanes``: the wildcard ``*`` = every config lane, none with ``lanes: []``);
 2. the source: ``Ports.source("glasses:<lane>", device_id)`` (the adapter's ``build_source``, which stamps the profile
    of ``gateway.profile_routes``). A source the gateway marks as routed to a profile it does not serve
    (``Ports.unrouted``) is ``error`` ``lane_unrouted``: the gateway would drop it with a log line only;
@@ -27,9 +28,10 @@ it applies ``GLASSES_ALLOWED_USERS`` to ``user_id``. An ``error`` frame (``error
 from __future__ import annotations
 
 from collections import OrderedDict
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 
+from . import inbound_parts
 from .config_core import PLATFORM_NAME, GlassesConfig
 from .generated.protocol_types import ErrorFrame, MsgInFrame, Timestamp, Ulid
 
@@ -48,6 +50,8 @@ class Refusal:
 
 LANE_FORBIDDEN = Refusal("lane_forbidden", "lane not allowed for this device")
 LANE_UNROUTED = Refusal("lane_unrouted", "lane not routed to a profile this server serves")
+PARTS_BROKEN = Refusal("parts_broken", "multi-part text refused: a part is missing or out of order")
+PART_HELD = "part held"  # a part of a multi-part text was kept; nothing is handed on yet
 
 
 @dataclass(frozen=True)
@@ -131,6 +135,12 @@ class Inbound:
     def __init__(self, cfg: GlassesConfig, clock: Callable[[], float], ports: Ports) -> None:
         self._cfg, self._ports = cfg, ports
         self.dedupe = Dedupe(clock)
+        self.parts = inbound_parts.Parts()
+
+    def forget(self, device_id: str) -> None:
+        """Drop every id and the open multi-part text of the device (its purge on revocation, T1.09b)."""
+        self.dedupe.forget(device_id)
+        self.parts.drop(device_id)
 
     async def msg_in(self, device_id: str, device_lanes: tuple[str, ...], frame: MsgInFrame) -> str:
         """Route one ``msg.in``; the outcome for a log line (an error code, ``DUPLICATE`` or ``HANDED_ON``)."""
@@ -143,14 +153,54 @@ class Inbound:
             return self._refuse(device_id, LANE_UNROUTED, frame)
         if not self.dedupe.first(device_id, frame["id"]):
             return DUPLICATE
-        text_in = TextIn(chat_id, device_id, frame["body"]["text"], frame["id"])
+        joined = self._join(device_id, chat_id, frame)
+        if isinstance(joined, str):
+            return joined
+        text_in = TextIn(chat_id, device_id, joined.text, joined.message_id)
         handed_on = False
         try:
             handed_on = await self._ports.deliver(text_in, source)
         finally:
             if not handed_on:  # raised, cancelled or dropped by the gate: the phone's re-send must be processed
-                self.dedupe.discard(device_id, frame["id"])
+                self._release(device_id, joined.ids)
         return HANDED_ON if handed_on else NOT_HANDED_ON
+
+    def _join(self, device_id: str, chat_id: str, frame: MsgInFrame) -> inbound_parts.Joined | str:
+        """The whole text this frame completes, or the outcome (``PART_HELD`` or ``parts_broken``) when none."""
+        body, frame_id = frame["body"], frame["id"]
+        if not inbound_parts.well_formed(body) or (
+            inbound_parts.continues(body) and not self.parts.fits(device_id, chat_id, body)
+        ):
+            return self._misfit(device_id, frame)
+        if inbound_parts.continues(body):
+            joined = self.parts.add(device_id, frame_id, body)
+            return PART_HELD if joined is None else joined
+        self._broken(device_id, self.parts.drop(device_id))  # a new text while one is open: the open one is broken
+        if inbound_parts.opens(body):
+            self.parts.start(device_id, chat_id, frame_id, body["text"])
+            return PART_HELD
+        return inbound_parts.Joined(body["text"], frame_id, (frame_id,))
+
+    def _misfit(self, device_id: str, frame: MsgInFrame) -> str:
+        """A part that does not continue the open text (or whose part fields disagree): the open text and the text
+        this part names are both refused once, nothing is handed on, every id involved is released."""
+        part_of = frame["body"].get("partOf", frame["id"])
+        open_ = self.parts.drop(device_id)
+        self._broken(device_id, open_)
+        if open_ is None or open_.first_id != part_of:
+            self._ports.refuse(device_id, PARTS_BROKEN, part_of)
+        self.dedupe.discard(device_id, frame["id"])
+        return PARTS_BROKEN.code
+
+    def _broken(self, device_id: str, broken: inbound_parts.Assembly | None) -> None:
+        """Refuse a dropped open text (``corr`` = the id of its part 0) and release its ids; nothing when None."""
+        if broken is not None:
+            self._release(device_id, broken.ids)
+            self._ports.refuse(device_id, PARTS_BROKEN, broken.first_id)
+
+    def _release(self, device_id: str, ids: Iterable[str]) -> None:
+        for frame_id in ids:
+            self.dedupe.discard(device_id, frame_id)
 
     def _refuse(self, device_id: str, refusal: Refusal, frame: MsgInFrame) -> str:
         self._ports.refuse(device_id, refusal, frame["id"])

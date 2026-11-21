@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.383a (PS-21 Home, 10-phone-screens.md section 7, rounds 6-8): the preview and the glasses tile. The words
+     replace the raw "Link: up" / "Glasses: CONNECTED" lines of the prototype (CODE-DIFF 19, 20); no enum name, close
+     code or host ever sits in a key or a text here (rule L9). The Hermes words stay for PS-41 and the banners. Battery
+     is plain text, one number per line; low is colour only (round 8: no "low" word, also not spoken). A line with no
+     level is hidden (never "—"). -->
+<resources>
+    <string name="app_home_glasses">Glasses</string>
+    <string name="app_home_link_connected">Connected</string>
+    <string name="app_home_link_connecting">Connecting…</string>
+    <string name="app_home_link_not_connected">Not connected</string>
+    <string name="app_home_link_off">Off</string>
+    <string name="app_home_link_stopped">Stopped</string>
+    <string name="app_home_link_not_accepted">Not accepted</string>
+    <string name="app_home_glasses_none">Not paired</string>
+    <string name="app_home_glasses_disconnected">Not connected</string>
+    <string name="app_home_glasses_connecting">Connecting…</string>
+    <string name="app_home_glasses_connected">Connected</string>
+    <string name="app_home_glasses_in_case">In the case</string>
+    <string name="app_home_glasses_charging_in_case">Charging in case</string>
+    <string name="app_glasses_reason_bt_off_short">Bluetooth off</string>
+    <string name="app_glasses_reason_no_permission_short">Not allowed</string>
+    <string name="app_glasses_reason_error_short">Could not connect</string>
+    <string name="app_home_battery_g2">G %1$d %%</string>
+    <string name="app_glasses_battery_case">C %1$d %%</string>
+    <string name="app_glasses_battery_ring">R %1$d %%</string>
+    <string name="app_home_battery_g2_spoken">G %1$d percent</string>
+    <string name="app_glasses_battery_case_spoken">C %1$d percent</string>
+    <string name="app_glasses_battery_ring_spoken">R %1$d percent</string>
+    <string name="app_home_preview_on">Glasses screen, on</string>
+    <string name="app_home_preview_off">Glasses screen, off</string>
+    <string name="app_home_preview_in_case">Glasses screen, off, glasses in the case</string>
+    <string name="app_home_mirror_live">Live</string>
+    <string name="app_home_mirror_paused">Paused</string>
+    <string name="app_home_mirror_in_case">In case</string>
+    <string name="app_home_mirror_charging">Charging</string>
+    <string name="app_home_mirror_offline">Not connected</string>
+    <string name="app_home_spoken_separator">", "</string>
+    <!-- GS-4 (2026-11-15), MIRROR-DASH (2026-11-16): the phone's own copy of the glasses screen in the Home mirror.
+         The left part copies the vendor Watchface preview R45 in the dot font: the date (a java.text.SimpleDateFormat
+         pattern, weekday and day of month as R45 "Sat 24", zero-padded as R07 "09"), the battery's "G", the
+         temperature ("27c" in R45), the empty value of an element with no source; then the title of the Even AI band
+         (reference R15, its words). -->
+    <string name="app_home_copy_date_pattern" translatable="false">EEE dd</string>
+    <string name="app_home_copy_battery_label" translatable="false">G</string>
+    <string name="app_home_copy_temperature" translatable="false">%1$dc</string>
+    <string name="app_home_copy_none" translatable="false">--</string>
+    <string name="app_home_copy_ai_listening">Even AI Listening</string>
+</resources>

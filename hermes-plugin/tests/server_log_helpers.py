@@ -8,11 +8,13 @@ import asyncio
 import contextlib
 import logging
 import os
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import aiohttp
 from aiohttp import web
 from server_auth_helpers import creds, upgrade_headers
 from server_helpers import app_for, serving, wiring
@@ -20,6 +22,14 @@ from server_helpers import app_for, serving, wiring
 from glasses.server import _CAP
 
 FRESH_REQUEST = b"GET /nothing HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"
+# The plugin runs in whatever aiohttp the Hermes install ships (3.14.x), so the tests follow the installed one: from
+# 3.14.4 a refused tail behind an upgrade's answer is answered 400 after it; 3.14.3 loses both answers.
+REFUSED_TAIL_ANSWERED = tuple(int(n) for n in re.findall(r"\d+", aiohttp.__version__)[:3]) >= (3, 14, 4)
+
+
+def tail_answers(upgrade_status: int) -> list[int]:
+    """The statuses on the connection when an upgrade answered *upgrade_status* is followed by a refused tail."""
+    return [upgrade_status, 400] if REFUSED_TAIL_ANSWERED else []
 
 
 class Capture(logging.Handler):

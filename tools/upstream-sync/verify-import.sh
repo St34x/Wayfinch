@@ -2,15 +2,22 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # verify-import.sh — prove that the vendored driver files are the pinned upstream files plus only the documented
-# changes of the import: two header lines per Kotlin file and the package/import prefix rewrite.
+# changes: two header lines per Kotlin file, the package/import prefix rewrite and the hunks listed in UPSTREAM.md.
 #
-# Reads android/third_party/g2-driver/UPSTREAM.md (fields upstream-commit / upstream-prefix / our-prefix / author-line
-# and the file table). Per file of kind `source`: strip the first two lines (checked to be exactly the SPDX line and the
-# "Copied from <upstream path>@<commit>; modified by <author> (see UPSTREAM.md)" line), reverse the prefix mapping on
-# package/import lines, require that no occurrence of our prefix is left, and compare the sha256 with the recorded
-# upstream-blob hash. Kind `verbatim` (LICENSE): the file's own sha256. The upstream prefix must be gone from our
-# files (a package/import line left unmapped fails), and the module must hold exactly the listed files plus
-# UPSTREAM.md and build.gradle.kts, entries of any type.
+# Reads android/third_party/g2-driver/UPSTREAM.md (fields upstream-commit / upstream-prefix / our-prefix / author-line,
+# the file table, the hunk blocks and the host-shim table). Per file of kind `source`: strip the first two lines
+# (checked to be exactly the SPDX line and the "Copied from <upstream path>@<commit>; modified by <author> (see
+# UPSTREAM.md)" line), reverse the hunks listed for the file (each hunk must match our text exactly and sit at the
+# upstream line it names), reverse the prefix mapping on package/import lines, require that no occurrence of our
+# prefix is left, and compare the sha256 with the recorded upstream-blob hash. Kind `verbatim` (LICENSE): the file's
+# own sha256. The upstream prefix must be gone from our files (a package/import line left unmapped fails), and the
+# module must hold exactly the listed files, the host shims of the shim table, UPSTREAM.md, build.gradle.kts,
+# gradle.lockfile and lint-baseline.xml, entries of any type (src/test/ is ours and not checked). The shims are the `.kt`
+# rows under `## Host shims` of UPSTREAM.md (a row in another section or of another extension lists nothing).
+# Hunk block in UPSTREAM.md (inside a fenced block): a line `hunks-file: <our file>` (must be a `source` row of the file
+# table, else the run fails), then per hunk a header
+# `@@ ours <N> upstream <M> @@` (N = first line of the hunk in our file, counting the two header lines; M = the line
+# of the upstream blob that it replaces), `-` lines (the upstream text) and `+` lines (our text, at least one).
 # Tests: tools/upstream-sync/tests/test_verify_import.sh (make check-upstream-import).
 #
 # Usage: sh tools/upstream-sync/verify-import.sh [--rev <commit>] [--upstream <dir>]
@@ -56,8 +63,10 @@ fi
 tmpd=${TMPDIR:-/tmp}
 work=$(mktemp "$tmpd/verify-import.XXXXXX") || { echo "verify-import: cannot create a temp file" >&2; exit 2; }
 work2=$(mktemp "$tmpd/verify-import.XXXXXX") || { echo "verify-import: cannot create a temp file" >&2; exit 2; }
+work3=$(mktemp "$tmpd/verify-import.XXXXXX") || { echo "verify-import: cannot create a temp file" >&2; exit 2; }
+hunks=$(mktemp "$tmpd/verify-import.XXXXXX") || { echo "verify-import: cannot create a temp file" >&2; exit 2; }
 rows=$(mktemp "$tmpd/verify-import.XXXXXX") || { echo "verify-import: cannot create a temp file" >&2; exit 2; }
-trap 'rm -f "$work" "$work2" "$rows"' EXIT
+trap 'rm -f "$work" "$work2" "$work3" "$hunks" "$rows"' EXIT
 trap 'exit 130' HUP INT TERM
 
 # ours <relative path> -> writes the file's bytes to stdout (work tree, or the given commit).
@@ -76,6 +85,53 @@ is_link() {
 	else
 		[ -L "$MODULE/$1" ]
 	fi
+}
+
+# hunks_of <our file> -> the hunk lines UPSTREAM.md lists for it: after `hunks-file: <our file>`, up to the next
+# `hunks-file:` line or the end of the fenced block.
+hunks_of() {
+	printf '%s\n' "$prov" | awk -v want="hunks-file: $1" '
+	/^```/ { on = 0; next }
+	$0 == want { on = 1; next }
+	/^hunks-file: / { on = 0; next }
+	on && /^(@@ |[-+])/ { print }'
+}
+
+# reverse_hunks <hunk lines file> <our file> -> stdout: our file without its two header lines and with every hunk
+# reversed (the + lines replaced by the - lines). Exit 3 with a message on stderr when a hunk is malformed or out of
+# order, when our text differs from its + lines, or when the upstream line it names is not where the reversed file is.
+reverse_hunks() {
+	awk -v hf="$1" '
+	function fail(msg) { print "verify-import: hunk " msg > "/dev/stderr"; bad = 1; exit 3 }
+	BEGIN {
+		while ((getline l < hf) > 0) {
+			if (substr(l, 1, 3) == "@@ ") {
+				if (split(l, p, " ") != 6 || p[2] != "ours" || p[4] != "upstream" || p[6] != "@@" || \
+					p[3] !~ /^[0-9]+$/ || p[5] !~ /^[0-9]+$/) fail("header is not \"@@ ours N upstream M @@\": " l)
+				nh++; ours[nh] = p[3] + 0; up[nh] = p[5] + 0
+				if (nh > 1 && ours[nh] < ours[nh - 1] + nb[nh - 1]) fail(nh " does not follow hunk " nh - 1)
+			} else if (nh == 0) fail("text before the first header: " l)
+			else if (substr(l, 1, 1) == "-") { na[nh]++; old[nh, na[nh]] = substr(l, 2) }
+			else { nb[nh]++; new[nh, nb[nh]] = substr(l, 2) }
+		}
+		for (i = 1; i <= nh; i++) if (nb[i] == 0) fail(i " has no + line")
+		h = 1
+	}
+	FNR <= 2 { next }
+	{
+		if (!inh && h <= nh && FNR == ours[h]) {
+			if (outn + 1 != up[h]) fail(h " names upstream line " up[h] " but the reversed file is at line " outn + 1)
+			inh = 1; k = 0
+		}
+		if (!inh) { print; outn++; next }
+		k++
+		if ($0 != new[h, k]) fail(h " differs from our file at line " FNR)
+		if (k == nb[h]) {
+			for (i = 1; i <= na[h]; i++) { print old[h, i]; outn++ }
+			inh = 0; h++
+		}
+	}
+	END { if (bad) exit 3; if (inh || h <= nh) fail(h " was not found in our file") }' "$2"
 }
 
 if [ -n "$rev" ]; then
@@ -116,6 +172,15 @@ fi
 bad=0
 n=0
 tab=$(printf '\t')
+# Every `hunks-file:` line must name a `source` row of the file table: hunks_of runs only for those rows, so a typo
+# (or a shim, a verbatim file) would otherwise be ignored without a word.
+printf '%s\n' "$prov" | sed -n 's/^hunks-file: //p' >"$work2"
+while IFS= read -r hp; do
+	if ! awk -F'\t' -v p="$hp" '$1 == p && $3 == "source" { f = 1 } END { exit !f }' "$rows"; then
+		echo "verify-import: FAIL hunks-file: $hp is not a source row of the file table" >&2
+		bad=$((bad + 1))
+	fi
+done <"$work2"
 while IFS="$tab" read -r f upath kind want; do
 	n=$((n + 1))
 	if is_link "$f"; then
@@ -150,7 +215,17 @@ while IFS="$tab" read -r f upath kind want; do
 			continue
 		fi
 		esc_o=$(printf '%s' "$oprefix" | sed 's/[.]/\\./g')
-		tail -n +3 "$work" | sed -e "s/^package $esc_o/package $uprefix/" -e "s/^import $esc_o/import $uprefix/" >"$work2"
+		hunks_of "$f" >"$hunks"
+		if [ -s "$hunks" ]; then
+			if ! reverse_hunks "$hunks" "$work" >"$work3"; then
+				echo "verify-import: FAIL $f: the hunks listed in UPSTREAM.md do not apply" >&2
+				bad=$((bad + 1))
+				continue
+			fi
+		else
+			tail -n +3 "$work" >"$work3"
+		fi
+		sed -e "s/^package $esc_o/package $uprefix/" -e "s/^import $esc_o/import $uprefix/" "$work3" >"$work2"
 		if grep -F -q -- "$oprefix" "$work2"; then
 			echo "verify-import: FAIL $f: our prefix occurs outside package/import lines (mapping not reversible)" >&2
 			bad=$((bad + 1))
@@ -185,8 +260,10 @@ while IFS="$tab" read -r f upath kind want; do
 	echo "verify-import: ok $f"
 done <"$rows"
 
-# Exactly the listed files plus our two own files, of any type (nothing else came along: no stray file at the module
-# root, no symbolic link). Work-tree mode lists tracked and untracked-but-not-ignored entries.
+# Exactly the listed files, the host shims of the shim table, our own files of the module root, and nothing else, of
+# any type (no stray file, no symbolic link). Work-tree mode lists tracked and untracked-but-not-ignored entries.
+# Ours and not checked here: src/test/ and src/androidTest/ (our tests), gradle.lockfile and lint-baseline.xml
+# (written by Gradle tasks; VendoredScopeTest reads the baseline).
 if [ -n "$rev" ]; then
 	have=$(git ls-tree -r --name-only "$rev" -- "$MODULE" | sed "s|^$MODULE/||" | sort)
 else
@@ -194,9 +271,15 @@ else
 		if [ -e "$p" ] || [ -L "$p" ]; then printf '%s\n' "$p"; fi
 	done | sed "s|^$MODULE/||" | sort)
 fi
-listed=$( (cut -f1 "$rows"; printf '%s\n' UPSTREAM.md build.gradle.kts) | sort)
+have=$(printf '%s\n' "$have" | grep -v -e '^src/test/' -e '^src/androidTest/' -e '^gradle\.lockfile$' -e '^lint-baseline\.xml$')
+# Shim rows: | `src/main/...kt` | what it stands for |  -- only the .kt rows under "## Host shims" (up to the next
+# "## " heading), the same rows VendoredScopeTest reads.
+shims=$(printf '%s\n' "$prov" | awk -F'|' '
+/^## / { on = ($0 == "## Host shims"); next }
+on && NF == 4 && $2 ~ /^ *`src\/main\/[^`]*\.kt` *$/ { gsub(/[ `]/, "", $2); print $2 }')
+listed=$( (cut -f1 "$rows"; printf '%s\n' "$shims" UPSTREAM.md build.gradle.kts) | grep -v '^$' | sort)
 if [ "$have" != "$listed" ]; then
-	echo "verify-import: FAIL files of the module differ from the table plus UPSTREAM.md and build.gradle.kts" >&2
+	echo "verify-import: FAIL files of the module differ from the table plus the shim table, UPSTREAM.md and build.gradle.kts" >&2
 	echo "  present: $(printf '%s' "$have" | tr '\n' ' ')" >&2
 	echo "  listed:  $(printf '%s' "$listed" | tr '\n' ' ')" >&2
 	bad=$((bad + 1))

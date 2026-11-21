@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Rendering edge cases of tools/codegen/gen_config_docs.py: list items that are mappings or lists without a
-`type` word, and a mapping key whose values have a schema (`additionalProperties: {...}`), whose inner constraints the
-table cannot show either.
+`type` word fail closed; a mapping key whose values have a schema (`additionalProperties: {...}`) shows the value type
+and an `each value:` limits cell, and values that are mappings or lists fail closed.
 """
 
 import copy
@@ -37,25 +37,45 @@ def test_nested_items_without_a_type_word_fail_closed(items: dict[str, Any]) -> 
         _render_with("planted", {"type": "array", "items": items})
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="known gap: a mapping key with a value schema (additionalProperties: {...}) and no properties "
-    "renders as 'mapping' and silently drops the value constraints (maxLength 3 here); the docstring promises exit 2",
+def _row(text: str, path: str) -> str:
+    return next(line for line in text.splitlines() if line.startswith(f"| `{path}` |"))
+
+
+def test_a_mapping_value_schema_shows_its_type_and_limits() -> None:
+    values = {"type": "string", "maxLength": 3, "pattern": "^[a-z]*$"}
+    row = _row(_render_with("planted", {"type": "object", "additionalProperties": values, "default": {}}), "planted")
+    assert "| `planted` | mapping of string | `{}` | each value: length ≤ 3; pattern `^[a-z]*$` |" in row
+
+
+def test_a_mapping_value_schema_without_limits_adds_no_each_value_cell() -> None:
+    row = _row(_render_with("planted", {"type": "object", "additionalProperties": {"type": "string"}}), "planted")
+    assert "| mapping of string | — | — |" in row and "each value" not in row
+
+
+@pytest.mark.parametrize(
+    "values",
+    [{"type": "object"}, {"type": ["array", "null"]}, {"items": {}}, {"properties": {}}, {"additionalProperties": {}}],
+    ids=["object", "array-or-null", "items-word", "properties-word", "nested-value-schema"],
 )
-def test_mapping_with_a_value_schema_fails_closed() -> None:
-    with pytest.raises(CodegenError):
-        _render_with("planted", {"type": "object", "additionalProperties": {"type": "string", "maxLength": 3}})
+def test_mapping_values_that_are_mappings_or_lists_fail_closed(values: dict[str, Any]) -> None:
+    pattern = r"#/properties/planted/additionalProperties: mapping values that are mappings or lists"
+    with pytest.raises(CodegenError, match=pattern):
+        _render_with("planted", {"type": "object", "additionalProperties": values})
 
 
-def test_todays_schema_has_no_mapping_key_with_a_value_schema() -> None:
-    """The gap above is latent: no key of the real schema is a mapping whose values carry a schema."""
+def _value_schema_keys(node: Any, prefix: str = "") -> list[str]:
+    found = []
+    for name, child in node.get("properties", {}).items():
+        if isinstance(child.get("additionalProperties"), dict) and "properties" not in child:
+            found.append(prefix + name)
+        found += _value_schema_keys(child, f"{prefix}{name}.")
+    return found
 
-    def walk(node: Any) -> list[str]:
-        found = []
-        for name, child in node.get("properties", {}).items():
-            if isinstance(child.get("additionalProperties"), dict):
-                found.append(name)
-            found += walk(child)
-        return found
 
-    assert walk(SCHEMA) == []
+def test_every_mapping_value_schema_of_todays_schema_is_shown() -> None:
+    """The real schema's mapping keys with a value schema (voice.mint.child_env, ...) show its limits in their row."""
+    keys = _value_schema_keys(SCHEMA)
+    assert keys, "the real schema has no mapping key with a value schema: this test checks nothing"
+    text = gen.render(SCHEMA)
+    for path in keys:
+        assert "| mapping of string | " in _row(text, path) and "each value: " in _row(text, path), path

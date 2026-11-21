@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Debug-only components (T1.246, T1.245): merged into the debug and prototype variants, never into release. All are
+     not exported. The FileProvider shares the one export file under cache/logs/ and grants read access per URI. The
+     Nearby-devices permissions moved to the main manifest (T1.450: the release build links the glasses too). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <activity
+            android:name=".debug.AboutActivity"
+            android:exported="false"
+            android:label="@string/about_title"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".debug.LinkSettingsActivity"
+            android:exported="false"
+            android:label="@string/app_link_settings_title"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".debug.KitGalleryActivity"
+            android:exported="false"
+            android:label="@string/kit_gallery_title"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".debug.KitFormsActivity"
+            android:exported="false"
+            android:label="@string/kit_forms_title"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".debug.KitBannersActivity"
+            android:exported="false"
+            android:label="@string/kit_banners_title"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".debug.KitSettingsGalleryActivity"
+            android:exported="false"
+            android:label="@string/kit_settings_gallery_title"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".debug.proto.PrototypeActivity"
+            android:exported="false"
+            android:label="@string/proto_title"
+            android:screenOrientation="portrait" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.logexport"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/log_export_paths" />
+        </provider>
+    </application>
+
+</manifest>

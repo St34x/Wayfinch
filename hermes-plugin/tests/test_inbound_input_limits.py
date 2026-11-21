@@ -55,9 +55,9 @@ def send_all(adapter: Any, w: Any, frames: list[str]) -> list[dict[str, Any]]:
 @pytest.mark.parametrize(
     "text",
     [
-        "x" * 2000,  # the code-point limit
-        "\U0001f600" * 500,  # 2000 UTF-8 bytes: the byte limit, 500 code points
-        "\u00e9" * 1000,  # 2000 UTF-8 bytes of two-byte chars
+        "x" * 2048,  # the per-frame code-point limit (one msg.in part, T1.454)
+        "\U0001f600" * 512,  # 2048 UTF-8 bytes: the per-frame byte limit, 512 code points
+        "\u00e9" * 1024,  # 2048 UTF-8 bytes of two-byte chars
         "  leading and trailing whitespace \n\n",
         "line one\nline two\r\n\ttabbed",
         "\x00 a NUL and \x1b[31m an escape \x7f",
@@ -66,9 +66,9 @@ def send_all(adapter: Any, w: Any, frames: list[str]) -> list[dict[str, Any]]:
         "   ",  # the schema asks for one character, not one visible character
     ],
     ids=[
-        "2000 chars",
-        "2000 bytes",
-        "2000 bytes 2-byte",
+        "2048 chars",
+        "2048 bytes",
+        "2048 bytes 2-byte",
         "whitespace",
         "newlines",
         "control chars",
@@ -88,12 +88,12 @@ def test_the_text_reaches_the_event_byte_for_byte_up_to_the_limits(module, tmp_p
 @pytest.mark.parametrize(
     ("text", "code"),
     [
-        ("x" * 2001, "invalid_frame"),
-        ("\U0001f600" * 501, "field_too_long"),
-        ("\u00e9" * 1001, "field_too_long"),
+        ("x" * 2049, "invalid_frame"),
+        ("\U0001f600" * 513, "field_too_long"),
+        ("\u00e9" * 1025, "field_too_long"),
         ("", "invalid_frame"),
     ],
-    ids=["2001 chars", "2004 bytes", "2002 bytes of two-byte chars", "empty"],
+    ids=["2049 chars", "2052 bytes", "2050 bytes of two-byte chars", "empty"],
 )
 def test_text_over_the_limits_or_empty_is_refused_by_the_codec_and_never_handed_on(
     module, tmp_path, text, code, caplog

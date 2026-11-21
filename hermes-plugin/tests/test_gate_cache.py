@@ -88,9 +88,9 @@ def test_a_recomputed_verdict_is_valid_for_a_full_second_from_its_own_recompute(
 
 def test_a_refusal_is_recomputed_after_one_second_like_an_all_clear():
     fake = Counting()
-    fake.problems = ["profile dev: bad"]
+    fake.problems = ["profile work: bad"]
     cache = fake.cache()
-    assert all(cache.violations() == ["profile dev: bad"] for _ in range(100))
+    assert all(cache.violations() == ["profile work: bad"] for _ in range(100))
     assert fake.computed == 1
     fake.problems, fake.now = [], 1.0
     assert cache.violations() == []
@@ -101,35 +101,35 @@ def test_a_change_inside_the_window_waits_for_the_window_to_end():
     fake = Counting()
     cache = fake.cache()
     assert cache.violations() == []
-    fake.problems, fake.now = ["profile dev: bad"], 0.99
+    fake.problems, fake.now = ["profile work: bad"], 0.99
     assert cache.violations() == []  # still inside the one-second window
     fake.now = 1.0
-    assert cache.violations() == ["profile dev: bad"]
+    assert cache.violations() == ["profile work: bad"]
 
 
 # The scope dict stands for what the gateway reads besides <home>/.env (the administrator-managed .env, the
 # external-secret snapshot, config.yaml secrets:): it changes in memory and no file the profile owns is touched, so a
 # stamp of <home>/.env would not move. The real compute (``gate.violations``) runs against it.
 def test_a_switch_added_in_a_scope_no_file_stamp_could_see_is_picked_up_after_a_second(install):
-    hermes = install(Hermes({"dev": {}}))
+    hermes = install(Hermes({"work": {}}))
     fake = Counting()
     cache = gate.VerdictCache(clock=fake.clock)
     assert cache.violations() == []
-    hermes.scopes["dev"].update(OPEN_SWITCH)
+    hermes.scopes["work"].update(OPEN_SWITCH)
     fake.now = 0.99
     assert cache.violations() == []  # inside the window
     for second in (1.0, 2.0, 3.5, 10.0):  # every expiry sees it, however long the scope stayed unchanged before
         fake.now = second
         (problem,) = cache.violations()
-        assert problem.startswith("profile dev: GLASSES_ALLOW_ALL_USERS is set")
+        assert problem.startswith("profile work: GLASSES_ALLOW_ALL_USERS is set")
 
 
 def test_a_switch_removed_in_a_scope_no_file_stamp_could_see_is_picked_up_after_a_second(install):
-    hermes = install(Hermes({"dev": dict(OPEN_SWITCH)}))
+    hermes = install(Hermes({"work": dict(OPEN_SWITCH)}))
     fake = Counting()
     cache = gate.VerdictCache(clock=fake.clock)
     assert len(cache.violations()) == 1
-    hermes.scopes["dev"].clear()
+    hermes.scopes["work"].clear()
     fake.now = 0.99
     assert len(cache.violations()) == 1
     fake.now = 1.0
@@ -177,8 +177,8 @@ def test_an_unexpected_error_propagates_and_leaves_no_verdict():
     for _ in range(2):
         with pytest.raises(ZeroDivisionError):
             cache.violations()
-    fake.error, fake.problems = None, ["profile dev: bad"]
-    assert cache.violations() == ["profile dev: bad"]  # same clock reading: not served from the old verdict
+    fake.error, fake.problems = None, ["profile work: bad"]
+    assert cache.violations() == ["profile work: bad"]  # same clock reading: not served from the old verdict
 
 
 # -- the clock ----------------------------------------------------------------------------------------------------

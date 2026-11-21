@@ -34,13 +34,17 @@ def generate(root: Path) -> str:
     return emit_kotlin(load_model(root))
 
 
-def _write(out: Path, text: str) -> None:
+def write_generated(out: Path, text: str) -> None:
     """Write the generated file; a symlink in its place is replaced, never written through."""
+    try:
+        data = text.encode("utf-8")
+    except UnicodeEncodeError as error:
+        raise CodegenError(f"{out}: cannot encode the text as UTF-8: {error.reason}") from None
     try:
         out.parent.mkdir(parents=True, exist_ok=True)
         if out.is_symlink():
             out.unlink()
-        out.write_text(text, encoding="utf-8")
+        out.write_bytes(data)
     except OSError as error:
         raise CodegenError(f"{error.filename or out}: cannot write: {error.strerror or error}") from None
 
@@ -64,11 +68,11 @@ def _not_fresh(out: Path, text: str) -> str:
     return "is stale (edited, or the schema changed)"
 
 
-def check(out: Path, text: str) -> int:
-    """Compare out with the generated text: 0 fresh, 1 not (one line on stderr naming the fix)."""
+def check(out: Path, text: str, regenerate: str = REGENERATE) -> int:
+    """Compare out with the generated text: 0 fresh, 1 not (one line on stderr naming the fix `regenerate`)."""
     problem = _not_fresh(out, text)
     if problem:
-        sys.stderr.write(f"check-codegen: {out} {problem}; run: {REGENERATE}\n")
+        sys.stderr.write(f"check-codegen: {out} {problem}; run: {regenerate}\n")
         return 1
     extra = sorted(entry.name for entry in out.parent.iterdir() if entry.name != out.name)
     if extra:
@@ -90,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
         text = generate(args.root)
         if args.check:
             return check(out, text)
-        _write(out, text)
+        write_generated(out, text)
     except CodegenError as error:
         where = SCHEMA.as_posix() if str(error).startswith("#") else ""
         sys.stderr.write(f"gen_kotlin: {where}{error}\n")

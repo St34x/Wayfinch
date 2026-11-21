@@ -25,4 +25,5 @@ __pycache__/
 *.keystore
 *.key
 *.p12
+*.pfx
 keystore.properties

@@ -15,22 +15,26 @@ mk
 protocol | length-override | reason: protocol specification (limits table parsed by tests and codegen) | ref: ENGINEERING.md §1
 tools
 tools/codegen
+tools/lab
 tools/mock-llm
 tools/quality
+tools/security
 tools/test-hermes | part-of: tools
 tools/upstream-sync | part-of: tools
 android
 android/modules | part-of: android
+android/modules/todo
 android/app | part-of: android
 android/audio | part-of: android
 android/confirm | part-of: android
 android/core | part-of: android
-android/glasses | part-of: android
+android/glasses
 android/hermeslink | part-of: android
 android/hud | part-of: android
 android/input | part-of: android
-android/module-api | part-of: android
-android/protocol | part-of: android
+android/module-api
+android/notifications
+android/protocol
 android/shell | part-of: android
 android/skills | part-of: android
 android/status | part-of: android

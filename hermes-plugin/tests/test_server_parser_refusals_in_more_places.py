@@ -3,7 +3,10 @@
 cannot build, an oversize line, a bad method, a bad chunk size, a bad byte in the ``Authorization`` line), as a first
 request, after a valid request on the same connection, and behind an upgrade refused for three reasons; many at once;
 and a ``ValueError`` that is not a parse error. Real loopback server through ``build_runner``; every logger captured at
-DEBUG; the cases run again in a child process with ``AIOHTTP_NO_EXTENSIONS`` set (the pure-Python parser)."""
+DEBUG; the cases run again in a child process with ``AIOHTTP_NO_EXTENSIONS`` set (the pure-Python parser). The tail
+behind a refused upgrade is answered ``400`` after the upgrade's own answer since aiohttp 3.14.4; 3.14.3 (the Hermes
+pin) lost both answers and the connection just ended. The expected statuses follow the installed version; on both the
+answer, the logs and the access line carry nothing of the tail and the slots and the loop are free."""
 
 from __future__ import annotations
 
@@ -20,7 +23,16 @@ from pathlib import Path
 import pytest
 from aiohttp.http_exceptions import BadHttpMessage
 from server_helpers import app_for, serving, wiring
-from server_log_helpers import FRESH_REQUEST, assert_quiet_and_alive, capturing, exchange, fake_token, upgrade_request
+from server_log_helpers import (
+    FRESH_REQUEST,
+    REFUSED_TAIL_ANSWERED,
+    assert_quiet_and_alive,
+    capturing,
+    exchange,
+    fake_token,
+    tail_answers,
+    upgrade_request,
+)
 
 from glasses.server import _CAP
 from glasses.server_runner import _TypeOnlyParser
@@ -44,47 +56,67 @@ PAYLOADS: dict[str, Callable[[str], bytes]] = {
     "userinfo-in-fragment": lambda t: f"GET http://u:{t}@h/#a b HTTP/1.1\r\n".encode() + HOST + b"\r\n",
 }
 PAYLOAD = pytest.mark.parametrize("name", list(PAYLOADS))
+UPGRADE_THEN_REFUSED = [tail_answers(401), tail_answers(503)] if REFUSED_TAIL_ANSWERED else [[]]
 
 
-def assert_refused_like_any_parser_error(out, token: str, answered: bool) -> None:
+RESPONSE = re.compile(rb"HTTP/1\.[01] (\d{3}) [A-Za-z ]+\r\n")
+
+
+def statuses(reply: bytes) -> list[int]:
+    """The status of every response on the connection, in order."""
+    return [int(m.group(1)) for m in RESPONSE.finditer(reply)]
+
+
+def assert_refused_like_any_parser_error(out, token: str, answers: list[int]) -> None:
+    """The connection ends after exactly *answers*; the last one is the parser refusal: ``400`` with the status
+    phrase as its whole body. aiohttp 3.14.3 lost the answer to the upgrade and to the refused tail behind it (*answers*
+    is ``[]``: ``reply == b""``, no ``400`` access line); 3.14.4 sends both, so the tail also gets an access line."""
     assert_quiet_and_alive(out, token)
-    if answered:
-        assert b" 400 Bad Request\r\n" in out.reply, out.reply[:120]
-        assert token.encode() not in out.reply and out.reply.rstrip().endswith(b"Bad Request")
-    else:
-        assert out.reply == b"", out.reply[:80]  # the lost 401: the tail ends the connection unanswered
+    assert statuses(out.reply) == answers, out.reply[:200]
+    assert token.encode() not in out.reply, "the reply quotes the request bytes"
+    refused = [r.getMessage() for r in out.log.of("aiohttp.access") if " 400 " in r.getMessage()]
+    if not answers:
+        assert out.reply == b"" and refused == [], (out.reply[:80], refused)  # the lost answers: nothing to read
+        return
+    assert out.reply.endswith(b"\r\n\r\nBad Request"), out.reply[-80:]  # the status phrase is the whole body
+    assert out.reply.count(b"Bad Request") == 2, out.reply[:200]  # the reason phrase and the body, nothing else
+    assert len(refused) == 1 and re.search(r' "UNKNOWN /" 400 \d+$', refused[0]), refused  # one line, no request text
 
 
 @PAYLOAD
 def test_a_refused_first_request_is_answered_400_and_logged_by_type_only(tmp_path, name):
     token = fake_token()
-    assert_refused_like_any_parser_error(exchange(tmp_path, PAYLOADS[name](token)), token, answered=True)
+    assert_refused_like_any_parser_error(exchange(tmp_path, PAYLOADS[name](token)), token, [400])
 
 
 @PAYLOAD
 def test_a_refused_request_after_a_valid_one_on_the_same_connection_is_answered_400(tmp_path, name):
     token = fake_token()
-    assert_refused_like_any_parser_error(exchange(tmp_path, VALID + PAYLOADS[name](token)), token, answered=True)
+    out = exchange(tmp_path, VALID + PAYLOADS[name](token))
+    # one segment: aiohttp's parser refuses the whole chunk, so the valid request in front of it is not answered either
+    assert_refused_like_any_parser_error(out, token, [400])
 
 
 @PAYLOAD
 def test_a_refused_tail_behind_a_wrong_token_401_is_logged_by_type_only(tmp_path, name):
     token = fake_token()
-    assert_refused_like_any_parser_error(exchange(tmp_path, upgrade_request() + PAYLOADS[name](token)), token, False)
+    out = exchange(tmp_path, upgrade_request() + PAYLOADS[name](token))
+    assert_refused_like_any_parser_error(out, token, tail_answers(401))  # 3.14.4+: the 401, then the tail's 400
 
 
 @PAYLOAD
 def test_a_refused_tail_behind_the_no_certificate_401_is_logged_by_type_only(tmp_path, name):
     token = fake_token()
     out = exchange(tmp_path, upgrade_request() + PAYLOADS[name](token), **NO_CERTIFICATE)
-    assert_refused_like_any_parser_error(out, token, answered=False)
+    assert_refused_like_any_parser_error(out, token, tail_answers(401))
 
 
 @PAYLOAD
 def test_a_refused_tail_behind_an_upgrade_to_a_missing_path_is_logged_by_type_only(tmp_path, name):
     token = fake_token()
     upgrade = upgrade_request().replace(b"GET /ws ", b"GET /nothing ", 1)
-    assert_refused_like_any_parser_error(exchange(tmp_path, upgrade + PAYLOADS[name](token)), token, answered=False)
+    out = exchange(tmp_path, upgrade + PAYLOADS[name](token))
+    assert_refused_like_any_parser_error(out, token, tail_answers(404))
 
 
 def test_the_same_refusals_pass_with_the_pure_python_parser(tmp_path: Path):
@@ -103,6 +135,22 @@ def test_the_same_refusals_pass_with_the_pure_python_parser(tmp_path: Path):
     assert re.search(r"\b\d\d passed\b", done.stdout) and "skipped" not in done.stdout, done.stdout[-500:]
 
 
+def assert_replies_carry_nothing_of_the_request(
+    replies: list[bytes], tokens: list[str], allowed: list[list[list[int]]]
+) -> None:
+    """Reply *i* answers shape ``i % len(allowed)``: one of its status sequences; a refusal's body is the phrase."""
+    for i, reply in enumerate(replies):
+        assert statuses(reply) in allowed[i % len(allowed)], (i, reply[:60])
+        if statuses(reply)[-1:] == [400]:
+            assert reply.endswith(b"\r\n\r\nBad Request"), (i, reply[-60:])  # the status phrase is the whole body
+        else:
+            assert statuses(reply) or reply == b"", (i, reply[:60])  # no answer at all means no bytes at all
+    assert not [t for t in tokens if any(t.encode() in reply for reply in replies)]
+    upgrades = [statuses(r) for i, r in enumerate(replies) if i % len(allowed) in (1, 2)]
+    # the allowed 503 (the one certificate at its upgrade cap) must not hide a regression that answers every upgrade 503
+    assert not REFUSED_TAIL_ANSWERED or [401, 400] in upgrades, "no upgrade shape got its 401 and the tail's 400"
+
+
 async def connect_and_read(port: int, data: bytes) -> bytes:
     reader, writer = await asyncio.open_connection("127.0.0.1", port)
     writer.write(data)
@@ -116,12 +164,13 @@ async def connect_and_read(port: int, data: bytes) -> bytes:
 
 def test_many_connections_with_refused_requests_at_once_free_every_slot_and_never_stall_the_loop(tmp_path):
     tokens = [fake_token() for _ in range(120)]
-    shapes = [
-        (lambda t: PAYLOADS["ipv6-with-userinfo"](t), 400),
-        (lambda t: upgrade_request() + PAYLOADS["ipv6-with-userinfo"](t), 0),
-        (lambda t: upgrade_request() + PAYLOADS["bad-byte-in-authorization"](t), 0),
-        (lambda t: PAYLOADS["invalid-method"](t), 400),
-        (lambda t: FRESH_REQUEST, 404),
+    shapes: list[tuple[Callable[[str], bytes], list[list[int]]]] = [  # the allowed status sequences of each shape
+        (lambda t: PAYLOADS["ipv6-with-userinfo"](t), [[400]]),
+        # 3.14.3: [] (the upgrade's answer lost). 3.14.4+: 503 when the one certificate is at its upgrade cap
+        (lambda t: upgrade_request() + PAYLOADS["ipv6-with-userinfo"](t), UPGRADE_THEN_REFUSED),
+        (lambda t: upgrade_request() + PAYLOADS["bad-byte-in-authorization"](t), UPGRADE_THEN_REFUSED),
+        (lambda t: PAYLOADS["invalid-method"](t), [[400]]),
+        (lambda t: FRESH_REQUEST, [[404]]),
     ]
     gaps: list[float] = []
 
@@ -148,9 +197,7 @@ def test_many_connections_with_refused_requests_at_once_free_every_slot_and_neve
     with capturing() as log:
         replies, slots, fresh = asyncio.run(asyncio.wait_for(main(), 60))
         gc.collect()
-    for i, reply in enumerate(replies):
-        want = shapes[i % len(shapes)][1]
-        assert (reply.split(b" ")[1:2] == [str(want).encode()]) if want else reply == b"", (i, reply[:60])
+    assert_replies_carry_nothing_of_the_request(replies, tokens, [shape[1] for shape in shapes])
     assert slots == {} and fresh.startswith(b"HTTP/1.1 404")
     assert not [r for r in log.rendered if any(t in r for t in tokens) or "Traceback" in r]
     assert [r for r in log.records if r.levelno >= 40] == []

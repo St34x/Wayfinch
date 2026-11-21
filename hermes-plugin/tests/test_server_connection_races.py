@@ -167,7 +167,7 @@ def test_close_all_over_many_stalled_connections_aborts_them_together_in_about_o
         for number in range(30):
             transport = Aborts()
             transports.append(transport)
-            conn = Connection(f"dev{number}", Stuck(), transport)  # type: ignore[arg-type]
+            conn = Connection(f"work{number}", Stuck(), transport)  # type: ignore[arg-type]
             await table.admit(conn)
             conn.send("queued")
         started = time.monotonic()
@@ -181,7 +181,7 @@ def test_close_all_over_many_stalled_connections_aborts_them_together_in_about_o
 def test_close_twice_aborts_once_and_the_second_call_returns_when_the_first_has_ended():
     async def main() -> tuple[int, float, bool]:
         transport = Aborts()
-        conn = Connection("dev", Stuck(), transport)  # type: ignore[arg-type]
+        conn = Connection("work", Stuck(), transport)  # type: ignore[arg-type]
         first = asyncio.create_task(conn.close(4403))
         await asyncio.sleep(0.05)
         started = time.monotonic()
@@ -245,7 +245,7 @@ def test_a_writer_that_fails_ends_quietly_refuses_later_frames_and_close_still_w
     async def main() -> tuple[list[bool], Exploding]:
         asyncio.get_running_loop().set_exception_handler(lambda _loop, context: problems.append(context))
         ws = Exploding(error)
-        conn = Connection("dev", ws, None)  # type: ignore[arg-type]
+        conn = Connection("work", ws, None)  # type: ignore[arg-type]
         assert conn.send("one")
         await asyncio.sleep(0.05)
         after = [conn.send("two"), conn.pending == 0]

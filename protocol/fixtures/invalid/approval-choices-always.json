@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "approval.request",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "approvalId": "appr-1",
+    "source": "hermes",
+    "summary": "Run: ls -la",
+    "choices": [
+      "deny",
+      "always"
+    ],
+    "expiresAt": "2026-10-03T18:00:00Z"
+  },
+  "seq": 7
+}

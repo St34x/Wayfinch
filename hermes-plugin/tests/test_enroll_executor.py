@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """The ``/enroll`` relay runs the signer call in its own two-thread executor (never the loop's default one):
 held enrolments leave ``asyncio.to_thread`` free, the workers carry the ``glasses-enroll`` prefix, ``close()`` stops
-new calls with a 503, and the in-flight slots stay exact when about half of many seeded requests are cancelled."""
+new calls with a 503, a finished call frees its slot once, before the answer is written, and the in-flight slots stay
+exact when about half of many seeded requests are cancelled."""
 
 from __future__ import annotations
 
@@ -11,6 +12,7 @@ import json
 import random
 import threading
 import time
+from typing import Any
 
 import enroll_helpers
 import pytest
@@ -74,14 +76,29 @@ def test_the_signer_call_runs_in_a_glasses_enroll_thread(fake):
     assert len(names) == 1 and names[0].startswith("glasses-enroll")
 
 
-def test_a_request_after_close_is_503_and_the_signer_sees_nothing(fake):
+def test_a_request_after_close_is_503_with_the_fixed_text_and_the_signer_sees_nothing(fake):
     relay = relay_for(fake)
     relay.close()
     relay.close()  # closing twice is harmless
     reply = post(relay)
     assert reply.status == 503
+    assert reply.body == b"503: Service Unavailable"  # the framework's fixed text: nothing of the request or signer
     assert fake.requests == []
     assert relay._in_flight == 0
+
+
+def test_a_non_loopback_peer_still_gets_404_after_close_not_the_503(fake):
+    relay = relay_for(fake)
+    relay.close()
+
+    async def main() -> tuple[int, int]:
+        body = json.dumps(BODY).encode()
+        outside = await status_of(relay, mocked(body=body, peer=("192.0.2.7", 40000)))  # the peer check precedes close
+        inside = await status_of(relay, mocked(body=body))
+        return outside, inside
+
+    assert asyncio.run(main()) == (404, 503)
+    assert fake.requests == []
 
 
 def test_close_while_requests_are_queued_frees_their_slots(fake):
@@ -100,6 +117,31 @@ def test_close_while_requests_are_queued_frees_their_slots(fake):
         return len(fake.requests), relay._in_flight
 
     assert asyncio.run(main()) == (0, 0)
+
+
+def test_an_outcome_already_there_when_awaited_frees_the_slot_before_the_answer_and_only_once(fake, monkeypatch):
+    """T1.329: the worker ends before ``wrap_future`` is called (forced here by waiting in ``submit``). On Python 3.14
+    that outcome arrives without a loop turn, before the worker's queued release: the slot must already be free when
+    the answer leaves ``handle``, and the queued release must not free it a second time (count -1, cap + 1)."""
+    relay = relay_for(fake)
+    submit = relay._executor.submit
+
+    def finished_first(*args: Any, **kwargs: Any) -> concurrent.futures.Future[Any]:
+        future = submit(*args, **kwargs)
+        concurrent.futures.wait([future])
+        return future
+
+    monkeypatch.setattr(relay._executor, "submit", finished_first)
+
+    async def main() -> tuple[int, int, int]:
+        status, held = await status_of(relay, mocked(body=json.dumps(BODY).encode())), relay._in_flight
+        for _ in range(5):
+            await asyncio.sleep(0)  # the worker's queued release runs
+        return status, held, relay._in_flight
+
+    assert asyncio.run(main()) == (200, 0, 0)
+    assert len(fake.requests) == 1
+    relay.close()
 
 
 class Stub:

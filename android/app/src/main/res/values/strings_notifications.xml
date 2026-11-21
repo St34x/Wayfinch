@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Settings -> Notifications (spec notification-forwarding section 2; reference R35). The ask line is the threat-model
+     line of section 11.4 item 9. -->
+<resources>
+    <string name="app_notifications_title">Notifications</string>
+    <string name="app_notifications_display">Display</string>
+    <string name="app_notifications_auto_display">Auto display</string>
+    <string name="app_notifications_dnd">Don\'t disturb other features</string>
+    <string name="app_notifications_hide_codes">Hide codes</string>
+    <string name="app_notifications_display_time">Display time</string>
+    <string name="app_notifications_seconds">%1$ds</string>
+    <string name="app_notifications_apps">Apps</string>
+    <string name="app_notifications_ask_body">Android lets this app read all notifications. It keeps only the apps you switch on and never sends them anywhere.</string>
+</resources>

@@ -82,7 +82,18 @@ def test_near_miss_window_at_every_schema_key(prefix: str, key: str) -> None:
 
 def test_longest_printable_name_per_level() -> None:
     longest = {prefix: max(len(k) + _limit(k) for k in keys) for prefix, keys in LEVELS.items()}
-    assert longest == {"": 24, "edge.": 8, "long_answers.": 10, "signer.": 12, "meeting.": 18, "meeting.llm.": 10}
+    assert longest == {
+        "": 24,
+        "edge.": 8,
+        "long_answers.": 10,
+        "signer.": 12,
+        "meeting.": 18,
+        "meeting.llm.": 10,
+        "voice.": 26,
+        "voice.mint.": 22,
+        "weather.": 15,
+        "agents.": 7,
+    }
 
 
 @pytest.mark.parametrize(

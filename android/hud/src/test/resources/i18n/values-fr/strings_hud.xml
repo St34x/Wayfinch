@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Test catalog, not shipped: French, to prove that 0 and 1 are "one" and the parity check. -->
+<resources>
+    <string name="weekday_mon">lun.</string>
+    <string name="weekday_tue">mar.</string>
+    <string name="weekday_wed">mer.</string>
+    <string name="weekday_thu">jeu.</string>
+    <string name="weekday_fri">ven.</string>
+    <string name="weekday_sat">sam.</string>
+    <string name="weekday_sun">dim.</string>
+    <string name="no_tasks">Aucune tâche</string>
+    <string name="add_tasks_in_app">Ajoutez des tâches dans l\'appli</string>
+    <string name="alarm">Réveil %1$s</string>
+    <string name="due_tomorrow">Dem., %1$s</string>
+    <string name="no_value">--</string>
+    <plurals name="seconds">
+        <item quantity="one">%1$d seconde</item>
+        <item quantity="other">%1$d secondes</item>
+    </plurals>
+</resources>

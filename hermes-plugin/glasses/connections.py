@@ -9,7 +9,8 @@ between two frames. ``Connection.pong`` bounds the pong write (``WRITE_TIMEOUT_S
 aborted). ``Connection.close(code)`` sends the close frame and aborts the transport ``ABORT_AFTER_S`` after it
 started when the peer has not completed the close handshake. ``ConnectionTable`` holds the
 connections: ``admit`` replaces the device's old connection (closed with ``4409``, the new one is registered first, so
-a frame sent from then on goes only to the new one), ``close_device`` is what the revocation push (T1.63a) calls, and
+a frame sent from then on goes only to the new one), ``close_device`` is what the revocation push (T1.63a) calls,
+``hold`` / ``lift`` the cut of every session on a bad registry file (T1.63c; admitted ones are closed meanwhile), and
 ``close_all`` ends every connection with ``1001`` on shutdown. ``Connection.refused`` ends it with ``1008`` after a
 refused frame (T1.09b). ``UpgradeCap`` bounds the ``/ws`` upgrades in flight per
 key, the verified client-certificate fingerprint (T1.184c); a certificate over the cap is refused before any gate,
@@ -29,6 +30,7 @@ from aiohttp import web
 _LOG = logging.getLogger(__name__)
 
 CLOSE_REPLACED = 4409
+CLOSE_REVOKED = 4403  # every close of a connection marked revoked (``revoke``), whatever started it
 CLOSE_GOING_AWAY = 1001
 CLOSE_POLICY = 1008  # a frame the connection refused (queue full or halted): the outbox replays it after a reconnect
 ABORT_AFTER_S = 0.5  # the transport is aborted this long after a close started, if the peer has not answered
@@ -97,6 +99,7 @@ class Connection:
         self._transport = transport
         self._queue: asyncio.Queue[str] = asyncio.Queue(QUEUE_MAX)
         self._halted = self._closing = False
+        self.revoked = False  # set by ``revoke``: every later close is 4403, a refused frame starts no 1008
         self._ended = asyncio.Event()  # a close (or the abort of a blocked pong) has finished
         self._holds = 0  # nesting depth of ``reads_paused``
         self._closer: asyncio.Task[bool] | None = None
@@ -116,7 +119,8 @@ class Connection:
         return True
 
     def refused(self) -> None:
-        """A frame ``send`` refused is never dropped silently: the connection ends with ``1008`` (the outbox keeps
+        """A frame ``send`` refused is never dropped silently: the connection ends with ``1008`` (``4403`` once
+        revoked: see ``close``; the outbox keeps
         its rows for the replay after a reconnect); nothing is queued after it (``send`` refuses at once, so no later
         ``seq`` follows a gap); one DEBUG line when it is already ending."""
         self._halted = True
@@ -168,7 +172,10 @@ class Connection:
 
     async def pong(self, payload: bytes) -> bool:
         """Write a protocol pong; a write that has not finished after ``WRITE_TIMEOUT_S`` (the peer is not reading)
-        aborts the connection, drops what is queued and returns False: it never parks the frame loop."""
+        aborts the connection, drops what is queued and returns False: it never parks the frame loop. A revoked
+        connection writes no pong (its 4403 close follows)."""
+        if self.revoked:
+            return True
         try:
             await asyncio.wait_for(self.ws.pong(payload), WRITE_TIMEOUT_S)
         except TimeoutError:
@@ -181,15 +188,26 @@ class Connection:
 
     async def stop(self) -> None:
         """Stop accepting frames, drop what is queued and end the writer; writes nothing."""
-        self._halted = True
-        while not self._queue.empty():
-            self._queue.get_nowait()
+        self.halt()
         self._writer.cancel()
         await asyncio.wait((self._writer,))  # waits without re-raising the writer's own end
 
+    def halt(self) -> None:
+        """Stop accepting frames and drop what is queued, at once (the writer ends with ``stop``)."""
+        self._halted = True
+        while not self._queue.empty():
+            self._queue.get_nowait()
+
+    def revoke(self) -> None:
+        """The revocation flip of this connection (T1.63a): ``halt``, and every later close of it is ``4403``."""
+        self.revoked = True
+        self.halt()
+
     async def close(self, code: int) -> None:
-        """``stop``, then the close frame; the transport is aborted ``ABORT_AFTER_S`` after this started. A second call
-        waits for the first to end (a handler must not return before the first close frame is written)."""
+        """``stop``, then the close frame (``4403`` on a revoked connection, whatever *code*); the transport is
+        aborted ``ABORT_AFTER_S`` after this started. A second call waits for the first to end (a handler must not
+        return before the first close frame is written). The code is chosen by the closer task when it writes the
+        frame (``_close_frame``), so a ``revoke`` that lands at any point before that write makes it ``4403``."""
         if self._closing:
             await self._ended.wait()
             return
@@ -200,11 +218,16 @@ class Connection:
             loop = asyncio.get_running_loop()
             loop.call_later(ABORT_AFTER_S, self._abort)  # harmless on a transport that is closed by then
             await self.stop()
-            self._closer = loop.create_task(self.ws.close(code=code), name="glasses-ws-closer")
+            self._closer = loop.create_task(self._close_frame(code), name="glasses-ws-closer")
             self._closer.add_done_callback(_retrieved)
             await asyncio.wait((self._closer,), timeout=ABORT_AFTER_S)  # a peer that never answers: the timer aborts
         finally:
             self._ended.set()
+
+    async def _close_frame(self, code: int) -> bool:
+        """The close frame: ``4403`` when revoked by now, else *code*. The choice and the write are one step of this
+        task (aiohttp writes a control frame with no await before it), so no flip can land between them."""
+        return await self.ws.close(code=CLOSE_REVOKED if self.revoked else code)
 
     def _abort(self) -> None:
         if self._transport is not None:
@@ -223,18 +246,23 @@ class ConnectionTable:
     def __init__(self) -> None:
         self._by_device: dict[str, Connection] = {}
         self.closed = False  # set by close_all: a connection admitted from then on is closed, not kept
+        self.held: int | None = None  # set by hold (a bad registry file): admit closes with it until lift
 
     async def admit(self, conn: Connection) -> bool:
-        """Register *conn* as its device's connection and close the one it replaces with ``4409``.
+        """Register *conn* as its device's connection and close the one it replaces with ``4409`` (when the replaced
+        one is revoked: *conn* is revoked too, and both close ``4403``).
 
-        After ``close_all`` (shutdown) *conn* is closed with ``1001`` instead and not registered: False.
+        After ``close_all`` (shutdown) *conn* is closed with ``1001`` instead and not registered: False; so it is
+        while ``hold`` is in force, with the held code.
         """
-        if self.closed:
-            await conn.close(CLOSE_GOING_AWAY)
+        if self.closed or self.held is not None:
+            await conn.close(CLOSE_GOING_AWAY if self.held is None else self.held)
             return False
         old = self._by_device.get(conn.device_id)
         self._by_device[conn.device_id] = conn
         if old is not None:
+            if old.revoked:  # the revoke's flip came between this connection's authenticate and here
+                conn.revoke()
             await old.close(CLOSE_REPLACED)
         return True
 
@@ -248,6 +276,15 @@ class ConnectionTable:
         conn = self._by_device.get(device_id)
         return conn is not None and conn.send(text)
 
+    def halt(self, device_id: str) -> bool:
+        """Mark the device's connection revoked: every later ``send`` refused, what it queued dropped, every later
+        close ``4403`` (the revocation flip, T1.63a: synchronous, so a burst queued before it is never written); the
+        close follows. True: the device had a connection."""
+        conn = self._by_device.get(device_id)
+        if conn is not None:
+            conn.revoke()
+        return conn is not None
+
     async def close_device(self, device_id: str, code: int) -> bool:
         """Close the device's connection with *code* (queue discarded, transport aborted after 500 ms); False: none."""
         conn = self._by_device.pop(device_id, None)
@@ -255,6 +292,18 @@ class ConnectionTable:
             return False
         await conn.close(code)
         return True
+
+    def hold(self, code: int) -> list[Connection]:
+        """Take every connection out of the table (returned: the caller closes them with *code*) and close every one
+        ``admit`` gets with *code* until ``lift`` (the cut of every session on a bad registry file, T1.63c)."""
+        self.held = code
+        conns = list(self._by_device.values())
+        self._by_device.clear()
+        return conns
+
+    def lift(self) -> None:
+        """End ``hold``: ``admit`` registers connections again."""
+        self.held = None
 
     async def close_all(self, code: int = CLOSE_GOING_AWAY) -> None:
         """Close every connection at once (server shutdown); the table then refuses new ones (``admit``)."""

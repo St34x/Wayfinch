@@ -154,6 +154,6 @@ def test_ca_init_is_gone_a_usage_error_and_not_in_the_help(capsys):
     assert info.value.code == 2
     parser = admin.build_parser()
     commands = next(a for a in parser._actions if isinstance(a, argparse._SubParsersAction))
-    assert sorted(commands.choices) == ["config", "crl", "revoke"]
-    assert "ca init" not in parser.format_help() and "{config,crl,revoke}" in parser.format_help()
+    assert sorted(commands.choices) == ["config", "crl", "list", "revoke"]
+    assert "ca init" not in parser.format_help() and "{config,crl,revoke,list}" in parser.format_help()
     capsys.readouterr()

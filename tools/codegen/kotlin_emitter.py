@@ -4,9 +4,12 @@
 One file, `Envelope.kt`: `sealed interface Body`, one `@Serializable @SerialName("<type>")` class per frame body (a
 `data object` for an empty body), nested structs as `@Serializable data class`, `val` only, an optional field as a
 nullable with a `null` default, a multi-valued enum as a Kotlin `enum class` (one `@SerialName` per entry), a
-single-valued `const` as its primitive, every integer as `Long` carrying its schema bounds as `@WireInteger`, an open
-object as `JsonObject`. `Envelope` (the header plus a `Body`) has a generated serializer: the wire form carries `type`
-beside `body`, so the body class is picked by the `type` string.
+single-valued `const` as its primitive, every integer as `Long` carrying its schema bounds as `@WireInteger`, a
+`number` as `Double`, an open
+object as `JsonObject`. A class holding a string marked `x-secret` (or a list of them) gets a `toString` that prints
+`<redacted>` for it, so a logged frame or decode result never shows the secret. `Envelope` (the header plus a `Body`)
+has a generated serializer: the wire form carries `type` beside `body`, so the body class is picked by the `type`
+string.
 
 The decoder is strict (design: kotlin_runtime.py docstring): `decodeEnvelope(text)` scans the raw text for duplicate
 keys (kotlinx merges them, no JsonElement shows them), then walks the parsed tree with the serial descriptor and refuses
@@ -36,7 +39,7 @@ from protocol_model import (
 )
 
 PACKAGE = "app.hudcompanion.protocol.generated"
-SCALARS = {"str": "String", "int": "Long", "bool": "Boolean"}
+SCALARS = {"str": "String", "int": "Long", "float": "Double", "bool": "Boolean"}
 HARD_KEYWORDS = frozenset({
     *("as", "break", "class", "continue", "do", "else", "false", "for", "fun", "if", "in", "interface", "is"),
     *("null", "object", "package", "return", "super", "this", "throw", "true", "try", "typealias", "typeof"),
@@ -75,6 +78,16 @@ class _Names:
             return self.bounds(self.aliases[expr.name], seen | {expr.name})
         return None
 
+    def secret(self, expr: TypeExpr, seen: frozenset[str] = frozenset()) -> bool:
+        """True if `expr` is (a list of) a string marked `x-secret`, through aliases."""
+        if isinstance(expr, Scalar):
+            return expr.secret
+        if isinstance(expr, ListOf):
+            return self.secret(expr.item, seen)
+        if isinstance(expr, Named) and expr.name in self.aliases and expr.name not in seen:
+            return self.secret(self.aliases[expr.name], seen | {expr.name})
+        return False
+
 
 @dataclass(frozen=True)
 class _Param:
@@ -82,6 +95,7 @@ class _Param:
     type: str
     required: bool
     bounds: Bounds | None = None
+    secret: bool = False
 
     @property
     def ident(self) -> str:
@@ -137,19 +151,29 @@ def _param(item: Field, owner: str, names: _Names) -> _Param:
     if item.name in RESERVED_FIELDS:
         raise CodegenError(f"{owner}: property name {item.name!r} is reserved by the generated Body interface")
     kind = kotlin_type(item.type, owner + pascal(item.name), names)
-    return _Param(item.name, kind, item.required, names.bounds(item.type))
+    return _Param(item.name, kind, item.required, names.bounds(item.type), names.secret(item.type))
+
+
+def _redacted_to_string(name: str, params: list[_Param]) -> str:
+    """`toString` of the data class with every secret property shown as `<redacted>` (schema `x-secret`)."""
+    parts = [f"{p.name}=<redacted>" if p.secret else f"{p.name}=${{{p.ident}}}" for p in params]
+    lines = "".join(f'            "{part}, " +\n' for part in parts[:-1]) + f'            "{parts[-1]})"\n'
+    return f'    override fun toString(): String =\n        "{name}(" +\n{lines}'
 
 
 def _struct(struct: Struct, frame: Frame | None, names: _Names) -> str:
     owner = struct.name.removesuffix("Body")
     head = "\n@Serializable\n" + (f"@SerialName({_quote(frame.type_name)})\n" if frame else "")
-    super_type = ""
-    if frame:
-        super_type = f" : Body {{\n    override val frameType: String\n        get() = {_quote(frame.type_name)}\n}}"
+    members = [f"    override val frameType: String\n        get() = {_quote(frame.type_name)}\n"] if frame else []
+    params = [_param(item, owner, names) for item in struct.fields]
+    if any(item.secret for item in params):
+        members.append(_redacted_to_string(struct.name, params))
+    block = " {\n" + "\n".join(members) + "}" if members else ""
+    super_type = " : Body" if frame else ""
     if not struct.fields:
-        return f"{head}public data object {struct.name}{super_type}\n"
-    params = "".join(_param(item, owner, names).declaration("public ") for item in struct.fields)
-    return f"{head}public data class {struct.name}(\n{params}){super_type}\n"
+        return f"{head}public data object {struct.name}{super_type}{block}\n"
+    text = "".join(item.declaration("public ") for item in params)
+    return f"{head}public data class {struct.name}(\n{text}){super_type}{block}\n"
 
 
 def _entry(value: str, taken: set[str]) -> str:

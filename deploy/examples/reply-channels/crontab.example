@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Example schedule for reply_channel_sweep.py (see README.md next to this file). Run it as the user that runs the
+# Hermes gateway, with the HERMES_HOME of the profile whose Kanban board holds the router's cards (one-home install:
+# the default home). Every value below is an example; replace the paths with yours.
+#
+# SWEEP_HERMES: the absolute path of your `hermes` command (`command -v hermes`); cron does not read your shell PATH.
+# SWEEP_ROUTER_PROFILES: the front-desk profile whose own cards are swept; see README.md, "The sweep: how it works",
+# step 4, for a lane and a profile with different names (as in ../config.example.yaml).
+#
+# System crontab line (crontab -e as that user): every two minutes.
+*/2 * * * * HERMES_HOME=/srv/hermes/.hermes SWEEP_HERMES=/srv/hermes/.local/bin/hermes SWEEP_ROUTER_PROFILES=assistant /usr/bin/python3 /srv/hermes/examples/reply_channel_sweep.py >> /srv/hermes/logs/reply-channel-sweep.log 2>&1
+#
+# Optional, only when the operator may pick another chat platform: the operator chat on that platform, taken from
+# your own server config (its home channel). Without it the sweep keeps the app.
+#   SWEEP_TARGET_<PLATFORM>=<chat id>      e.g. SWEEP_TARGET_EXAMPLECHAT=<chat id>
+#   SWEEP_NOTIFIER_<PLATFORM>=<profile>    the profile whose bot sends on that platform
+#
+# Check first, without changing anything:
+#   HERMES_HOME=/srv/hermes/.hermes SWEEP_HERMES=/srv/hermes/.local/bin/hermes SWEEP_ROUTER_PROFILES=assistant /usr/bin/python3 /srv/hermes/examples/reply_channel_sweep.py --dry-run

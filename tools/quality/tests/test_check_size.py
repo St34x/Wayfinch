@@ -81,7 +81,9 @@ def test_clean_repo_passes(repo: Repo, capsys: pytest.CaptureFixture[str]) -> No
     assert "check-size: OK" in out
 
 
-@pytest.mark.parametrize("path", ["big.py", "a/big.sh", "mk/x.mk", "Makefile", "app/B.kt", "b.gradle", "docs/x.md"])
+@pytest.mark.parametrize(
+    "path", ["big.py", "a/big.sh", "mk/x.mk", "Makefile", "app/B.kt", "b.gradle", "docs/x.md", "tools/x.awk"]
+)
 def test_planted_401_line_file_fails(repo: Repo, capsys: pytest.CaptureFixture[str], path: str) -> None:
     repo.add(path, lines(401, "# l"))
     rc, out = repo.run(capsys)

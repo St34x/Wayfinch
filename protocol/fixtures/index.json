@@ -15,6 +15,12 @@
       "note": "minimal frame"
     },
     {
+      "file": "approval.request-full.json",
+      "type": "approval.request",
+      "dir": "s2d",
+      "note": "every allowlisted field"
+    },
+    {
       "file": "approval.response.json",
       "type": "approval.response",
       "dir": "d2s",
@@ -165,6 +171,12 @@
       "note": "minimal frame"
     },
     {
+      "file": "msg.out-agent.json",
+      "type": "msg.out",
+      "dir": "s2d",
+      "note": "optional agent: the profile the lane is routed to"
+    },
+    {
       "file": "ping.json",
       "type": "ping",
       "dir": "both",
@@ -205,6 +217,120 @@
       "type": "welcome",
       "dir": "s2d",
       "note": "minimal frame"
+    },
+    {
+      "file": "welcome-agents.json",
+      "type": "welcome",
+      "dir": "s2d",
+      "note": "optional agents: lane and profile per lane"
+    },
+    {
+      "file": "welcome-agents-labels.json",
+      "type": "welcome",
+      "dir": "s2d",
+      "note": "optional agents with the optional display name and about (non-ASCII name)"
+    },
+    {
+      "file": "welcome-agents-labels-at-limits.json",
+      "type": "welcome",
+      "dir": "s2d",
+      "note": "agents name of exactly 64 and about of exactly 120 characters"
+    },
+    {
+      "file": "agent.status.json",
+      "type": "agent.status",
+      "dir": "s2d",
+      "note": "minimal frame (no seq: ephemeral)"
+    },
+    {
+      "file": "agent.status-step.json",
+      "type": "agent.status",
+      "dir": "s2d",
+      "note": "plan step n of 'of'"
+    },
+    {
+      "file": "voice.session.json",
+      "type": "voice.session",
+      "dir": "d2s",
+      "note": "minimal frame"
+    },
+    {
+      "file": "voice.session-follow-up.json",
+      "type": "voice.session",
+      "dir": "d2s",
+      "note": "wake origin, follow-up capture"
+    },
+    {
+      "file": "voice.token.json",
+      "type": "voice.token",
+      "dir": "s2d",
+      "note": "full grant (no seq: ephemeral secret; corr = the request id)"
+    },
+    {
+      "file": "voice.token-minimal.json",
+      "type": "voice.token",
+      "dir": "s2d",
+      "note": "grant with only the required config keys, endpoint without a path"
+    },
+    {
+      "file": "voice.token-refused.json",
+      "type": "voice.token",
+      "dir": "s2d",
+      "note": "refused with a closed reason"
+    },
+    {
+      "file": "voice.token-refused-rate-limited.json",
+      "type": "voice.token",
+      "dir": "s2d",
+      "note": "refused: the device's request rate limit"
+    },
+    {
+      "file": "voice.token-refused-session-used.json",
+      "type": "voice.token",
+      "dir": "s2d",
+      "note": "refused: the sessionId already had an answer (one key per sessionId)"
+    },
+    {
+      "file": "msg.in-stt.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "stt block of a streamed capture"
+    },
+    {
+      "file": "weather.request.json",
+      "type": "weather.request",
+      "dir": "d2s",
+      "note": "two decimals"
+    },
+    {
+      "file": "weather.request-integers.json",
+      "type": "weather.request",
+      "dir": "d2s",
+      "note": "integer literals at the bounds are numbers too"
+    },
+    {
+      "file": "weather.current.json",
+      "type": "weather.current",
+      "dir": "s2d",
+      "note": "full answer with the day's range"
+    },
+    {
+      "file": "weather.current-no-daily.json",
+      "type": "weather.current",
+      "dir": "s2d",
+      "note": "min_c / max_c absent = unknown"
+    },
+    {
+      "file": "weather.unavailable.json",
+      "type": "weather.unavailable",
+      "dir": "s2d",
+      "note": "closed reason"
+    },
+    {
+      "file": "weather.unavailable-rate.json",
+      "type": "weather.unavailable",
+      "dir": "s2d",
+      "note": "rate without corr"
     }
   ],
   "invalid": [
@@ -223,6 +349,50 @@
     {
       "file": "approval-summary-bidi.json",
       "reason": "bidi control in approval summary"
+    },
+    {
+      "file": "approval-choices-always.json",
+      "reason": "approval choice always"
+    },
+    {
+      "file": "approval-choices-once.json",
+      "reason": "approval choices without deny"
+    },
+    {
+      "file": "approval-choices-session.json",
+      "reason": "approval choice session"
+    },
+    {
+      "file": "approval-profile-pattern.json",
+      "reason": "approval profile outside its pattern"
+    },
+    {
+      "file": "approval-reason-field.json",
+      "reason": "approval field outside the allowlist"
+    },
+    {
+      "file": "approval-source-empty.json",
+      "reason": "approval source empty"
+    },
+    {
+      "file": "approval-source-missing.json",
+      "reason": "approval request without source"
+    },
+    {
+      "file": "approval-source-notify.json",
+      "reason": "approval source notify"
+    },
+    {
+      "file": "approval-source-phone-skill.json",
+      "reason": "approval source phone_skill"
+    },
+    {
+      "file": "approval-source-rule-of-two.json",
+      "reason": "approval source rule_of_two"
+    },
+    {
+      "file": "approval-source-root-side.json",
+      "reason": "approval source root_side"
     },
     {
       "file": "bad-base64-alphabet.json",
@@ -322,7 +492,7 @@
     },
     {
       "file": "oversize-msg-in-text.json",
-      "reason": "msg.in.text > 2000"
+      "reason": "msg.in.text > 2048"
     },
     {
       "file": "oversize-msg-out-text.json",
@@ -363,16 +533,164 @@
     {
       "file": "wrong-version-string.json",
       "reason": "v must be the integer 1"
+    },
+    {
+      "file": "agent.status-with-seq.json",
+      "reason": "agent.status is ephemeral and never carries seq (README Delivery)"
+    },
+    {
+      "file": "agent.status-label.json",
+      "reason": "agent.status has no free string field (label)"
+    },
+    {
+      "file": "agent.status-state-unknown.json",
+      "reason": "state outside the closed enum"
+    },
+    {
+      "file": "agent.status-step-zero.json",
+      "reason": "step.n below 1"
+    },
+    {
+      "file": "agent.status-step-label.json",
+      "reason": "step has no label"
+    },
+    {
+      "file": "voice.session-bad-session-id.json",
+      "reason": "sessionId must be a ULID (lower case is not)"
+    },
+    {
+      "file": "voice.session-origin-typed.json",
+      "reason": "voice.session.origin is ptt or wake; typed has no capture"
+    },
+    {
+      "file": "voice.token-grant-and-refused.json",
+      "reason": "exactly one of grant or refused, not both"
+    },
+    {
+      "file": "voice.token-neither.json",
+      "reason": "exactly one of grant or refused, not neither"
+    },
+    {
+      "file": "voice.token-refused-reason-unknown.json",
+      "reason": "refused.reason outside the closed list"
+    },
+    {
+      "file": "voice.token-token-too-long.json",
+      "reason": "grant.token over its 512-character cap"
+    },
+    {
+      "file": "voice.token-endpoint-not-wss.json",
+      "reason": "grant.endpoint must be wss://"
+    },
+    {
+      "file": "voice.token-endpoint-userinfo.json",
+      "reason": "grant.endpoint has userinfo (host confusion): no @ in an endpoint"
+    },
+    {
+      "file": "voice.token-with-seq.json",
+      "reason": "voice.token is ephemeral and never carries seq (README Delivery)"
+    },
+    {
+      "file": "voice.token-session-cap-zero.json",
+      "reason": "grant.sessionCapS below 1"
+    },
+    {
+      "file": "voice.token-expires-at-no-offset.json",
+      "reason": "grant.expiresAt has no offset"
+    },
+    {
+      "file": "voice.token-grant-extra-key.json",
+      "reason": "grant has no other key (a refresh token must not ride along)"
+    },
+    {
+      "file": "msg.in-stt-extra-key.json",
+      "reason": "stt has no transcript or other key"
+    },
+    {
+      "file": "msg.in-stt-audio-ms-negative.json",
+      "reason": "stt.audioMs below 0"
+    },
+    {
+      "file": "weather.request-lat-out-of-range.json",
+      "reason": "lat above 90"
+    },
+    {
+      "file": "weather.request-lon-string.json",
+      "reason": "lon is a string, not a number"
+    },
+    {
+      "file": "weather.request-extra-key.json",
+      "reason": "a body key outside the schema"
+    },
+    {
+      "file": "weather.request-lat-bool.json",
+      "reason": "lat is a boolean, not a number"
+    },
+    {
+      "file": "weather.current-with-seq.json",
+      "reason": "weather.current is ephemeral and never carries seq (README Delivery)"
+    },
+    {
+      "file": "weather.current-wmo-code-100.json",
+      "reason": "wmo_code above 99"
+    },
+    {
+      "file": "weather.current-min-null.json",
+      "reason": "null is not a value: an unknown range is an absent field"
+    },
+    {
+      "file": "weather.current-temp-huge.json",
+      "reason": "temp_c above 100"
+    },
+    {
+      "file": "weather.unavailable-reason-unknown.json",
+      "reason": "reason outside the closed list"
+    },
+    {
+      "file": "msg.out-agent-pattern.json",
+      "reason": "msg.out.agent outside the profile pattern"
+    },
+    {
+      "file": "welcome-agents-extra-key.json",
+      "reason": "welcome.agents item with a key other than lane and profile"
+    },
+    {
+      "file": "welcome-agents-missing-profile.json",
+      "reason": "welcome.agents item without profile"
+    },
+    {
+      "file": "welcome-agents-name-too-long.json",
+      "reason": "welcome.agents item name of 65 characters (at most 64)"
+    },
+    {
+      "file": "welcome-agents-name-empty.json",
+      "reason": "welcome.agents item name empty (at least 1 character)"
+    },
+    {
+      "file": "welcome-agents-name-control.json",
+      "reason": "welcome.agents item name with a control character"
+    },
+    {
+      "file": "welcome-agents-name-trailing-lf.json",
+      "reason": "welcome.agents item name ending in a line feed"
+    },
+    {
+      "file": "welcome-agents-about-too-long.json",
+      "reason": "welcome.agents item about of 121 characters (at most 120)"
+    },
+    {
+      "file": "welcome-agents-about-bidi.json",
+      "reason": "welcome.agents item about with a bidi override character"
     }
   ],
   "codec-valid": [
     {
-      "file": "d2s-msg-in-text-2000b-cyrillic.json",
+      "file": "d2s-msg-in-text-2048b-cyrillic.json",
       "dir": "d2s",
-      "rule": "byte limit, exactly 2000 B",
+      "rule": "byte limit, exactly 2048 B",
       "field": "msg.in.text",
-      "bytes": 2000,
-      "limit": 2000
+      "bytes": 2048,
+      "limit": 2048
     },
     {
       "file": "d2s-skill-manifest-item-depth-32.json",
@@ -454,6 +772,12 @@
       "rule": "nesting depth 32 (max allowed)",
       "field": "skill.call.args",
       "depth": 32
+    },
+    {
+      "file": "d2s-weather-request-decimals.json",
+      "dir": "d2s",
+      "rule": "decimals in number fields are data",
+      "field": "number"
     }
   ],
   "codec-invalid": [
@@ -488,12 +812,12 @@
       "field": "msg.in.text"
     },
     {
-      "file": "d2s-msg-in-text-2002b-cyrillic.json",
+      "file": "d2s-msg-in-text-2050b-cyrillic.json",
       "dir": "d2s",
       "rule": "byte limit exceeded",
       "field": "msg.in.text",
-      "bytes": 2002,
-      "limit": 2000
+      "bytes": 2050,
+      "limit": 2048
     },
     {
       "file": "d2s-skill-manifest-item-depth-33.json",
@@ -575,6 +899,12 @@
       "rule": "nesting depth 33 > 32",
       "field": "skill.call.args",
       "depth": 33
+    },
+    {
+      "file": "s2d-weather-current-wmo-code-decimal.json",
+      "dir": "s2d",
+      "rule": "3.0 in an integer field next to number fields",
+      "field": "integer"
     }
   ],
   "raw-invalid": [

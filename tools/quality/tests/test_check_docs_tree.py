@@ -75,15 +75,32 @@ def test_scratch_tree_is_clean(tmp_path: Path) -> None:
     assert (result.files, result.indexes) == (6, 1)
 
 
-def test_real_tree_is_clean_and_fast() -> None:
+CPU_MS_PER_DOC = 1.2  # budget per tracked document; measured 0.8 ms/doc best of 3 (aarch64, 2 cores, loaded host)
+CPU_FLOOR_S = 0.5
+ATTEMPTS = 3  # CPU time still swings by +-50% on a loaded host (cache, SMT): the best of three runs is the cost
+
+
+def _timed_run() -> tuple[subprocess.CompletedProcess[str], float, float]:
     before, start = resource.getrusage(resource.RUSAGE_CHILDREN), time.monotonic()
     done = _run(TOP)
     elapsed, after = time.monotonic() - start, resource.getrusage(resource.RUSAGE_CHILDREN)
-    cpu = (after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime)
+    return done, (after.ru_utime - before.ru_utime) + (after.ru_stime - before.ru_stime), elapsed
+
+
+def test_real_tree_is_clean_and_fast() -> None:
+    runs = [_timed_run()]
+    done = runs[0][0]
     assert done.returncode == 0, done.stderr
     assert done.stdout.startswith("check-docs: OK (")
-    assert cpu < 2.0  # the checker's own CPU time (git included): stable under load, unlike wall-clock time
-    assert elapsed < 10.0
+    docs = int(done.stdout.split("(")[1].split(" ")[0])
+    # The checker's own CPU time (git included): stable under load, unlike wall-clock time. The budget grows with the
+    # tree (every document is parsed), so adding docs never trips it, while a slowdown of about 2x per document does.
+    budget = max(CPU_FLOOR_S, docs * CPU_MS_PER_DOC / 1000)
+    while runs[-1][1] >= budget and len(runs) < ATTEMPTS:
+        runs.append(_timed_run())
+    best = min(run[1] for run in runs)
+    assert best < budget, f"CPU {[round(run[1], 2) for run in runs]} s, budget {budget:.2f} s ({docs} docs)"
+    assert min(run[2] for run in runs) < 10.0
 
 
 def test_valid_link_forms_pass(tmp_path: Path) -> None:

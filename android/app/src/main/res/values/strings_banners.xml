@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.383b (PS-21 Home banner slot, 10-phone-screens.md 7.1, UX-APP-108/109, UX-LINK-29..38): the words of the Home
+     banners; the keys are the spec's. Row 9 (glasses away) is removed: the glasses tile says it. The lapsed, offline
+     and not-running words moved here from the debug set
+     (T1.376b built them there). No enum name, close code or host sits in a text (rule L9). -->
+<resources>
+    <string name="app_banner_lapsed_title">Server no longer accepts this phone</string>
+    <string name="app_banner_lapsed_body">Nothing was erased. Try again, or enrol this phone again.</string>
+    <string name="app_banner_try_again">Try again</string>
+    <string name="app_banner_enrol_again">Enrol again</string>
+    <string name="app_banner_update_title">Update this app</string>
+    <string name="app_banner_update_body">Your server needs a newer version.</string>
+    <string name="app_banner_stopped_title">Hermes link is stopped</string>
+    <string name="app_banner_stopped_body">Turn it on in Settings › Link</string>
+    <string name="app_banner_not_running_title">Hermes link is not running</string>
+    <string name="app_banner_not_running_body">Open the link settings to start it again.</string>
+    <string name="app_banner_long_outage_title">Still can\'t reach your server</string>
+    <string name="app_banner_long_outage_body">If this phone was removed, enrol it again. Nothing on this phone is erased until a new enrolment finishes.</string>
+    <string name="app_action_keep_trying">Keep trying</string>
+    <string name="app_action_reenrol">Enrol again</string>
+    <string name="app_banner_offline_title">Can\'t reach your server</string>
+    <string name="app_banner_offline_no_network">No network on this phone</string>
+    <string name="app_banner_offline_server">The server does not answer</string>
+    <string name="app_banner_notif_title">Status notification is hidden</string>
+    <string name="app_banner_notif_body">Tap to allow it</string>
+</resources>

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Size gate (ENGINEERING.md section 2): file and function length of tracked source files.
 
-Files: tracked files outside .team/ named *.py *.kt *.kts *.sh *.mk *.gradle or Makefile, and Markdown under docs/.
+Files: tracked files outside .team/ named *.py *.kt *.kts *.sh *.mk *.gradle *.awk or Makefile,
+  and Markdown under docs/.
   Hard limit 400 lines (error), target 300 (warning).
 Functions: Python (ast, def/async def incl. methods, key "path::Class.name") and POSIX sh (key "path::name", rules in
   size_sh.py). Hard limit 60, target 40.
@@ -31,7 +32,7 @@ from size_sh import sh_functions
 
 FILE_HARD, FILE_TARGET = 400, 300
 FUNC_HARD, FUNC_TARGET = 60, 40
-SOURCE_SUFFIXES = (".py", ".kt", ".kts", ".sh", ".mk", ".gradle")
+SOURCE_SUFFIXES = (".py", ".kt", ".kts", ".sh", ".mk", ".gradle", ".awk")
 SOURCE_NAMES = frozenset({"Makefile", "GNUmakefile", "makefile"})
 HEAD_LINES = 10
 TASK_ID = r"T\d+\.\d+[a-z]?"

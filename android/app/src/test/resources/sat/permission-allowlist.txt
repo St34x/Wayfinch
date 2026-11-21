@@ -7,3 +7,15 @@ android.permission.INTERNET
 android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE
 android.permission.CHANGE_NETWORK_STATE
+android.permission.ACCESS_NETWORK_STATE
+android.permission.POST_NOTIFICATIONS
+# T1.346: the opt-in boot restart of the link (BootRestartReceiver).
+android.permission.RECEIVE_BOOT_COMPLETED
+# T1.450: the glasses link in release (bonded arms only, scan neverForLocation), the turn wake lock, the one-time
+# battery-optimisation exemption request.
+android.permission.BLUETOOTH_CONNECT
+android.permission.BLUETOOTH_SCAN
+android.permission.WAKE_LOCK
+android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+# WEATHER-PHONE: the weather place, coarse only (no fine, no background location), asked in context in Settings.
+android.permission.ACCESS_COARSE_LOCATION

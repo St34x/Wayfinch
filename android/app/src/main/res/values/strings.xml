@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Strings of the app module (English, the unqualified locale: res/resources.properties). Every module with UI keeps
+     its own file; a shipped translation lives in res/values-<lang>/ with every key (lint MissingTranslation). -->
+<resources>
+    <!-- BCP 47 tag of this folder's locale, not text: UiLocale reports it as the UI language while the user has
+         picked none, so every values-<lang>/strings.xml sets its own (StringCatalogTest checks the value). -->
+    <string name="ui_locale_tag">en</string>
+</resources>

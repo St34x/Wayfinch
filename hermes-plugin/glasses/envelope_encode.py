@@ -37,7 +37,7 @@ class EncodeRefused(ValueError):
     Reasons: ``not_json``, ``invalid_text``, ``frame_too_large`` (over ``FRAME_CAP`` before parsing, or over the cap
     of its type after validation), ``schema``, ``direction`` (a type only the device sends: the server never sends
     it), a ``glasses.envelope_rules.Violation`` value (``seq``, ``too_deep``, ``too_many_bytes``, ``feb_29``,
-    ``not_integer``).
+    ``not_integer``, ``step_order``); ``error_code`` from ``glasses.provider_errors`` (a code outside its closed list).
     """
 
     def __init__(self, reason: str) -> None:

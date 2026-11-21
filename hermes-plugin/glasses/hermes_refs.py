@@ -3,7 +3,7 @@
 reference (``${VAR}`` / ``${env:VAR}``) in them (T1.196a).
 
 Hermes expands such a reference with the value of an environment variable. A check that then compares the expanded
-text (a tool set with the ``telegram`` one, a route ``chat_id`` with a lane, a timeout with zero, a profile name with
+text (a tool set with the ``api_server`` one, a route ``chat_id`` with a lane, a timeout with zero, a profile name with
 the served ones) answers "does the secret equal what I wrote next to it" to whoever can edit ``config.yaml`` and
 read the output. So the check never evaluates such a field: it decides from the raw text of ``config.yaml`` alone
 (``has_env_ref``: the text holds ``${``, a superset of what Hermes expands; the value of the variable is never
@@ -19,7 +19,10 @@ from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
 from typing import Any, TypeVar
 
+from .config_read import read_config_text, shown_path
+
 T = TypeVar("T")
+N = TypeVar("N")
 ANY = "*"  # a path element that matches every value of a mapping
 
 # Profile fields (the keys of one profile's ``config.yaml``, defaults merged), each with every raw key the check
@@ -28,6 +31,7 @@ TOOLSETS = "platform_toolsets"
 STT_PROVIDER = "stt.provider"
 STT_LANGUAGE = "stt.language"
 CLARIFY = "agent.clarify_timeout"
+PARITY_SOURCE = "api_server"  # the platform whose tool list platform_toolsets.glasses must equal (design D5a, Q1)
 APPROVALS = "approvals.timeout"
 PROFILE_FIELDS: Mapping[str, tuple[tuple[str, ...], ...]] = {
     TOOLSETS: (
@@ -105,15 +109,27 @@ def gateway_unchecked(raw_yaml: Any) -> frozenset[str]:
     return _referenced(raw_yaml, GATEWAY_FIELDS)
 
 
-def read_raw_yaml(home: Path) -> Mapping[str, Any]:
-    """``<home>/config.yaml`` parsed, nothing expanded; ``{}`` when absent or not a mapping."""
+def read_home_yaml(home: Path) -> Any:
+    """``<home>/config.yaml`` parsed, nothing expanded: ``None`` when it is absent. One bounded read (a regular file
+    of at most 1 MiB, ``config_read``): a FIFO, a directory, a device or a huge file raises ``ConfigFileError``."""
     import yaml
 
     path = Path(home) / "config.yaml"
-    data = yaml.safe_load(path.read_text(encoding="utf-8-sig")) if path.exists() else None
+    return yaml.safe_load(read_config_text(path, shown_path(path), "utf-8-sig")) if path.exists() else None
+
+
+def read_raw_yaml(home: Path) -> Mapping[str, Any]:
+    """``<home>/config.yaml`` parsed, nothing expanded; ``{}`` when absent or not a mapping."""
+    data = read_home_yaml(home)
     return data if isinstance(data, dict) else {}
 
 
-def unless_unchecked(field: str, unchecked: Iterable[str], neutral: T, compute: Callable[[], T]) -> T:
+def saved_list(config: Mapping[str, Any], platform: str) -> bool:
+    """Whether ``platform_toolsets.<platform>`` is a YAML list in *config* (even an empty one)."""
+    toolsets = config.get("platform_toolsets")
+    return isinstance(toolsets, Mapping) and isinstance(toolsets.get(platform), list)
+
+
+def unless_unchecked(field: str, unchecked: Iterable[str], neutral: N, compute: Callable[[], T]) -> N | T:
     """*compute()*, or *neutral* (the value that raises no problem) without calling it when *field* is unchecked."""
     return neutral if field in unchecked else compute()

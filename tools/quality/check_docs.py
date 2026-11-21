@@ -9,6 +9,10 @@ case of the extension), parsed by `md_links.py`:
 - private folder (`PRIVATE_DIR` of `check_hygiene.py`, the one folder a public export lacks): a public document (any
   other, `.github/` included) never links into it; its knowledge-base index (`PRIVATE_INDEX`) is required as soon as
   any tracked file lies in it (a public export without the folder skips it);
+- archive (`ARCHIVE_DIR`, inside the private folder): never parsed, so nothing in it is a finding and nothing in it
+  is required or reachable; its files still count as tracked, so a link from outside into it resolves. Archived
+  target: a link from a history file (`HISTORY_NAME`, directly in the private folder) to a private-folder path that no
+  longer exists is fine when `ARCHIVE_BATCH` holds the same path below it (the history is not rewritten);
 - reachability: every public document is reachable from `ROOT_DOC` by links between public documents; a directory
   link reaches its README;
 - indexes: every `INDEX.md` links each other `*.md` of its directory but `README.md`, in any order.
@@ -18,6 +22,7 @@ file untracked, a tracked document missing, a symlink or not UTF-8).
 """
 
 import posixpath
+import re
 import subprocess
 import sys
 from collections.abc import Iterable
@@ -34,6 +39,9 @@ INDEX_NAME = "INDEX.md"
 README_NAME = "README.md"
 PRIVATE_INDEX = f"{PRIVATE_DIR}kb/{INDEX_NAME}"
 UNREACHABLE = f"not reachable by links from {ROOT_DOC} (index it in docs/README.md)"
+ARCHIVE_DIR = f"{PRIVATE_DIR}archive/"  # never read by any check
+ARCHIVE_BATCH = f"{ARCHIVE_DIR}2026-11-14-spec-reset-all/"  # the spec reset: moved files keep their path below it
+HISTORY_NAME = re.compile(r"(night-|qa-|review-|security-review-).+\.md|apk-staged\.md")  # ledgers, QA, reviews
 INTO_PRIVATE = "links into the private folder, which a public export lacks"
 
 
@@ -62,6 +70,20 @@ def resolve(source: str, target: str) -> tuple[str, str]:
 def is_public(name: str) -> bool:
     """Outside the private folder (the folder itself counts as private)."""
     return not f"{name}/".startswith(PRIVATE_DIR)
+
+
+def is_history(name: str) -> bool:
+    """A history file: ledger, QA, review or security-review note, or `apk-staged.md`, directly in the private folder"""
+    folder, _, base = name.rpartition("/")
+    return f"{folder}/" == PRIVATE_DIR and HISTORY_NAME.fullmatch(base) is not None
+
+
+def archived_path(tree: "Tree", source: str, path: str) -> str | None:
+    """Where the moved target of a history file's link lies in `ARCHIVE_BATCH`, if it lies there."""
+    if not is_history(source) or not path.startswith(PRIVATE_DIR):
+        return None
+    moved = ARCHIVE_BATCH + path[len(PRIVATE_DIR) :]
+    return moved if moved in tree.tracked or moved in tree.dirs else None
 
 
 def required(tracked: Iterable[str]) -> tuple[str, ...]:
@@ -102,6 +124,8 @@ def check_link(tree: Tree, source: str, target: str) -> tuple[str | None, str | 
     if is_public(source) and not is_public(path):
         return f"'{target}' {INTO_PRIVATE}", None
     if path not in tree.tracked and path not in tree.dirs:
+        if archived_path(tree, source, path) is not None:
+            return None, None  # archived target: exists, never parsed, so no anchor or reachability to check
         return f"broken link '{target}': no tracked file or directory {path}", None
     problem = _anchor_problem(tree, path, fragment)
     if problem:
@@ -173,11 +197,11 @@ def _read(top: Path, name: str) -> str:
 
 
 def load(top: Path) -> Tree:
-    """Tracked files, their directories and every parsed tracked `*.md` of the repository at `top`."""
+    """Tracked files, their directories and every parsed tracked `*.md` outside the archive of the repo at `top`."""
     if Path(_git(top, "rev-parse", "--show-toplevel").strip()).resolve() != top.resolve():
         raise DocsError(f"{top}: not the top level of a git repository")
     tracked = frozenset(name for name in _git(top, "-c", "core.quotePath=false", "ls-files", "-z").split("\0") if name)
-    names = sorted(name for name in tracked if name.lower().endswith(".md"))
+    names = sorted(name for name in tracked if name.lower().endswith(".md") and not name.startswith(ARCHIVE_DIR))
     if not names:
         raise DocsError("no tracked *.md files")
     for name in required(tracked):

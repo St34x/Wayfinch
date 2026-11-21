@@ -26,6 +26,11 @@ SCHEMA = json.loads(base.SCHEMA_PATH.read_text(encoding="utf-8"))
 README = (base.SCHEMA_PATH.parent / "README.md").read_text(encoding="utf-8")
 TYPES = SCHEMA["properties"]["type"]["enum"]
 OPEN_OBJECT_TYPES = {"skill.call", "skill.result", "skill.manifest"}
+# README exception: the agent labels of `welcome` fit the cap as the server sends them (raw UTF-8), not escaped
+_UTF8_ONLY_TYPES = {"welcome"}
+
+# The schema text of one agent label character (`welcome.agents[].name` / `.about`), as the JSON file holds it.
+_AGENT_LABEL_CHAR = r"^[^\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]"
 
 # Maximal ASCII value per known pattern (hand-written, not derived from the schema's own maxLength).
 PATTERN_MAX = {
@@ -39,6 +44,15 @@ PATTERN_MAX = {
     "^[a-z0-9][a-z0-9_-]{0,63}$": lambda i: "0" * 64,
     "^glasses:[a-z][a-z0-9_-]{0,31}$": lambda i: "glasses:" + "a" * 32,
     "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$": lambda i: "A" * 31744,
+    "^wss://[a-z0-9][a-z0-9.-]{1,98}[a-z0-9](/[A-Za-z0-9._~/-]{0,100})?$": (
+        lambda i: "wss://" + "a" * 100 + "/" + "a" * 100
+    ),
+    "^[A-Za-z0-9._~+/=:-]{16,512}$": lambda i: "A" * 512,
+    "^[A-Za-z0-9._-]{1,64}$": lambda i: "a" * 64,
+    "^[A-Za-z][A-Za-z0-9_.-]{0,63}$": lambda i: "A" * 63 + "0123456789"[i % 10],
+    # the agent label patterns refuse only control and bidi override characters: free text, worst as astral emoji
+    _AGENT_LABEL_CHAR + "{1,64}$": lambda i: emoji_text(64, i),
+    _AGENT_LABEL_CHAR + "{1,120}$": lambda i: emoji_text(120, i),
 }
 TS_MAX = "2026-10-03T18:00:00.123456789+14:00"
 
@@ -81,6 +95,8 @@ def maxval(s, i=0):
         return _max_string(s, i)
     if t == "integer":
         return s["maximum"]
+    if t == "number":
+        return s["maximum"] - 1 / 3  # in range, and as many digits as a double prints (17 significant)
     if t == "boolean":
         return False
     if t == "array":
@@ -161,7 +177,15 @@ def test_real_maximal_frame_is_valid_and_fits_cap(type_):
     worst = max(size(f, True) for f in frames)
     worst_utf8 = max(size(f, False) for f in frames)
     summary = f"{type_}: worst ensure_ascii=True {worst} B, ensure_ascii=False {worst_utf8} B, cap {cap}"
-    assert worst <= cap and worst_utf8 <= cap, summary
+    assert (worst <= cap or type_ in _UTF8_ONLY_TYPES) and worst_utf8 <= cap, summary
+
+
+def test_contract_welcome_with_every_label_at_its_limit_fits_only_as_utf8():
+    # README exception: 32 agents with a 64-character name and a 120-character about of astral emoji are 77 KB when
+    # every character is escaped, but the server sends raw UTF-8 (envelope_encode: ensure_ascii=False), where they fit
+    frames = maximal_frames("welcome")
+    assert max(size(f, True) for f in frames) > FRAME_CAP
+    assert max(size(f, False) for f in frames) <= FRAME_CAP // 2
 
 
 def test_msg_out_worst_cases_explicit():
@@ -214,6 +238,8 @@ NEAR_MISS = ["\u200b", "\u200c", "\u200d", "\u2060", "\u202f", "\u2065", "\u206a
 GUARDED = {
     ("approval.request", ("summary",)),
     ("approval.request", ("detail",)),
+    ("approval.request", ("forText",)),
+    ("approval.request", ("cwd",)),
     ("clarify.request", ("question",)),
     ("clarify.request", ("choices", 0)),
 }

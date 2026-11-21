@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "msg.out",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "kind": "answer",
+    "text": "The build is green.",
+    "chatId": "glasses:work",
+    "final": true,
+    "agent": "helper"
+  },
+  "seq": 7
+}

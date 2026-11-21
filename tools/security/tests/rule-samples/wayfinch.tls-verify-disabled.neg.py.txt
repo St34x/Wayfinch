@@ -1,0 +1,12 @@
+import ssl
+
+import aiohttp
+
+
+async def fetch(url, cafile):
+    context = ssl.create_default_context(cafile=cafile)
+    context.check_hostname = True
+    context.verify_mode = ssl.CERT_REQUIRED
+    async with aiohttp.ClientSession() as session:
+        await session.get(url, ssl=context)
+        return aiohttp.TCPConnector(ssl=context, use_dns_cache=False)

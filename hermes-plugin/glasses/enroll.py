@@ -13,10 +13,20 @@ client-cert or forwarded header decides it); not POST
 key, no NaN/Infinity) holding exactly the string keys ``spki``, ``code``, ``signature`` -> 400; ``MAX_IN_FLIGHT``
 relays already running -> 429; after ``close()`` -> 503. Then ``SignerClient.enrol`` runs in a thread of the relay's
 own ``MAX_IN_FLIGHT``-worker executor, never the loop's shared default one (its own 340 s deadline is the only one).
-A relay holds its slot until that thread ends, even when the request goes away; a request cancelled while its thread
-is still queued for the executor frees its slot at once and the call is never made. ``close()`` shuts the executor
-down without waiting (the protocol server, ``server.py`` T1.07c, registers it in the app's ``on_cleanup``).
-The request and its answers, as the phone sees them: ``protocol/README.md``, section "HTTP ``/enroll``".
+A relay holds its slot until its signer call ends (freed before the answer is written), even when the request goes
+away; a request cancelled while its thread is still queued for the executor frees its slot at once and the call is
+never made. ``close()`` shuts the executor down without waiting (the protocol server, ``server.py`` T1.07c, registers
+it in the app's ``on_cleanup``); a call it cancels in the queue, or a submit the shut-down executor refuses, frees its
+slot and is answered the same 503 with no signer call (a request that itself went away stays cancelled). In the server
+no request is open by then: aiohttp has already given the open handlers at least 60 s and at most 120 s
+(``shutdown_timeout``, waited once for the handler and once more after its request payload is cancelled) and cancelled
+the rest (no answer; a call still queued is not made). A submit refused because a worker thread could not start is
+answered 503 too, and its already queued call is made a no-op, with one residual race: a busy worker can take that
+call in the instant between the queueing and the failed thread start. Then the 503 reaches the phone while the call
+still runs at the signer and its answer is lost (as for a cancel after the call started); the slot is still released
+once, and the one-time code that call consumes is not reusable, so nothing is enrolled twice. It needs a thread-start
+failure (resource exhaustion) and is accepted. The request and its answers, as the phone sees them:
+``protocol/README.md``, section "HTTP ``/enroll``".
 
 Answers: success -> 200 JSON ``{cert, token, deviceId}`` with ``Cache-Control: no-store``; ``enrol_refused`` -> the
 same 404 as an unknown path; ``bad_proof``, ``known_key``, ``bad_request`` or a field format the client refuses
@@ -49,7 +59,7 @@ _BAD_REQUEST = frozenset({"bad_proof", "known_key", "bad_request"})
 _LOG = logging.getLogger(__name__)
 
 Fields = tuple[str, str, str]
-Outcome = EnrolResult | Exception
+Outcome = EnrolResult | BaseException  # an Exception, or a CancelledError the signer client raised
 
 
 class RateLimiter:
@@ -89,7 +99,9 @@ class EnrollRelay:
         )
 
     def close(self) -> None:
-        """Stops new signer calls (503) and cancels the queued ones; a running call ends on its own."""
+        """Stops new signer calls (503) and cancels the queued ones (each answered 503, no signer call); a running call
+        ends on its own. Runs on the event-loop thread (the server's ``on_cleanup``) and returns at once; it is not
+        made for another thread (run there anyway, a submit it refuses frees its slot and is answered 503)."""
         self._closed = True
         self._executor.shutdown(wait=False, cancel_futures=True)
 
@@ -108,32 +120,80 @@ class EnrollRelay:
         return _answer(await self._relay(fields))
 
     async def _relay(self, fields: Fields) -> Outcome:
-        """Holds one slot until the worker thread ends; a request cancelled before its thread starts frees it here."""
+        """Holds one slot until the signer call ends: freed here when its outcome arrives (before the answer is
+        written), or by the worker's callback if the request is gone; a call that never starts frees it here: a
+        cancelled request stays cancelled, a call ``close()`` cancelled in the queue or a refused submit (executor shut
+        down, or no worker thread could start) gets the closed relay's 503."""
+        loop = asyncio.get_running_loop()
+        claim = threading.Lock()  # taken once: by the worker when it starts, or here if the call never starts
+        slot = _Slot(self, loop)
         self._in_flight += 1
-        claim = threading.Lock()  # taken once: by the worker when it starts, or here if the request is cancelled first
         try:
-            loop = asyncio.get_running_loop()
-            return await loop.run_in_executor(self._executor, self._enrol, loop, fields, claim)
-        except asyncio.CancelledError:
-            if claim.acquire(blocking=False):
-                self._release()
+            future = self._executor.submit(self._enrol, fields, claim, slot)
+        except BaseException as error:  # RuntimeError: shut down (close() on another thread after the closed check), or
+            # a worker thread that could not start: then the call is already queued and runs later, so take the claim to
+            # make it a no-op. Anything else (MemoryError ...) is re-raised, but the slot is freed the same way.
+            if claim.acquire(blocking=False):  # not taken: a worker already started it and frees the slot itself
+                slot.free()
+            if isinstance(error, RuntimeError):
+                raise web.HTTPServiceUnavailable() from None
             raise
+        try:
+            outcome = await asyncio.wrap_future(future, loop=loop)
+        except asyncio.CancelledError:
+            if not claim.acquire(blocking=False):
+                raise  # the worker started (close() cannot cancel it): the slot is freed when it ends
+            slot.free()
+            if _request_cancelled():
+                raise  # the request itself went away: cancelled as before
+            raise web.HTTPServiceUnavailable() from None  # close() cancelled the queued call
+        slot.free()  # the call has ended (its outcome is here); the worker's queued free() is then a no-op (T1.329)
+        return outcome
 
-    def _enrol(self, loop: asyncio.AbstractEventLoop, fields: Fields, claim: threading.Lock) -> Outcome:
-        """In a worker thread; the slot is released when the thread ends, even if the awaiting request is gone. Any
-        exception becomes the outcome (a signer refusal maps to its answer, anything else to the fixed 503)."""
+    def _enrol(self, fields: Fields, claim: threading.Lock, slot: _Slot) -> Outcome:
+        """In a worker thread; the slot is released when the call ends, even if the awaiting request is gone. Any
+        exception, and a ``CancelledError`` the client raises (nobody cancelled the request), becomes the outcome (a
+        signer refusal maps to its answer, anything else to the fixed 503)."""
         if not claim.acquire(blocking=False):
-            raise asyncio.CancelledError  # the request was cancelled before this thread started and freed its slot
+            raise asyncio.CancelledError  # the request already freed its slot (cancelled, or its submit was refused)
         spki, code, signature = fields
         try:
             return self._client_factory().enrol(spki, code, sig=signature)
-        except Exception as error:  # noqa: BLE001 - mapped by _answer; only its type name is ever logged
+        except (Exception, asyncio.CancelledError) as error:  # noqa: BLE001 - mapped by _answer; its type name only
             return error.with_traceback(None)  # returned without its traceback
         finally:
-            loop.call_soon_threadsafe(self._release)
+            slot.free_soon()
 
     def _release(self) -> None:
         self._in_flight -= 1
+
+
+class _Slot:
+    """One call's in-flight slot, freed exactly once and only on the event-loop thread: by the request when the
+    outcome arrives, or by the worker's ``free_soon()`` callback, whichever runs first. On Python 3.14 an outcome that
+    is already there when ``wrap_future`` is called arrives without a loop turn, before that callback runs."""
+
+    def __init__(self, relay: EnrollRelay, loop: asyncio.AbstractEventLoop) -> None:
+        self._relay: EnrollRelay | None = relay
+        self._loop = loop
+
+    def free(self) -> None:
+        relay, self._relay = self._relay, None
+        if relay is not None:
+            relay._release()
+
+    def free_soon(self) -> None:
+        """From the worker thread: frees the slot on the loop thread."""
+        self._loop.call_soon_threadsafe(self.free)
+
+
+def _request_cancelled() -> bool:
+    """True when the running task itself was cancelled (a hang-up under handler cancellation, a caller's cancel), not
+    only the executor future it awaited (``close()``); no task counts as cancelled. A cancel swallowed earlier in the
+    same task without ``uncancel()`` keeps the counter up, so a later ``close()`` cancel is then re-raised as a cancel
+    (a dropped connection instead of the 503): the safe side, the slot is freed and no signer call is made."""
+    task = asyncio.current_task()
+    return task is None or task.cancelling() > 0
 
 
 async def _read_body(request: web.Request) -> bytes:

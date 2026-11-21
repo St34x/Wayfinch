@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.379b: texts of the debug gallery of the component kit 2 (KitFormsActivity, KitBannersActivity); not a release screen. -->
+<resources>
+    <string name="kit_forms_title">Kit forms</string>
+    <string name="kit_forms_buttons">Buttons</string>
+    <string name="kit_forms_filled">Filled button</string>
+    <string name="kit_forms_outlined">Outlined button</string>
+    <string name="kit_forms_text">Text button</string>
+    <string name="kit_forms_destructive">Forget these glasses</string>
+    <string name="kit_forms_disabled">Disabled button</string>
+    <string name="kit_forms_long">A button with a long label that wraps at large font sizes</string>
+    <string name="kit_forms_cancel">Cancel</string>
+    <string name="kit_forms_continue">Continue</string>
+    <string name="kit_forms_fields">Text fields</string>
+    <string name="kit_forms_field_empty">Empty field</string>
+    <string name="kit_forms_field_filled">Filled field</string>
+    <string name="kit_forms_field_error">Field with an error</string>
+    <string name="kit_forms_value">wayfinch://enroll</string>
+    <string name="kit_forms_error">This link is not valid</string>
+    <string name="kit_banners_title">Kit banners</string>
+    <string name="kit_banners_row">Row banners</string>
+    <string name="kit_banners_action">Action banners</string>
+    <string name="kit_banners_title_text">Hermes link is stopped</string>
+    <string name="kit_banners_body_short">Turn it on in Settings</string>
+    <string name="kit_banners_body_long">The link to your server was lost. Enrol this phone again with a new link from your server.</string>
+    <string name="kit_banners_later">Not now</string>
+    <string name="kit_banners_enrol">Enrol again</string>
+    <string name="kit_banners_snack">Link turned off</string>
+    <string name="kit_banners_undo">Undo</string>
+    <string name="kit_banners_dialog_title">Forget these glasses?</string>
+    <string name="kit_banners_dialog_body">This app deletes its pairing key for them.</string>
+    <string name="kit_banners_dialog_body_long">This app deletes its pairing key for them. To use them again, pair them again. The Android Bluetooth pairing stays; remove it in Android settings if you want.</string>
+    <string name="kit_banners_cancel">Cancel</string>
+    <string name="kit_banners_forget">Forget</string>
+    <string name="kit_banners_choice_title">Display time</string>
+    <string name="kit_banners_choice_3">3 s</string>
+    <string name="kit_banners_choice_5">5 s</string>
+    <string name="kit_banners_choice_10">10 s</string>
+</resources>

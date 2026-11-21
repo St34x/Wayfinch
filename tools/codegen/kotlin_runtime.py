@@ -22,7 +22,8 @@ check is listed in the header and in protocol/README.md):
 2. the text is parsed to a JsonElement and `requireStrict` walks it together with the serial descriptor of the target
    class: any `null` is refused (the schema has no nullable type; an optional field is absent or has a value), an
    integer property must hold a number token matching `-?(0|[1-9][0-9]*)` inside its bounds (`@WireInteger`, written
-   from the schema's `minimum`/`maximum`/`const`), a boolean must be an unquoted `true`/`false`. Open objects
+   from the schema's `minimum`/`maximum`/`const`), a number property (`Double`, schema `number`) an unquoted number
+   token (its bounds are the schema's and the codec's), a boolean must be an unquoted `true`/`false`. Open objects
    (`JsonObject` properties) are data and not walked, as in the Python codec;
 3. the usual typed decode refuses the rest (unknown or missing keys, wrong shapes, unknown enum values, a
    malformed escape).
@@ -159,6 +160,7 @@ private fun requireStrict(descriptor: SerialDescriptor, element: JsonElement, bo
     if (element is JsonNull) throw SerializationException("$path: null is not allowed")
     when (descriptor.kind) {
         PrimitiveKind.LONG -> requireInteger(element, bounds, path)
+        PrimitiveKind.DOUBLE -> requireNumber(element, path)
         PrimitiveKind.BOOLEAN -> requireBoolean(element, path)
         StructureKind.CLASS -> (element as? JsonObject)?.forEach { (key, value) ->
             requireProperty(descriptor, key, value, path)
@@ -182,6 +184,13 @@ private fun requireInteger(element: JsonElement, bounds: WireInteger?, path: Str
     val number = token?.content?.toLongOrNull() ?: throw SerializationException("$path: expected a JSON integer")
     if (number < (bounds?.minimum ?: Long.MIN_VALUE) || number > (bounds?.maximum ?: Long.MAX_VALUE)) {
         throw SerializationException("$path: integer outside its bounds")
+    }
+}
+
+private fun requireNumber(element: JsonElement, path: String) {
+    val literal = element as? JsonPrimitive
+    if (literal == null || literal.isString || !numberToken.matches(literal.content)) {
+        throw SerializationException("$path: expected a JSON number")
     }
 }
 

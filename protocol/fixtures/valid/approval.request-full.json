@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "approval.request",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "approvalId": "appr-2",
+    "source": "hermes",
+    "profile": "work",
+    "tool": "terminal",
+    "forText": "run the tests",
+    "requestedAt": "2026-10-03T17:58:00Z",
+    "cwd": "/srv/projects/demo",
+    "summary": "Run: make test",
+    "detail": "make test in /srv/projects/demo",
+    "choices": [
+      "deny",
+      "once"
+    ],
+    "expiresAt": "2026-10-03T18:00:00Z"
+  },
+  "seq": 7
+}

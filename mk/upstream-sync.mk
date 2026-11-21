@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Vendored-driver import check (T1.84): tools/upstream-sync/verify-import.sh proves the copied files equal the pinned
-# upstream blobs apart from the documented header lines and package rewrite; its tests plant one defect per case.
-# Offline (recorded hashes only), no JDK, no network. While the vendored files are unmodified it checks the work tree.
-# The first task that changes a vendored file by design (G2Host seam, T1.85) must set UPSTREAM_IMPORT_REV to the import
-# commit, so the check keeps reading that commit instead of the modified files.
+# upstream blobs apart from the documented header lines, package rewrite and listed hunks; its tests plant one defect per case.
+# Offline (recorded hashes and the hunks listed in UPSTREAM.md), no JDK, no network. It checks the work tree.
+# UPSTREAM_IMPORT_REV stays empty: modified files are checked through the hunks of UPSTREAM.md; set it to a commit
+# only to check that commit instead of the work tree.
 # Standalone: make -f mk/upstream-sync.mk check-upstream-import
 UPSTREAM_IMPORT_REV ?=
 

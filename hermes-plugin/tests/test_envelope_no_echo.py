@@ -81,7 +81,7 @@ def cases() -> list[tuple[str, bytes | str, type[FrameRejected]]]:
         ("schema", dumps(msg_in(extra=MARKER)), InvalidFrame),
         ("Feb 29", dumps(feb_29), InvalidFrame),
         ("seq from the device", dumps(error), InvalidSeq),
-        ("byte limit", dumps(msg_in(MARKER + "\u044f" * 1000)), FieldTooLong),
+        ("byte limit", dumps(msg_in(MARKER + "\u044f" * 1100)), FieldTooLong),  # over msg.in's 2048 (T1.454)
     ]
 
 

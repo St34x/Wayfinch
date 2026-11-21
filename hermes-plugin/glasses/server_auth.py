@@ -19,8 +19,10 @@ lets it propagate, so a refused request never reaches ``WebSocketResponse.prepar
    (``HOP_WORKERS`` threads, never the loop's default executor, which the gateway shares) behind a bound of
    ``HOP_PENDING_MAX`` requests in flight, a request that hangs up keeping its slot until a worker has finished its
    item; beyond it ``503`` without a registry call (a flood of well-formed wrong upgrades cannot starve other
-   callers of the default executor). No registry file I/O on the event loop. Any exception of the registry (or an
-   answer of the wrong type) -> ``401`` (fail closed), logged as the exception type only: one WARNING when a failure
+   callers of the default executor). No registry file I/O on the event loop. A file that cannot be read (a
+   ``RegistryError`` or ``OSError``: missing, unreadable, malformed, wrongly owned, loose mode) -> ``503`` (a server
+   condition: the phone backs off and reconnects, T1.63c); any other exception of the registry (or an answer of the
+   wrong type) -> ``401`` (fail closed). Both are logged as the exception type only: one WARNING when a failure
    kind appears, DEBUG while it repeats, until the call succeeds again (the same for the
    gate and the revocation check). A wrong token or a mismatched fingerprint -> ``401``. The owner of the
    ``AuthDeps`` calls ``hop.close()`` on shutdown: every waiting request gets ``503`` at once (a queued read is dropped,
@@ -54,7 +56,7 @@ from typing import Any, Protocol, TypeVar
 from aiohttp import web
 
 from .registry import TOKEN_RE, Device
-from .registry_parse import norm_fp
+from .registry_parse import RegistryError, norm_fp
 
 _LOG = logging.getLogger(__name__)
 
@@ -253,7 +255,9 @@ def _lookup(registry: RegistryPort, token: str, fingerprint: str) -> tuple[Devic
 
 
 async def _find(deps: AuthDeps, token: str, fingerprint: str) -> tuple[Device | None, bool]:
-    """``_lookup`` in the registry hop; a registry failure is ``(None, False)`` (no device, so 401)."""
+    """``_lookup`` in the registry hop. The file cannot be read (a ``RegistryError`` or ``OSError``: missing,
+    unreadable, malformed, wrongly owned, loose mode) -> ``503`` (the phone backs off and reconnects); any other
+    failure is ``(None, False)`` (no device, so 401)."""
     try:
         found = await deps.hop.run(_lookup, deps.registry, token, fingerprint)
     except HopFull:
@@ -261,9 +265,13 @@ async def _find(deps: AuthDeps, token: str, fingerprint: str) -> tuple[Device | 
         raise unavailable() from None
     except Exception as exc:  # noqa: BLE001 - fail closed on any registry failure, log the type only
         deps.failures.note("registry", type(exc).__name__, "glasses ws: registry error (%s); refusing")
-        return None, False
-    deps.failures.clear("registry")
-    return found
+        unreadable = isinstance(exc, (RegistryError, OSError))  # a bad file: a server condition, not a bad credential
+    else:
+        deps.failures.clear("registry")
+        return found
+    if unreadable:  # raised outside the handler: the 503 carries no ``__context__`` (the error's text may hold values)
+        raise unavailable()
+    return None, False
 
 
 def check_revoked(deps: AuthDeps, device_id: str) -> bool:

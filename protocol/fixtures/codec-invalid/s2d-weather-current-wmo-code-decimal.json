@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "weather.current",
+  "ts": "2026-11-16T18:00:00Z",
+  "body": {
+    "temp_c": 7.4,
+    "wmo_code": 3.0,
+    "is_day": true,
+    "min_c": 2.1,
+    "max_c": 9.8,
+    "fetched_at": "2026-11-16T17:55:12Z"
+  }
+}

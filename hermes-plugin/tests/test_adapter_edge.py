@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """``GlassesAdapter.connect()`` / ``disconnect()`` with the edge listener (T1.184b): the socket exists (0660) while
-connected and is gone after ``disconnect()``; a client of the edge uid reaches ``/ws`` (the signer's registry file is
-missing here: ``401``); the wiring pins (the adapter's own ``gate_ok_async``, the deny overlay as ``is_revoked`` and
+connected and is gone after ``disconnect()``; a client of the edge uid reaches ``/ws`` (no device CA bundle here:
+``401``); the wiring pins (the adapter's own ``gate_ok_async``, the deny overlay as ``is_revoked`` and
 inside the registry, ``LastSeen.touch`` as ``on_authenticated`` and its ``close()`` off the loop; the frame check's
 poll and worker thread end at ``disconnect()`` and on a start that fails after the poll began); an aiohttp drift and
 a bad path end in the fatal error with nothing left bound."""
@@ -9,6 +9,7 @@ a bad path end in the fatal error with nothing left bound."""
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import stat
 import threading
@@ -48,7 +49,7 @@ def test_connect_serves_the_socket_and_disconnect_removes_it(adapter_module, tmp
             await adapter.disconnect()
             return reply
 
-        assert asyncio.run(run()).startswith(b"HTTP/1.1 401")  # past the peer check; no devices.json: 401
+        assert asyncio.run(run()).startswith(b"HTTP/1.1 401")  # past the peer check; no device CA bundle: 401
         assert not sock.exists() and adapter.fatal_errors == []
 
 
@@ -73,9 +74,11 @@ def test_the_app_is_wired_with_the_adapter_gate_the_overlay_and_last_seen(adapte
             assert isinstance(overlay, DenyOverlay) and deps.on_hello.__self__ is adapter._edge.outbox
             assert deps.on_closed == adapter._edge.outbox.closed  # a session's end drops its live link
             check, box = deps.is_revoked.__self__, adapter._edge.outbox  # T1.248: overlay, outbox, signer's set
-            assert check._also == (overlay.is_denied, box.is_revoked) and check._read == deps.registry.list
+            revoker = check._also[0].__self__  # T1.63a: the cut's in-memory set comes first
+            assert check._also == (revoker.is_revoked, overlay.is_denied, box.is_revoked)
+            assert check._read == deps.registry.list
             assert box._devices == deps.registry.list and check._purge == box.purge_soon  # hello checks the registry
-            assert check._close == app[server.CONNECTIONS].close_device  # the cut closes the session 4403 at once
+            assert check._close == revoker.backstop_close and revoker._table is app[server.CONNECTIONS]  # 4403 at once
             assert adapter._edge.revoked is check and check._poll is not None and not check._poll.done()
             assert check._path == deps.registry._file  # the stat runs on the file the reader reads
             assert isinstance(deps.on_authenticated.__self__, LastSeen)
@@ -90,6 +93,27 @@ def test_the_app_is_wired_with_the_adapter_gate_the_overlay_and_last_seen(adapte
     assert closed_on and closed_on[0] != threading.main_thread().name
 
 
+def test_the_frame_check_is_wired_to_the_revokers_bad_file_cut(adapter_module, tmp_path, caplog):  # noqa: F811 - the imported fixture, used by name
+    """T1.63c: ``_start_edge`` binds ``revoker.registry_state`` as the frame check's episode hook. The signer's
+    ``devices.json`` is missing here, so the load starts an episode and ``bind`` reports it at once: the table holds
+    with ``1001`` and the default alert line ``registry_bad`` is logged. Without the wiring neither happens."""
+    caplog.set_level(logging.WARNING)
+    with short_dir() as d:
+        adapter = new_adapter(adapter_module, _extra(d / "edge.sock", tmp_path))
+
+        async def run() -> tuple[bool, int | None]:
+            assert await adapter.connect() is True
+            check, revoker = adapter._edge.revoked, adapter._edge.revoker
+            wired = check._episode == revoker.registry_state
+            held = adapter._edge.runner.app[server.CONNECTIONS].held
+            await adapter.disconnect()
+            return wired, held
+
+        wired, held = asyncio.run(run())
+    assert wired and held == 1001
+    assert "glasses revoke: alert registry_bad" in caplog.text
+
+
 def _workers_end(check: RevokedIds) -> bool:
     deadline = time.monotonic() + 2
     while any(t.is_alive() for t in check._pool._threads) and time.monotonic() < deadline:
@@ -101,9 +125,9 @@ def test_a_start_that_fails_after_the_poll_began_ends_the_poll_and_the_worker(ad
     bound: list[RevokedIds] = []
     real_bind = RevokedIds.bind
 
-    def bind(self: RevokedIds, close: Any, purge: Any) -> None:
+    def bind(self: RevokedIds, close: Any, purge: Any, *episode: Any) -> None:
         bound.append(self)
-        real_bind(self, close, purge)
+        real_bind(self, close, purge, *episode)
 
     async def failing_serve(_app: object, _listener: object) -> None:  # stands in for server.serve
         raise RuntimeError("serve failed")

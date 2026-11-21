@@ -113,8 +113,33 @@ public sealed interface EnrolmentPayload {
             return Parsed(origin.origin, origin.host, code, pins(payload.getValue("pins")))
         }
 
-        private fun pins(value: JsonElement): List<String> {
-            val pins = (value as? JsonArray)?.map { (it as? JsonPrimitive)?.takeIf { pin -> pin.isString }?.content }
+        /**
+         * Why [payload], built by hand, is not what [parse] gives for its origin and pins, or null (SEC N-a): the
+         * same rule code as [parse]. [EnrolmentRefusal.BAD_URL] or [EnrolmentRefusal.BAD_HOST] when `HttpsOrigin`
+         * refuses [Parsed.origin] or reads it as another origin (a trailing `/`), [EnrolmentRefusal.BAD_HOST] when
+         * [Parsed.host] is not the origin's host exactly as written (the host the screen shows is the host posted
+         * to), [EnrolmentRefusal.BAD_PINS] when the pins are not 1..8 distinct canonical `sha256/` pins of 32 bytes.
+         * Not checked: [Parsed.code] (the caller's proof step does). The pins are read in one `toArray()` copy
+         * (`ArrayList(Collection)`; `toList()` reads a one-pin list twice), so a list emptied during the call gives
+         * [EnrolmentRefusal.BAD_PINS] instead of an `IndexOutOfBoundsException` (QA T1.23j F1).
+         */
+        public fun originAndPinsRefusal(payload: Parsed): EnrolmentRefusal? =
+            try {
+                val origin = HttpsOrigin.parse(payload.origin)
+                if (origin.origin != payload.origin) refusePayload(EnrolmentRefusal.BAD_URL)
+                if (origin.host != payload.host) refusePayload(EnrolmentRefusal.BAD_HOST)
+                checkedPins(ArrayList(payload.pins))
+                null
+            } catch (refusal: EnrolmentRefused) {
+                refusal.reason
+            }
+
+        private fun pins(value: JsonElement): List<String> =
+            checkedPins(
+                (value as? JsonArray)?.map { (it as? JsonPrimitive)?.takeIf { pin -> pin.isString }?.content },
+            )
+
+        private fun checkedPins(pins: List<String?>?): List<String> {
             if (pins == null || pins.size !in 1..MAX_PINS || pins.toSet().size != pins.size) {
                 refusePayload(EnrolmentRefusal.BAD_PINS)
             }

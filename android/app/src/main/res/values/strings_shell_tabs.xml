@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.382b (PS-20): the tab names of the shell's bottom bar (content description and long-press tooltip; icons only,
+     10-OPEN-1) and the app-bar titles of the empty pages. The word Modules is never user-visible: the tab is Plugins.
+     app_tab_home replaces the unused shell_tab_home of the shell library. The page rows that fill a page own its
+     other strings in their own files (strings_settings.xml, strings_plugins.xml, ...). -->
+<resources>
+    <string name="app_tab_home">Home</string>
+    <string name="app_tab_assistant">Assistant</string>
+    <string name="app_tab_plugins">Plugins</string>
+    <string name="app_tab_settings">Settings</string>
+    <string name="app_assistant_title">Assistant</string>
+    <string name="app_plugins_title">Plugins</string>
+    <string name="app_settings_title">Settings</string>
+    <string name="app_settings_app_icon_badge">App icon badge</string>
+    <string name="app_link_title">Link</string>
+    <string name="app_glasses_title">Glasses</string>
+    <string name="app_about_title">About</string>
+</resources>

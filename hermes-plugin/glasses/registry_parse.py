@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Read side of ``devices.json`` (docs/architecture.md section 4): the registry error types, the name/lane/
-fingerprint rules shared with ``Registry.add`` and the strict parse of the file content.
+fingerprint rules shared with ``Registry.add``, the strict parse of the file content and ``granted_lanes`` (a device's
+lanes against the config ``lanes``; ``WILDCARD_LANE`` ``*`` = every config lane).
 
 Fail closed: bad JSON (also too deep, a repeated key, or NaN in any field), a wrong top level, an entry that breaks the
 rules ``add`` enforces (``certFingerprint`` must be a string; ``features`` is empty until a task writes it),
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterable, Sequence
 from typing import Any
 
 from .config import LANE_RE, MAX_LANES
@@ -23,6 +25,7 @@ FILE_NAME = "devices.json"
 FORMAT_VERSION = 1
 MAX_FILE_BYTES = 4 * 1024 * 1024
 NAME_MAX = 64
+WILDCARD_LANE = "*"  # a device lane the signer stores for "every lane of the config lanes" (granted_lanes)
 HEX64_RE = re.compile(r"[0-9a-f]{64}")
 ID_RE = re.compile(r"[0-9a-f]{16}")
 ENTRY_KEYS = frozenset({
@@ -63,17 +66,33 @@ def check_name(name: Any) -> None:
 
 
 def check_lanes(lanes: Any) -> list[str]:
-    """The config lane rule (``config.LANE_RE``, ``config.MAX_LANES``, no duplicates); never echoes input."""
+    """The config lane rule (``config.LANE_RE``, ``config.MAX_LANES``, no duplicates), plus the wildcard
+    ``WILDCARD_LANE``; never echoes input."""
     if not isinstance(lanes, list):
         raise InvalidDeviceError("lanes: must be a list of lane names")
     if len(lanes) > MAX_LANES:
         raise InvalidDeviceError(f"lanes: at most {MAX_LANES} lanes")
     for i, lane in enumerate(lanes):
-        if not (isinstance(lane, str) and LANE_RE.fullmatch(lane)):
-            raise InvalidDeviceError(f"lanes[{i}]: must match {LANE_RE.pattern} (whole string)")
+        if not (isinstance(lane, str) and (lane == WILDCARD_LANE or LANE_RE.fullmatch(lane))):
+            raise InvalidDeviceError(f"lanes[{i}]: must match {LANE_RE.pattern} (whole string) or be {WILDCARD_LANE}")
         if lane in lanes[:i]:
             raise InvalidDeviceError(f"lanes[{i}]: duplicate lane")
     return list(lanes)
+
+
+def granted_lanes(device_lanes: Iterable[str], config_lanes: Sequence[str]) -> tuple[str, ...]:
+    """The lanes a device holds, from its registry *device_lanes* and the config ``lanes`` (*config_lanes*), in order,
+    without repeats. ``WILDCARD_LANE`` stands for every config lane, so with config ``lanes: []`` it grants nothing
+    (never every lane). A named lane is kept when the config has it or the config ``lanes`` is ``[]`` (the device's
+    lanes only, as before). The one place that reads the wildcard; the signer's registry applies it on every read
+    (``registry_signer_file.SignerFileRegistry``), so the lane check, the recipients and ``welcome`` see the result."""
+    granted: dict[str, None] = {}
+    for lane in device_lanes:
+        if lane == WILDCARD_LANE:
+            granted.update(dict.fromkeys(config_lanes))
+        elif not config_lanes or lane in config_lanes:
+            granted[lane] = None
+    return tuple(granted)
 
 
 def _follows_add_rules(e: dict[str, Any]) -> bool:

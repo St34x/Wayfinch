@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- SET-1: the settings tree (design settings sub-pages section 2, frames F1 Settings, F2 Display, F6 Weather and
+     units, F7 Background, F8 About). The words of the rows that already existed keep their own keys
+     (app_settings_glasses, app_notifications_title, app_position_title, app_brightness_auto, app_link_title,
+     app_settings_app_icon_badge, app_about_title). -->
+<resources>
+    <string name="app_settings_section_glasses">Glasses</string>
+    <string name="app_settings_section_assistant">Assistant</string>
+    <string name="app_settings_section_phone">Phone</string>
+    <string name="app_settings_section_about">About</string>
+    <string name="app_settings_display">Display</string>
+    <string name="app_settings_weather_units">Weather and units</string>
+    <string name="app_settings_background">Background</string>
+    <string name="app_display_widget">Dashboard widget</string>
+    <string name="app_display_general">General</string>
+    <string name="app_brightness_scale">Brightness scale</string>
+    <string name="app_weather_section">Weather</string>
+    <string name="app_weather_refresh">Refresh every</string>
+    <string name="app_minutes">%1$d min</string>
+    <string name="app_seconds">%1$d s</string>
+    <string name="app_units_section">Measure units</string>
+    <string name="app_units_metric">Metric</string>
+    <string name="app_units_imperial">Imperial</string>
+    <string name="app_background_badge_hint">The dot on the app icon comes from the link notification; the notification itself stays.</string>
+    <string name="app_link_limit">Connect attempt limit</string>
+    <string name="app_link_limit_none">No limit</string>
+    <string name="app_link_limit_hint">A glasses connect that takes longer is dropped and the next try starts. No limit = waits as long as it takes.</string>
+    <string name="app_about_version">Software version</string>
+    <string name="app_about_version_value">%1$s (%2$d)</string>
+    <string name="app_about_weather_title">Weather data</string>
+    <string name="app_about_weather_value">Open-Meteo</string>
+</resources>

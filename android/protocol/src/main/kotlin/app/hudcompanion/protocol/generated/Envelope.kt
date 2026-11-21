@@ -71,6 +71,14 @@ public typealias Platform = String
 
 public typealias Profile = String
 
+public typealias SttProvider = String
+
+public typealias SttEndpoint = String
+
+public typealias SttToken = String
+
+public typealias SttModel = String
+
 public typealias Base64Chunk = String
 
 @Serializable
@@ -103,6 +111,14 @@ public data class WelcomeLimits(
 )
 
 @Serializable
+public data class WelcomeAgentsItem(
+    public val lane: Lane,
+    public val profile: Profile,
+    public val name: String? = null,
+    public val about: String? = null,
+)
+
+@Serializable
 @SerialName("welcome")
 public data class WelcomeBody(
     public val deviceId: OpaqueId,
@@ -111,6 +127,7 @@ public data class WelcomeBody(
     public val limits: WelcomeLimits,
     @WireInteger(minimum = 0, maximum = 9007199254740991)
     public val resumeFrom: Long,
+    public val agents: List<WelcomeAgentsItem>? = null,
 ) : Body {
     override val frameType: String
         get() = "welcome"
@@ -141,11 +158,24 @@ public data class AckBody(
 }
 
 @Serializable
+public data class MsgInStt(
+    public val sessionId: Ulid,
+    public val provider: SttProvider,
+    @WireInteger(minimum = 0, maximum = 60000)
+    public val audioMs: Long,
+)
+
+@Serializable
 @SerialName("msg.in")
 public data class MsgInBody(
     public val text: String,
     public val origin: MsgInOrigin,
     public val langHint: LangTag? = null,
+    public val stt: MsgInStt? = null,
+    public val final: Boolean? = null,
+    @WireInteger(minimum = 0, maximum = 9007199254740991)
+    public val part: Long? = null,
+    public val partOf: Ulid? = null,
 ) : Body {
     override val frameType: String
         get() = "msg.in"
@@ -183,6 +213,97 @@ public data class AudioEndBody(
 }
 
 @Serializable
+@SerialName("voice.session")
+public data class VoiceSessionBody(
+    public val sessionId: Ulid,
+    public val origin: VoiceSessionOrigin,
+    public val followUp: Boolean? = null,
+) : Body {
+    override val frameType: String
+        get() = "voice.session"
+}
+
+@Serializable
+public data class VoiceTokenGrantConfig(
+    public val model: SttModel,
+    public val languageHints: List<LangTag>? = null,
+    public val languageIdentification: Boolean? = null,
+    public val endpointDetection: Boolean,
+    @WireInteger(minimum = 500, maximum = 3000)
+    public val maxEndpointDelayMs: Long? = null,
+)
+
+@Serializable
+public data class VoiceTokenGrant(
+    public val provider: SttProvider,
+    public val endpoint: SttEndpoint,
+    public val token: SttToken,
+    public val expiresAt: Timestamp,
+    @WireInteger(minimum = 1, maximum = 18000)
+    public val sessionCapS: Long,
+    public val config: VoiceTokenGrantConfig,
+) {
+    override fun toString(): String =
+        "VoiceTokenGrant(" +
+            "provider=${provider}, " +
+            "endpoint=${endpoint}, " +
+            "token=<redacted>, " +
+            "expiresAt=${expiresAt}, " +
+            "sessionCapS=${sessionCapS}, " +
+            "config=${config})"
+}
+
+@Serializable
+public data class VoiceTokenRefused(
+    public val reason: VoiceTokenRefusedReason,
+)
+
+@Serializable
+@SerialName("voice.token")
+public data class VoiceTokenBody(
+    public val sessionId: Ulid,
+    public val grant: VoiceTokenGrant? = null,
+    public val refused: VoiceTokenRefused? = null,
+) : Body {
+    override val frameType: String
+        get() = "voice.token"
+}
+
+@Serializable
+@SerialName("weather.request")
+public data class WeatherRequestBody(
+    public val lat: Double,
+    public val lon: Double,
+) : Body {
+    override val frameType: String
+        get() = "weather.request"
+}
+
+@Serializable
+@SerialName("weather.current")
+public data class WeatherCurrentBody(
+    public val temp_c: Double,
+    @WireInteger(minimum = 0, maximum = 99)
+    public val wmo_code: Long,
+    public val is_day: Boolean,
+    public val min_c: Double? = null,
+    public val max_c: Double? = null,
+    public val fetched_at: Timestamp,
+) : Body {
+    override val frameType: String
+        get() = "weather.current"
+}
+
+@Serializable
+@SerialName("weather.unavailable")
+public data class WeatherUnavailableBody(
+    public val reason: WeatherUnavailableReason,
+) : Body {
+    override val frameType: String
+        get() = "weather.unavailable"
+}
+
+@Serializable
 public data class MsgOutNotice(
     public val kind: MsgOutNoticeKind,
     public val ref: OpaqueId? = null,
@@ -207,6 +328,7 @@ public data class MsgOutBody(
     public val final: Boolean,
     public val notice: MsgOutNotice? = null,
     public val longRef: MsgOutLongRef? = null,
+    public val agent: Profile? = null,
 ) : Body {
     override val frameType: String
         get() = "msg.out"
@@ -226,6 +348,12 @@ public data class LongStatusBody(
 @SerialName("approval.request")
 public data class ApprovalRequestBody(
     public val approvalId: OpaqueId,
+    public val source: String,
+    public val profile: String? = null,
+    public val tool: String? = null,
+    public val forText: String? = null,
+    public val requestedAt: Timestamp? = null,
+    public val cwd: String? = null,
     public val summary: String,
     public val detail: String? = null,
     public val choices: List<ApprovalRequestChoicesItem>,
@@ -292,6 +420,25 @@ public data class HudStateBody(
 ) : Body {
     override val frameType: String
         get() = "hud.state"
+}
+
+@Serializable
+public data class AgentStatusStep(
+    @WireInteger(minimum = 1, maximum = 99)
+    public val n: Long,
+    @WireInteger(minimum = 1, maximum = 99)
+    public val of: Long,
+)
+
+@Serializable
+@SerialName("agent.status")
+public data class AgentStatusBody(
+    public val chatId: String,
+    public val state: AgentStatusState,
+    public val step: AgentStatusStep? = null,
+) : Body {
+    override val frameType: String
+        get() = "agent.status"
 }
 
 @Serializable
@@ -416,6 +563,18 @@ public data class ErrorBody(
 }
 
 @Serializable
+public enum class ProviderErrorCode {
+    @SerialName("rate_limited")
+    RATE_LIMITED,
+    @SerialName("out_of_credits")
+    OUT_OF_CREDITS,
+    @SerialName("provider_down")
+    PROVIDER_DOWN,
+    @SerialName("provider_error")
+    PROVIDER_ERROR,
+}
+
+@Serializable
 public enum class HintLevel {
     @SerialName("off")
     OFF,
@@ -435,6 +594,40 @@ public enum class MsgInOrigin {
     WAKE,
     @SerialName("typed")
     TYPED,
+}
+
+@Serializable
+public enum class VoiceSessionOrigin {
+    @SerialName("ptt")
+    PTT,
+    @SerialName("wake")
+    WAKE,
+}
+
+@Serializable
+public enum class VoiceTokenRefusedReason {
+    @SerialName("not_configured")
+    NOT_CONFIGURED,
+    @SerialName("cap_reached")
+    CAP_REACHED,
+    @SerialName("rate_limited")
+    RATE_LIMITED,
+    @SerialName("provider_error")
+    PROVIDER_ERROR,
+    @SerialName("session_used")
+    SESSION_USED,
+}
+
+@Serializable
+public enum class WeatherUnavailableReason {
+    @SerialName("upstream")
+    UPSTREAM,
+    @SerialName("invalid")
+    INVALID,
+    @SerialName("disabled")
+    DISABLED,
+    @SerialName("rate")
+    RATE,
 }
 
 @Serializable
@@ -529,6 +722,22 @@ public enum class HudStateHermes {
     UP,
     @SerialName("degraded")
     DEGRADED,
+}
+
+@Serializable
+public enum class AgentStatusState {
+    @SerialName("thinking")
+    THINKING,
+    @SerialName("tool")
+    TOOL,
+    @SerialName("approval")
+    APPROVAL,
+    @SerialName("queued")
+    QUEUED,
+    @SerialName("streaming")
+    STREAMING,
+    @SerialName("idle")
+    IDLE,
 }
 
 @Serializable
@@ -633,6 +842,11 @@ private val bodySerializers: Map<String, KSerializer<out Body>> = mapOf(
     "audio.start" to AudioStartBody.serializer(),
     "audio.chunk" to AudioChunkBody.serializer(),
     "audio.end" to AudioEndBody.serializer(),
+    "voice.session" to VoiceSessionBody.serializer(),
+    "voice.token" to VoiceTokenBody.serializer(),
+    "weather.request" to WeatherRequestBody.serializer(),
+    "weather.current" to WeatherCurrentBody.serializer(),
+    "weather.unavailable" to WeatherUnavailableBody.serializer(),
     "msg.out" to MsgOutBody.serializer(),
     "long.status" to LongStatusBody.serializer(),
     "approval.request" to ApprovalRequestBody.serializer(),
@@ -641,6 +855,7 @@ private val bodySerializers: Map<String, KSerializer<out Body>> = mapOf(
     "clarify.response" to ClarifyResponseBody.serializer(),
     "card.state" to CardStateBody.serializer(),
     "hud.state" to HudStateBody.serializer(),
+    "agent.status" to AgentStatusBody.serializer(),
     "skill.manifest" to SkillManifestBody.serializer(),
     "skill.call" to SkillCallBody.serializer(),
     "skill.result" to SkillResultBody.serializer(),
@@ -724,6 +939,7 @@ private fun requireStrict(descriptor: SerialDescriptor, element: JsonElement, bo
     if (element is JsonNull) throw SerializationException("$path: null is not allowed")
     when (descriptor.kind) {
         PrimitiveKind.LONG -> requireInteger(element, bounds, path)
+        PrimitiveKind.DOUBLE -> requireNumber(element, path)
         PrimitiveKind.BOOLEAN -> requireBoolean(element, path)
         StructureKind.CLASS -> (element as? JsonObject)?.forEach { (key, value) ->
             requireProperty(descriptor, key, value, path)
@@ -747,6 +963,13 @@ private fun requireInteger(element: JsonElement, bounds: WireInteger?, path: Str
     val number = token?.content?.toLongOrNull() ?: throw SerializationException("$path: expected a JSON integer")
     if (number < (bounds?.minimum ?: Long.MIN_VALUE) || number > (bounds?.maximum ?: Long.MAX_VALUE)) {
         throw SerializationException("$path: integer outside its bounds")
+    }
+}
+
+private fun requireNumber(element: JsonElement, path: String) {
+    val literal = element as? JsonPrimitive
+    if (literal == null || literal.isString || !numberToken.matches(literal.content)) {
+        throw SerializationException("$path: expected a JSON number")
     }
 }
 
@@ -836,6 +1059,8 @@ public val deviceToServerTypes: Set<String> = setOf(
     "audio.start",
     "audio.chunk",
     "audio.end",
+    "voice.session",
+    "weather.request",
     "approval.response",
     "clarify.response",
     "skill.manifest",
@@ -850,12 +1075,16 @@ public val serverToDeviceTypes: Set<String> = setOf(
     "welcome",
     "ping",
     "pong",
+    "voice.token",
+    "weather.current",
+    "weather.unavailable",
     "msg.out",
     "long.status",
     "approval.request",
     "clarify.request",
     "card.state",
     "hud.state",
+    "agent.status",
     "skill.call",
     "skill.cancel",
     "meeting.state",

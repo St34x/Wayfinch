@@ -8,15 +8,17 @@ text to your own server.
 The agent's short answer appears on the glasses a few seconds later. Long answers go to a chat channel your agent
 already uses. Two parts make this work: an **Android companion app** that talks to the glasses directly over Bluetooth
 LE, and a **Hermes gateway plugin** (`glasses`) that connects the app to your agents over one mutually-authenticated
-connection. The app also lets your agents use the phone itself through opt-in **phone skills** (notifications,
-messaging, media...), and every action with side effects needs your explicit OK. A later **meeting mode** gives live
-hints on the glasses and a written summary afterwards.
+connection. The app will also let your agents use the phone itself through opt-in **phone skills** (notifications,
+messaging, media...; planned), and every action with side effects will need your explicit OK. A later **meeting mode**
+gives live hints on the glasses and a written summary afterwards.
 
-> **Status: pre-alpha. Nothing here is usable end to end yet.** The protocol, the plugin's configuration and
-> device-registry foundations, and the engineering gates exist and are tested. Of the Android app a skeleton,
-> the envelope types, the enrolment-link parser and the revocation classifier exist; the vendored glasses driver
-> is not compiled yet, and the HUD and the live transport end to end (TLS edge examples, the app's link) do not
-> exist. See [Status](#status).
+> **Status: pre-alpha prototype, not tested on real glasses in this build.** The protocol, the Hermes plugin (edge
+> listener on a unix socket, device registry, enrolment relay, outbox) and the engineering gates exist and are
+> tested. The Android app is a prototype: it drives the glasses through the vendored G2 driver, enrols with the
+> plugin and carries a voice question to an agent and the answer back to the glasses. Approval cards: the plugin side
+> is built (sent to the phone, answered only `via` `phone`); the phone and glasses screens are planned. Clarify cards,
+> the long-answer router, reverse-proxy examples and phone skills do not exist yet. See [Status](#status) and
+> [Not tested on real glasses](#not-tested-on-real-glasses).
 
 ## How it works
 
@@ -67,34 +69,46 @@ hand):
 
 | Area | What is there | Where |
 |---|---|---|
-| Protocol | Envelope v1 as JSON Schema 2020-12 (27 frame types, UTF-8 byte limits, delivery rules, close codes), golden valid/invalid fixtures and codec edge-case fixtures | [`protocol/`](protocol/) |
+| Protocol | Envelope v1 as JSON Schema 2020-12 (30 frame types, UTF-8 byte limits, delivery rules, close codes), golden valid/invalid fixtures and codec edge-case fixtures | [`protocol/`](protocol/) |
 | Envelope codec (server side) | Pure-core `decode`/`encode` of envelope v1: frame caps checked before parsing, strict JSON (no repeated keys, no `NaN`/`Infinity`, no lone surrogates), the schema, UTF-8 byte limits, nesting depth and the `seq` direction rules; error frames with a fixed message that never echoes input; helpers that cut text to a UTF-8 byte limit and replace bidi controls in card text. The WebSocket session (`server_session.py`, run by `server.py`) calls it on every frame; the adapter loads the schema from `generated/` and injects it, and the session is served on the edge's unix socket only | `envelope*.py` |
 | Code generation | In-tree, stdlib-only generators: protocol schema → Python `TypedDict`s, a byte copy of the schema that the adapter loads and the Kotlin envelope types (`android/protocol/.../generated/Envelope.kt`), and plugin config schema → [configuration reference](docs/reference/config.md); committed output is checked for freshness | [`tools/codegen/`](tools/codegen/), [`hermes-plugin/glasses/generated/`](hermes-plugin/glasses/generated/) |
 | Plugin adapter | Hermes platform registration; an adapter that **fails closed**: `connect()` starts the edge listener only while the allow-all gate is closed and the edge settings are usable, otherwise it reports "not connected" and retries; a `msg.in` on an allowed lane becomes a Hermes text event whose user id is the device id (allow it in `GLASSES_ALLOWED_USERS`), other frames are not dispatched yet and `send()` stores each answer in the outbox for every non-revoked device holding the lane and delivers it (once, in order, replayed after a reconnect); refusal of any allow-all / wildcard user setting | [`hermes-plugin/glasses/`](hermes-plugin/glasses/) |
 | Plugin config | JSON Schema for the plugin config with precise error messages and a generated [configuration reference](docs/reference/config.md); `config check` CLI (static checks, plus `--live` checks against a Hermes install) | `config.schema.json`, `config*.py`, `admin.py` |
 | Device registry | Token stored only as SHA-256, constant-time verification, revocation with tombstones, atomic `0600` writes, fails closed on a corrupt or foreign-owned file | `registry.py` |
-| Signer client, `/enroll` relay, admin CLI | A client for the unix socket of the separate device-CA signer (a service built outside this repository, planned; the plugin holds no CA key and the tests use a fake signer): strict request and answer checks, owner and peer-uid checks, one deadline per call. The `/enroll` relay (request checks, rate limit, then the signer's `enrol` op), mounted by `server.py` and served on the edge's unix socket. The `glasses-admin` commands `config check`, `crl`, `crl --check` and `revoke` ([reference](docs/admin-cli.md)) | `signer_client.py`, `enroll.py`, `admin*.py`, `crl_check.py` |
+| Signer client, `/enroll` relay, admin CLI | A client for the unix socket of the separate device-CA signer (a service built outside this repository, planned; the plugin holds no CA key and the tests use a fake signer): strict request and answer checks, owner and peer-uid checks, one deadline per call. The `/enroll` relay (request checks, rate limit, then the signer's `enrol` op), mounted by `server.py` and served on the edge's unix socket. The `glasses-admin` commands `config check`, `crl`, `crl --check`, `revoke` and `list` ([reference](docs/admin-cli.md)) | `signer_client.py`, `enroll.py`, `admin*.py`, `crl_check.py` |
 | Test harness | Scripts for an isolated test instance of a pinned Hermes Agent with a minimal test platform and a mock LLM on loopback ports, never touching a real install ([setup](docs/test-hermes.md)); `make test` checks the scripts against a fake `hermes` | [`tools/test-hermes/`](tools/test-hermes/), [`tools/mock-llm/`](tools/mock-llm/) |
 | Quality gates | Secret scan, SPDX headers, size limits, repo hygiene (task ids on `TODO`s, unique glossary terms, no private references), module READMEs, ruff, mypy `--strict` (with a ratchet for modules not typed yet), the Python 3.11 floor, import boundaries, codegen freshness (protocol types, the schema copy and the configuration reference), plugin coverage (core files ≥90 %, other files ≥70 %), hash-pinned installs; docs gates: internal links and anchors resolve and every public document is indexed, a generated [make-target reference](docs/reference/make-targets.md) that must match `mk/*.mk` and the gate table, and a dependency ledger that must list exactly the direct dependencies at their pins; the Gradle wrapper pins (`check-android-wrapper`), the Kotlin gate thresholds (`check-kotlin-gate-config`) and the vendored-driver import check (`check-upstream-import`) | [`mk/`](mk/), [`tools/quality/`](tools/quality/) |
-| Android pure Kotlin modules | `:protocol`: the generated envelope types (`Envelope.kt`) with a strict decoder, the strict JSON reader, the enrolment-link parser with the proof, request and answer checks, and the revocation classifier; `:core`: the revocation sequence and its persisted flag. The other four pure modules are empty. Built and tested with `make test-android` (JDK and Android SDK), not by `make test` | [`android/protocol/`](android/protocol/), [`android/core/`](android/core/) |
+| Android pure Kotlin modules | `:protocol`: the generated envelope types (`Envelope.kt`) with a strict decoder, the frame codec (`decodeIncoming`, `encodeOutgoing`: caps, nesting, surrogates, patterns, `seq` direction, depth, byte limits, Feb 29), the strict JSON reader, the enrolment-link parser with the proof, request and answer checks, and the revocation classifier; `:core`: the revocation sequence and its persisted flag; `:hud`, `:module-api` and `:ui-tokens`: see [android/README.md](android/README.md); `:input` is empty. Built and tested with `make test-android` (JDK and Android SDK), not by `make test` | [`android/protocol/`](android/protocol/), [`android/core/`](android/core/) |
 
 **Built, served on the edge's unix socket only** (the WebSocket session with device authentication, the connection table and the `/enroll`
 mount are in `server.py`, `server_session.py`, `server_auth.py`, `connections.py`; the listener is `edge_listener.py`; no TCP).
+**Android app: a prototype** (`android/`; what each module does and what is not wired yet:
+[android/README.md](android/README.md)): the vendored G2 Bluetooth driver (`android/third_party/g2-driver/`) behind
+the `:glasses` module; the enrolment screen and client (`app/.../enroll/`, `:hermeslink`); the voice question from the
+glasses to an agent, with the answer on the glasses; Home; the Assistant tab (a chat per agent and an agent picker);
+Settings pages (Voice with filler words, Display, HeadUp display, Notifications, Weather units, To-do, Plugins,
+About). The app draws no dashboard of its own on the glasses: the glasses' firmware dashboard stays the idle screen.
+It has no QR scanner and no camera permission, and it is built and tested on a machine with a JDK and the Android SDK
+(`make test-android`), not by `make test`.
 **Planned** (designed, not built):
-approval and clarify cards; the voice path; the rest of enrolment and revocation:
-the signer service itself (built outside this repository), the app's enrolment client, `glasses-admin list` (T1.15f),
-the admin-socket server with the live cut that `revoke` asks for (T1.63a), and the plugin's daily `crl --check` run
+the approval-card screens on the phone and the glasses (the plugin side is built); clarify cards; the signer service
+itself (built outside this repository),
+the live cut's other hooks (T1.63b), and the plugin's daily `crl --check` run
 (schedule it yourself until then:
 [CRL has expired](docs/troubleshooting/nginx-crl-expired-rejects-all-devices.md)); the long-answer
-router; reverse-proxy examples; and the whole **Android app**: the G2 Bluetooth driver, the HUD, the companion screen,
-enrolment, phone skills and the phone bridge. Meeting mode comes later still. Also still to come: CI, the Kotlin
-module-boundary and coverage gates, the licence check, the CLI reference and doc tests (see [ENGINEERING.md §10](ENGINEERING.md#10-gates)). The
-`android/` directory holds the app skeleton today: the Gradle root, six pure Kotlin modules (`:protocol` and `:core`
-as in the table above, the other four empty) and eight Android modules with their manifests, the network security config, the backup rules, two placeholder activities and the
-security tests over the merged manifest ([android/README.md](android/README.md)). It has no QR scanner and no camera
-permission, and it is built and tested on a machine with a JDK and the Android SDK (`make test-android`), not by `make test`. The HUD and
-the shell (the phone screens with the companion face) are designed and mocked up at the real display resolution, but
-none of that is code yet.
+router; reverse-proxy examples; phone skills and the phone bridge. Meeting mode comes later still. Also still to
+come: CI, the Kotlin module-boundary and coverage gates, the licence check, the CLI reference and doc tests (see
+[ENGINEERING.md §10](ENGINEERING.md#10-gates)).
+
+### Not tested on real glasses
+
+The automated tests run on the JVM, on an Android emulator and against a fake Bluetooth (GATT) link; none of them
+runs on real glasses or a real phone. Hardware tests are done by hand, on one pair of G2 glasses with one Android
+phone. The build of this tree has **not** been tested on that hardware yet. In particular these parts are not tested
+on real glasses: the voice question and its answer; the Filler words settings page; the to-do widget fed from the
+phone's To-do page; the case battery on Home and in the notification; the Settings pages grouped by section; the
+HeadUp display page; the agent picker of the Assistant tab; and the read of the glasses' dashboard layout file (read
+and logged only).
 
 Known limits of the first release, by design: G2 glasses only; Android 17 (API level 37) only; a Hermes gateway and a
 TLS reverse proxy with client-certificate support are required.
@@ -109,11 +123,11 @@ powerful tools, so it is treated like a privileged credential:
   server stores only as a hash. *(Registry and the device CRL commands (`crl` through the signer, `crl --check`):
   built. The device CA and certificate issuance live in a separate signer service (planned); the plugin holds no CA
   key. The revocation command `revoke` (signer `revoke`, then the plugin's admin socket): built; the live cut and the
-  admin-socket server: planned (T1.63a). The `/enroll` relay in the plugin: built, mounted by `server.py` and served on the edge socket.
-  Enrolment in the app and the signer service: planned.)*
+  admin-socket server: built (T1.63a). The `/enroll` relay in the plugin: built, mounted by `server.py` and served on the edge socket.
+  Enrolment in the app: built (prototype). The signer service: planned (outside this repository).)*
 - **Instant revocation.** Revoking a device cuts its live connection within a second, purges its outbox, denies its
   pending approvals and closes its phone-bridge sessions. This is done by the plugin itself, so it does not depend on
-  the proxy's CRL support. *(Signer revocations close an open session within about a second (stat poll); the plugin's own live cut and its other hooks: planned (T1.63a).)*
+  the proxy's CRL support. *(The plugin's live cut: built (T1.63a: close `4403` within a second, the deny overlay, one audit entry; signer revocations reach it within about a second through a stat poll, which also purges the device's outbox, as does its first refused reconnect); the outbox, approvals and phone-bridge hooks of the cut itself: planned (T1.63b).)*
 - **Least privilege.** Each device may use only its allow-listed lanes. Approvals from the glasses are limited to
   *allow once* or *deny*. Phone skills are opt-in. Widening phone access needs an on-phone biometric confirmation,
   and side-effect actions need a confirmation that the phone renders itself, so the agent cannot word it.
@@ -121,12 +135,23 @@ powerful tools, so it is treated like a privileged credential:
   deny or stop, never allow.
 - **No secrets in code or logs.** Every deploy-specific value is configuration with `example.com` examples. Logs carry
   ids and sizes, never tokens, audio or message text. `make test` runs a pinned secret scan over the working tree and
-  the history.
+  the history, an opengrep SAST scan with in-repo rules and an offline OSV-Scanner audit of the pinned Python dependencies.
 - **Pinned, hashed dependencies.** Python dev dependencies install with `pip --require-hashes --only-binary :all:`,
   and the pinned gitleaks binary is verified by SHA-256. Every direct dependency is justified in
   [docs/dependencies.md](docs/dependencies.md).
 
 Reporting a vulnerability: [SECURITY.md](SECURITY.md).
+
+## Reusing this setup on your own host
+
+Design principle: everything that works on one deployment must be easy to install and use for any other user who
+installs the app and the plugin. This is a principle, not yet a property of every feature (pre-alpha). The pieces a
+host needs beyond the app and the plugin (profile prompts, scheduled jobs, plugin settings) get neutral examples in
+[deploy/examples/](deploy/examples/README.md) (today: the plugin configuration and the reply channels), each with a
+"What a fresh install needs" paragraph that says what works with no extra setup, which part the host admin, the
+plugin or the phone owns, and which steps are still planned. With no chat platform besides the app configured,
+answers to the app's chats go to the app. The rule and its checklist:
+[ENGINEERING.md §11](ENGINEERING.md#11-reuse-on-a-fresh-install).
 
 ## Engineering standards
 
@@ -171,8 +196,9 @@ Solved problems are recorded one per file in [docs/troubleshooting/](docs/troubl
 ## Repository layout
 
 ```
-android/                Android app skeleton: Gradle root, six pure Kotlin and eight Android modules (no features yet);
-                        android/third_party/ holds the vendored G2 driver (not compiled yet)
+android/                Android app prototype: Gradle root, six pure Kotlin and nine Android modules plus the vendored
+                        driver (see android/README.md);
+                        android/third_party/ holds the vendored G2 driver (a library with a fail-closed frame gate and a connect veto; only `:glasses` depends on it)
 hermes-plugin/glasses/  Hermes gateway platform plugin "glasses" (+ generated protocol types)
 hermes-plugin/tests/    plugin tests
 protocol/               envelope v1 JSON Schema, specification, fixtures, schema tests
@@ -181,11 +207,12 @@ tools/codegen/          generators (protocol schema -> Python types and Kotlin `
 tools/quality/          size, hygiene, module-README, import-purity, mypy-config and coverage checkers, tests, baselines
 tools/test-hermes/      isolated, pinned Hermes Agent test instance (harness scripts)
 tools/mock-llm/         OpenAI-compatible mock LLM for deterministic integration tests
+tools/lab/              clean-install run of a pinned Hermes and this plugin on a throwaway lab host (see its README)
 tools/upstream-sync/    offline check of the vendored G2 driver against its pinned upstream files
 tools/*.sh              secret scan (pinned gitleaks), SPDX check and Gradle wrapper check
 tools/tests/            shell tests of those scripts, the make wiring and the hash-pinned venv install
 mk/                     make fragments; each component wires in its own test target
-deploy/examples/        example plugin configuration (example.com values)
+deploy/examples/        neutral deployment examples (example.com values): plugin configuration, reply channels
 docs/                   architecture, admin CLI, dependency ledger, glossary, configuration and make-target references,
                         test-instance setup, troubleshooting
 ENGINEERING.md          engineering standards
@@ -197,27 +224,34 @@ AGENTS.md               short rules for coding agents and contributors
 Requirements: git, a POSIX shell, GNU make, **Python 3.14** (every pin has a CPython 3.14 wheel for
 Linux x86_64/aarch64 and macOS arm64), and network access the first time (the pinned gitleaks release is downloaded,
 checksum-verified and cached under `.local/`; `make test` also keeps pytest's temp files in `.local/pytest-tmp/`).
+`make test` also runs `make security` (opengrep SAST and an offline OSV-Scanner dependency audit), which needs
+`make security-fetch` once (the only other network step: the two pinned binaries and the OSV database into
+`.local/tools`). Those two scanners are pinned for **Linux** x86_64/aarch64 only: on macOS `make security`, and so
+`make test`, stops with exit 2 (the other gates run on their own).
 Python 3.14 is the dev and test toolchain only: the plugin itself
 targets Python 3.11–3.14, the range Hermes declares in `requires-python`, and the gates check that all Python code
 stays 3.11-compatible.
 
 ```sh
-make venv        # build .local/venv-dev from requirements-dev.txt (hash-pinned)
-                 # if python3 is not 3.14: make venv PYTHON=python3.14
-make test        # secret scan + every gate and test suite
-make help        # list the top-level targets
+make venv            # build .local/venv-dev from requirements-dev.txt (hash-pinned)
+                     # if python3 is not 3.14: make venv PYTHON=python3.14
+make security-fetch  # once (Linux only): download the pinned opengrep, osv-scanner and the OSV database
+make test            # secret scan + every gate and test suite, including make security
+make help            # list the top-level targets
 ```
 
 Each gate also runs on its own, e.g. `make -f mk/protocol.mk test-protocol` or
 `make -f mk/typecheck-py.mk typecheck-py`. After editing `protocol/envelope.schema.json`, run
 `sh tools/codegen/regenerate.sh .local/venv-dev/bin/python` (the Python types and the Kotlin `Envelope.kt`); after
-editing `hermes-plugin/glasses/config.schema.json`, run `.local/venv-dev/bin/python tools/codegen/gen_config_docs.py`.
+editing `hermes-plugin/glasses/config.schema.json`, run `.local/venv-dev/bin/python tools/codegen/gen_config_docs.py`;
+after editing `android/ui-tokens/tokens.json`, run `.local/venv-dev/bin/python tools/codegen/gen_tokens.py`.
 Commit the regenerated files. The integration
 instance (`make test-hermes-up` / `make test-hermes-down`) needs a pinned Hermes Agent clone and its own Python 3.14
 venv, and is not part of `make test`; setup: [docs/test-hermes.md](docs/test-hermes.md).
 
 Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md). Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-Short rules for coding agents and contributors: [AGENTS.md](AGENTS.md).
+Short rules for coding agents and contributors: [AGENTS.md](AGENTS.md). UI values and theming:
+[docs/design-system.md](docs/design-system.md).
 
 ## Roadmap
 

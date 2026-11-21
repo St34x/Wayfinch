@@ -4,11 +4,13 @@
 ``violation(frame, from_device=...)`` names the first rule a frame breaks, or returns ``None``
 (protocol/README.md, *Delivery* and *Limits and validation notes*):
 
-* ``seq`` by direction: never on a D→S frame (``error`` included); required on the S→D-only types except ``welcome``
-  and forbidden on ``welcome``, ``ping``/``pong`` and the D→S-only types when the server sends; optional only on an
-  S→D ``error``. The schema cannot see the direction: it requires ``seq`` on the S→D-only types (``welcome`` excepted),
-  so a D→S frame of such a type fails either here or at the schema; a ``welcome`` from the device has no ``seq`` to
-  fail on, so this rule refuses it (``UNNUMBERED_S2D``).
+* ``seq`` by direction: never on a D→S frame (``error`` included); required on the S→D-only types except ``welcome``,
+  ``agent.status``, ``voice.token`` and the two ``weather.*`` answers (``UNNUMBERED_S2D``) and forbidden on those, on
+  ``ping``/``pong`` and the D→S-only types when the server sends; optional only on an S→D ``error`` whose code is not
+  a provider code (``PROVIDER_ERROR_CODES``: connection-scoped, never ``seq``). The schema cannot see the direction: it
+  requires ``seq`` on the numbered S→D-only types, so a D→S frame of such a type fails either here or at the schema; an
+  ``UNNUMBERED_S2D`` frame from the device has no ``seq`` to fail on, so this rule refuses it.
+* ``agent.status`` plan step: ``step.n`` <= ``step.of`` (``STEP_ORDER``; the schema bounds each to 1-99).
 * nesting depth of the open objects ``skill.call.args``, ``skill.result.output`` and each ``skill.manifest.skills[]``
   item: the named value is level 1, each nested object or array adds 1, scalars add none; above 32 is refused. This
   count is authoritative; the raw-text pre-scan of ``glasses.envelope_scan`` only bounds the parser's recursion.
@@ -17,18 +19,19 @@
 * Feb 29 of a common year in a timestamp field (``ts``, ``welcome.serverTime``, ``approval.request.expiresAt``): the
   schema's pattern allows Feb 1-29 in every year.
 * integer fields hold JSON integer literals: JSON Schema counts ``1.0`` and ``1e0`` as integers, but the phone's codec
-  reads these fields as ``Int`` and would refuse or truncate them. The schema types no field as ``number``, so in a
-  schema-valid frame a float outside the open objects can only sit in an ``integer`` field: any such float is
-  refused. Floats inside the open objects (``OPEN_FIELDS``) are data and stay allowed.
+  reads these fields as ``Int`` and would refuse or truncate them. The only fields typed ``number`` are listed in
+  ``NUMBER_FIELDS``, so in a schema-valid frame a float anywhere else outside the open objects can only sit in an
+  ``integer`` field: any such float is refused. Floats inside the open objects (``OPEN_FIELDS``) and the
+  ``NUMBER_FIELDS`` are data and stay allowed.
 """
 
 from __future__ import annotations
 
 import enum
 from collections.abc import Iterable, Iterator, Mapping
-from typing import Final
+from typing import Final, get_args
 
-from .generated.protocol_types import FRAME_TYPES
+from .generated.protocol_types import FRAME_TYPES, ProviderErrorCode
 
 
 class Violation(enum.Enum):
@@ -39,6 +42,7 @@ class Violation(enum.Enum):
     TOO_MANY_BYTES = "too_many_bytes"
     FEB_29 = "feb_29"
     NOT_INTEGER = "not_integer"
+    STEP_ORDER = "step_order"
 
 
 S2D_ONLY: Final = frozenset({
@@ -49,26 +53,44 @@ S2D_ONLY: Final = frozenset({
     "clarify.request",
     "card.state",
     "hud.state",
+    "agent.status",
+    "voice.token",
+    "weather.current",
+    "weather.unavailable",
     "skill.call",
     "skill.cancel",
     "meeting.state",
     "meeting.hint",
 })
 BOTH_WAYS: Final = frozenset({"ping", "pong", "error"})
-UNNUMBERED_S2D: Final = frozenset({"welcome"})  # S→D-only, but outside the outbox numbering: never carries ``seq``
+# S→D-only, but outside the outbox numbering: never carry ``seq`` (``agent.status``: ephemeral; ``voice.token``: a
+# one-capture secret that is never stored or replayed; ``weather.*``: live answers to one ``weather.request``)
+UNNUMBERED_S2D: Final = frozenset({"welcome", "agent.status", "voice.token", "weather.current", "weather.unavailable"})
 D2S_ONLY: Final = frozenset(FRAME_TYPES) - S2D_ONLY - BOTH_WAYS
+# Closed list of provider-failure codes (schema ``$defs/providerErrorCode``); an S→D ``error`` with one has no ``seq``
+PROVIDER_ERROR_CODES: Final[frozenset[str]] = frozenset(get_args(ProviderErrorCode))
 
 MAX_FIELD_DEPTH: Final = 32
 # (frame type, path inside ``body``) of the open objects; ``[]`` = every item of the list.
 OPEN_FIELDS: Final = (("skill.call", "args"), ("skill.result", "output"), ("skill.manifest", "skills[]"))
+# (frame type, field of ``body``) typed ``number`` in the schema: a float there is data.
+NUMBER_FIELDS: Final = (
+    ("weather.request", "lat"),
+    ("weather.request", "lon"),
+    ("weather.current", "temp_c"),
+    ("weather.current", "min_c"),
+    ("weather.current", "max_c"),
+)
 
 # (frame type, path inside ``body``, max UTF-8 bytes): one entry per field of the README limits table.
 BYTE_LIMITS: Final = (
-    ("msg.in", "text", 2000),
+    ("msg.in", "text", 2048),
     ("msg.out", "text", 2048),
     ("msg.out", "longRef.fullText", 4096),
     ("approval.request", "summary", 300),
     ("approval.request", "detail", 4000),
+    ("approval.request", "forText", 200),
+    ("approval.request", "cwd", 512),
     ("clarify.request", "question", 2000),
     ("clarify.request", "choices[]", 200),
     ("clarify.response", "answer", 2000),
@@ -86,7 +108,13 @@ BYTE_LIMITS: Final = (
 MSG_OUT_TEXT_WITH_LONGREF: Final = 512
 
 # Timestamp fields: (frame type, path inside ``body``); the envelope's ``ts`` is checked on every frame.
-TIMESTAMP_FIELDS: Final = (("welcome", "serverTime"), ("approval.request", "expiresAt"))
+TIMESTAMP_FIELDS: Final = (
+    ("welcome", "serverTime"),
+    ("approval.request", "expiresAt"),
+    ("approval.request", "requestedAt"),
+    ("voice.token", "grant.expiresAt"),
+    ("weather.current", "fetched_at"),
+)
 
 
 def violation(frame: Mapping[str, object], *, from_device: bool) -> Violation | None:
@@ -96,7 +124,7 @@ def violation(frame: Mapping[str, object], *, from_device: bool) -> Violation | 
     if not _seq_allowed(frame, frame_type, from_device):
         return Violation.SEQ
     open_values = _values(body, (path for owner, path in OPEN_FIELDS if owner == frame_type))
-    if _has_float_outside(frame, open_values):
+    if _has_float_outside(frame, open_values, _number_fields(frame_type, body)):
         return Violation.NOT_INTEGER
     if any(_deeper_than(value, MAX_FIELD_DEPTH) for value in open_values):
         return Violation.TOO_DEEP
@@ -105,7 +133,15 @@ def violation(frame: Mapping[str, object], *, from_device: bool) -> Violation | 
     stamps = [frame["ts"], *_values(body, (path for owner, path in TIMESTAMP_FIELDS if owner == frame_type))]
     if any(isinstance(stamp, str) and _is_feb_29_of_common_year(stamp) for stamp in stamps):
         return Violation.FEB_29
+    if frame_type == "agent.status" and _step_out_of_order(body):
+        return Violation.STEP_ORDER
     return None
+
+
+def _step_out_of_order(body: object) -> bool:
+    """True when ``agent.status`` names plan step ``n`` past its ``of`` (the schema bounds each, not their order)."""
+    step = body.get("step") if isinstance(body, Mapping) else None
+    return isinstance(step, Mapping) and step["n"] > step["of"]
 
 
 def _seq_allowed(frame: Mapping[str, object], frame_type: str, from_device: bool) -> bool:
@@ -114,7 +150,14 @@ def _seq_allowed(frame: Mapping[str, object], frame_type: str, from_device: bool
         return not has_seq and frame_type not in UNNUMBERED_S2D
     if frame_type in S2D_ONLY - UNNUMBERED_S2D:
         return has_seq
-    return frame_type == "error" or not has_seq
+    if frame_type == "error":
+        return not has_seq or _error_code(frame) not in PROVIDER_ERROR_CODES
+    return not has_seq
+
+
+def _error_code(frame: Mapping[str, object]) -> object:
+    body = frame["body"]
+    return body.get("code") if isinstance(body, Mapping) else None
 
 
 def _values(body: object, paths: Iterable[str]) -> list[object]:
@@ -140,15 +183,25 @@ def _limited_strings(frame_type: str, body: object) -> Iterator[tuple[str, int]]
         yield from ((text, limit) for text in _values(body, [path]) if isinstance(text, str))
 
 
-def _has_float_outside(frame: Mapping[str, object], open_values: list[object]) -> bool:
-    """True when a float sits in ``frame`` outside the ``open_values`` (objects, skipped by identity)."""
+def _number_fields(frame_type: str, body: object) -> frozenset[str]:
+    """The keys of ``body`` that the schema types ``number`` (``NUMBER_FIELDS``)."""
+    keys = frozenset(key for owner, key in NUMBER_FIELDS if owner == frame_type)
+    return keys if keys and isinstance(body, Mapping) else frozenset()
+
+
+def _has_float_outside(frame: Mapping[str, object], open_values: list[object], numbers: frozenset[str]) -> bool:
+    """True when a float sits in ``frame`` outside the ``open_values`` (objects, skipped by identity) and outside the
+    ``numbers`` keys of its ``body``."""
     skipped = {id(value) for value in open_values}
+    body = frame.get("body")
     pending: list[object] = [frame]
     while pending:
         item = pending.pop()
         if isinstance(item, float):
             return True
-        if isinstance(item, Mapping) and id(item) not in skipped:
+        if item is body and isinstance(item, Mapping):
+            pending.extend(value for key, value in item.items() if key not in numbers)
+        elif isinstance(item, Mapping) and id(item) not in skipped:
             pending.extend(item.values())
         elif isinstance(item, list):
             pending.extend(item)

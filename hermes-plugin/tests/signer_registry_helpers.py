@@ -23,11 +23,13 @@ def make_public_dir(tmp_path: Path) -> Path:
     return public
 
 
-def publish(tmp_path: Path, *, revoke: bool = False, mode: int = 0o640) -> tuple[Path, Device, str]:
-    """Write one device (and the tombstone of a second, revoked one when *revoke*) to ``<tmp>/public/devices.json``,
-    and the test CA as ``device-ca.pem`` (0640) next to it."""
+def publish(
+    tmp_path: Path, *, revoke: bool = False, mode: int = 0o640, lanes: tuple[str, ...] = ("main",)
+) -> tuple[Path, Device, str]:
+    """Write one device holding *lanes* (and the tombstone of a second, revoked one when *revoke*) to
+    ``<tmp>/public/devices.json``, and the test CA as ``device-ca.pem`` (0640) next to it."""
     source = Registry(tmp_path / "source")
-    device, token = source.add("glasses", FP, ["main"])
+    device, token = source.add("glasses", FP, list(lanes))
     if revoke:
         gone, _ = source.add("lost", OTHER_FP, ["main"])
         source.revoke(gone.device_id)

@@ -176,7 +176,7 @@ LOADER_CASES = [
     {"config": {}},
     {"config": {"stt": {"provider": "local"}, "approvals": {"timeout": "${LOADERS_CANARY}"}}},
     {"config": {"model": "vendor/some-model", "stt": None, "agent": {"clarify_timeout": 0}}},
-    {"config": {"platform_toolsets": {"glasses": ["web"], "telegram": ["web", "todo"]}}},
+    {"config": {"platform_toolsets": {"glasses": ["web"], "api_server": ["web", "todo"]}}},
     {"config": {"multiplex_profiles": True, "profile_routes": [ROUTE]}},
     {"config": {"gateway": {"multiplex_profiles": True, "profile_routes": [ROUTE]}}},
     {"config": {"gateway": {"multiplex_profiles": False}, "multiplex_profiles": True}},

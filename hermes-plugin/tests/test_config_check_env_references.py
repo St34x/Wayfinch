@@ -43,7 +43,7 @@ def test_a_value_is_a_reference_when_a_string_in_it_holds_the_opening(value, exp
     "config, field",
     [
         ({"platform_toolsets": {"glasses": ["web", "${C}"]}}, refs.TOOLSETS),
-        ({"platform_toolsets": {"telegram": "${C}"}}, refs.TOOLSETS),
+        ({"platform_toolsets": {"api_server": "${C}"}}, refs.TOOLSETS),
         ({"known_plugin_toolsets": {"glasses": ["${C}"]}}, refs.TOOLSETS),
         ({"known_builtin_toolsets": {"glasses": ["${C}"]}}, refs.TOOLSETS),
         ({"toolsets": ["${C}"]}, refs.TOOLSETS),
@@ -131,7 +131,7 @@ def test_a_profile_with_unchecked_fields_prints_one_fixed_warning_each_and_no_pr
     odd = _profile(
         stt_provider=refs.NOT_CHECKED_PLACEHOLDER,
         glasses_tools=frozenset(),
-        telegram_tools=frozenset(),
+        api_server_tools=frozenset(),
         clarify_timeout=0,
         approvals_timeout=1,
         unchecked=("approvals.timeout", "platform_toolsets", "stt.provider"),

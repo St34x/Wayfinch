@@ -98,6 +98,7 @@ _RULE_ERRORS: dict[Violation, type[FrameRejected]] = {
     Violation.TOO_MANY_BYTES: FieldTooLong,
     Violation.FEB_29: InvalidFrame,  # the date the schema's pattern would refuse if a pattern could count leap years
     Violation.NOT_INTEGER: InvalidFrame,  # 1.0 / 1e0 in an integer field: the schema accepts it, the phone would not
+    Violation.STEP_ORDER: InvalidFrame,  # agent.status step.n past step.of
 }
 
 

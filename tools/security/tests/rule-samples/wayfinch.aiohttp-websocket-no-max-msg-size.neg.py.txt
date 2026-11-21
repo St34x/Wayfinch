@@ -1,0 +1,4 @@
+from aiohttp import web
+
+ws = web.WebSocketResponse(max_msg_size=4096)
+other = web.WebSocketResponse(heartbeat=10, max_msg_size=4096)

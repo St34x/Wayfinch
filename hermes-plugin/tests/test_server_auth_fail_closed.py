@@ -24,7 +24,7 @@ DETAIL = "detail-that-must-stay-out-of-every-log-line"
     [ValueError(DETAIL), KeyError(DETAIL), RuntimeError(DETAIL), RecursionError(DETAIL), MemoryError(DETAIL)],
     ids=lambda error: type(error).__name__,
 )
-def test_a_registry_failure_of_any_exception_type_is_the_fixed_401(error, caplog):
+def test_a_registry_failure_other_than_a_read_error_is_the_fixed_401(error, caplog):
     handled: list[str] = []
     caplog.set_level(logging.DEBUG)
     reply = get(make_app(deps_for(SpyRegistry(error=error)), handled), creds("t" * 43))

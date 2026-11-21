@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Wayfinch launcher icon v1, generated from the operator-approved icon master (2026-11-06) by the icon build script; regenerate it instead of editing by hand. -->
+<!-- The launcher icon palette: the exact colours of the operator's art (2026-11-06), the light tile behind it
+     (operator: pure white) and the one colour of the themed/notification silhouette (the system uses
+     only its alpha). Only the icon drawables read these names; screens use the :ui-tokens constants. -->
+<resources>
+    <color name="icon_background">#FFFFFF</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_monochrome">#FFFFFF</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_violet">#5B1AAF</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_orange">#F67B0D</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_yellow">#FED041</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_amber">#FEB31B</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_red_orange">#FF470A</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_tail_violet">#7748E6</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_tail_lavender">#AA87F8</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_gradient1_start">#E54F25</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_gradient1_end">#BB454E</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_gradient2_start">#BF4846</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+    <color name="icon_art_gradient2_end">#8A3594</color> <!-- ui-literal-ok: launcher icon colour, exact colour of the approved icon art -->
+</resources>

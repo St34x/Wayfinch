@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.379a: texts of the debug gallery of the component kit (KitGalleryActivity); not a release screen. -->
+<resources>
+    <string name="kit_gallery_title">Kit gallery</string>
+    <string name="kit_gallery_rows">List rows</string>
+    <string name="kit_gallery_one_line">One-line row</string>
+    <string name="kit_gallery_value">Row with a value</string>
+    <string name="kit_gallery_two_lines">Two-line row</string>
+    <string name="kit_gallery_summary">A summary line under the title</string>
+    <string name="kit_gallery_icon">Row with an icon</string>
+    <string name="kit_gallery_switches">Switch rows</string>
+    <string name="kit_gallery_switch_a">First switch</string>
+    <string name="kit_gallery_switch_b">Second switch</string>
+    <string name="kit_gallery_more">A longer list</string>
+    <string name="kit_gallery_more_row">Row %1$d</string>
+    <string name="kit_gallery_agent_chip">Agent chip</string>
+    <string name="kit_gallery_agent_names">default,assistant,work</string>
+</resources>

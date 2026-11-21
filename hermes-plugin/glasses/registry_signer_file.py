@@ -4,12 +4,16 @@
 ``SignerFileRegistry`` is the ``Registry`` reading ``signer.public_dir``/``devices.json``, which only the device-CA
 signer writes. Same format v1, same ``lookup``/``list``; every writer of ``Registry`` raises
 ``ReadOnlyRegistryError`` first and the file is never opened for writing. Fail closed, with a typed ``RegistryError``
-(the upgrade answers ``401`` for every device): the directory is opened once with ``O_NOFOLLOW`` and refused when it
+(the upgrade answers ``503`` with ``Retry-After: 5`` for every device, so the phone backs off and reconnects): the
+directory is opened once with ``O_NOFOLLOW`` and refused when it
 is a symlink, owned by the plugin's own user or writable by group or others; the file, opened relative to it, when it
 is missing, a symlink or non-regular, owned by anyone but the signer user, of a mode with a bit beyond ``0640``
 (``0640`` or stricter is read), oversize or corrupt. A symlink is refused for the last path component only: the
 parents of ``signer.public_dir`` are the operator's job (root- or signer-owned, not writable by the plugin user). It
 parses on every call and keeps no copy, so an earlier parse is never served and the next valid file restores service.
+Built by ``signer_file_registry`` it grants each device's lanes against the config ``lanes`` on every read
+(``registry_parse.granted_lanes``: the signer's wildcard ``*`` = every config lane), so the lane check, the recipients
+and ``welcome`` all see the same lanes; ``glasses-admin list`` reads the lanes as stored.
 
 ``DenyOverlay`` is ``revoked-local.json`` in the state dir (0600): ``deny(deviceId)`` records a revocation of the
 plugin's own, loaded at start and unioned into every read of the registry (a device in it reads as revoked, the ``403``
@@ -24,8 +28,9 @@ blocks the loop (one writer thread), writes a device at most once a minute (by t
 ``devices.json``; a corrupt file is dropped with a warning, a failed write is logged by type. Call ``close()`` on
 shutdown, off the loop, to flush.
 
-Not here: the 1 s mtime watcher that cuts live sessions and raises the alert when the file turns bad (T1.63a,
-``revoke_watch``).
+Not here: the cut of live sessions when the file newly lists a device as revoked (``revoked_ids.RevokedIds``, its
+0.5 s stat poll bound to ``revoke.Revoker.backstop_close``), and the alert and the cut of every session when the file
+turns bad (T1.63c, planned).
 """
 
 from __future__ import annotations
@@ -55,6 +60,7 @@ from .registry_parse import (
     InvalidDeviceError,
     RegistryCorruptError,
     RegistryError,
+    granted_lanes,
     parse,
 )
 from .signer_client import public_file, signer_user_uid
@@ -65,7 +71,8 @@ _LOG = logging.getLogger(__name__)
 OVERLAY_NAME = "revoked-local.json"
 LAST_SEEN_NAME = "last-seen.json"
 MIN_INTERVAL_S = 60  # a device is written to last-seen.json at most this often
-_TIME_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
+# [0-9], not \d: \d matches the digits of every script, and a time is shown in its strict ASCII shape
+_TIME_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 _SIGNER_FORBIDDEN = 0o7137  # every mode bit beyond rw-r----- (group write, others, exec, setuid, setgid, sticky)
 _OWNER_FORBIDDEN = 0o7177  # every mode bit beyond rw-------
 
@@ -178,11 +185,20 @@ def read_signer_file(directory: Path, signer_uid: int, name: str) -> bytes:
 
 
 class SignerFileRegistry(Registry):
-    """``Registry`` over the signer's ``devices.json`` in *public_dir*, owned by *signer_uid*; read-only, no cache."""
+    """``Registry`` over the signer's ``devices.json`` in *public_dir*, owned by *signer_uid*; read-only, no cache.
+    With *grant* (the config ``lanes``) every device's lanes are ``granted_lanes`` of them (the wildcard ``*``
+    expanded, a named lane outside a non-empty config dropped); ``None`` = the lanes as the signer stored them
+    (display only: ``glasses-admin list``)."""
 
-    def __init__(self, public_dir: os.PathLike[str] | str, signer_uid: int, overlay: DenyOverlay | None = None) -> None:
+    def __init__(
+        self,
+        public_dir: os.PathLike[str] | str,
+        signer_uid: int,
+        overlay: DenyOverlay | None = None,
+        grant: tuple[str, ...] | None = None,
+    ) -> None:
         super().__init__(public_dir)
-        self._signer_uid, self._overlay = signer_uid, overlay
+        self._signer_uid, self._overlay, self._grant = signer_uid, overlay, grant
 
     def _read(self) -> list[dict[str, Any]]:
         try:
@@ -192,6 +208,9 @@ class SignerFileRegistry(Registry):
         entries = parse(raw)
         if self._overlay is not None:
             self._overlay.apply(entries)
+        if self._grant is not None:
+            for entry in entries:
+                entry["lanes"] = list(granted_lanes(entry["lanes"], self._grant))
         return entries
 
     def _refuse(self, *_args: Any, **_kwargs: Any) -> NoReturn:
@@ -201,9 +220,13 @@ class SignerFileRegistry(Registry):
     add = revoke = _write = _transaction = _open_lock = _sweep_temps = _refuse
 
 
-def signer_file_registry(cfg: GlassesConfig, overlay: DenyOverlay | None = None) -> SignerFileRegistry:
-    """The reader for ``signer.public_dir`` and ``signer.user`` (typed errors from the signer client when unusable)."""
-    return SignerFileRegistry(public_file(cfg, PUBLIC_REGISTRY).parent, signer_user_uid(cfg), overlay)
+def signer_file_registry(
+    cfg: GlassesConfig, overlay: DenyOverlay | None = None, *, grant: bool = True
+) -> SignerFileRegistry:
+    """The reader for ``signer.public_dir`` and ``signer.user`` (typed errors from the signer client when unusable),
+    granting each device's lanes against ``cfg.lanes``; *grant* False = the lanes as stored (display only)."""
+    lanes = cfg.lanes if grant else None
+    return SignerFileRegistry(public_file(cfg, PUBLIC_REGISTRY).parent, signer_user_uid(cfg), overlay, lanes)
 
 
 def _no_repeated_key(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -305,6 +328,12 @@ class DenyOverlay:
                 entry["revokedAt"], entry["tokenSha256"] = when, None
 
 
+def load_last_seen(state_dir: os.PathLike[str] | str) -> dict[str, str]:
+    """``{deviceId: time}`` of ``state_dir/last-seen.json`` (``{}`` if there is none); a ``RegistryError`` when it is
+    unsafe or corrupt. Read-only: the ``glasses-admin list`` reader (``LastSeen`` itself drops a corrupt file)."""
+    return _load_map(Path(state_dir) / LAST_SEEN_NAME, "seen")
+
+
 class LastSeen:
     """``last-seen.json``: when each device last authenticated (see the module docstring)."""
 
@@ -324,7 +353,7 @@ class LastSeen:
 
     def _load(self) -> dict[str, str]:
         try:
-            return _load_map(self._dir / LAST_SEEN_NAME, "seen")
+            return load_last_seen(self._dir)
         except RegistryError as exc:  # display only: start empty, the next write replaces the file
             _LOG.warning("glasses last-seen: ignoring the old file (%s)", type(exc).__name__)
             return {}

@@ -34,7 +34,7 @@ def test_auth_keys_are_case_sensitive_like_hermes():
 
 @pytest.mark.parametrize("value", ["on", "enabled", "y"])
 def test_gateway_allow_all_values_hermes_ignores_are_not_violations(value):
-    # Hermes' _TRUTHY is {true, 1, yes} (gateway/authz_mixin.py:28); other values do not open the gate.
+    # Hermes' _TRUTHY is {true, 1, yes} (gateway/authz_mixin.py:27); other values do not open the gate.
     assert gcfg.gate_violations(lambda n: {"GATEWAY_ALLOW_ALL_USERS": value}.get(n, "")) == []
 
 

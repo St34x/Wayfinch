@@ -1,25 +1,37 @@
 # SPDX-License-Identifier: Apache-2.0
 """The adapter's frame router (T1.08, T1.09b; moved out of ``adapter.py`` unchanged, T1.249): the server's
-``on_frame`` and the encoder of each reply's ``msg.out``. Its records keep ``adapter``'s logger name.
+``on_frame`` and the encoder of each reply's ``msg.out``. Its records keep ``adapter``'s logger name. A
+``voice.session`` (T1.165b) is answered in its own task by ``voice_session.VoiceSessions`` once ``bind`` got the
+revocation check, so a mint (up to two ``voice.mint.timeout_s`` plus 3 s) never holds the device's frame loop. A
+``weather.request`` is answered the same way, in its own task, by ``weather_answer.WeatherAnswers`` (up to two
+``weather.timeout_s`` plus a short backoff).
+Each ``msg.out`` part carries ``agent`` (the lane's Hermes profile from the gateway's route table, ``lane_agents``)
+only for a device whose last ``hello.protocol`` was 2 or more; a protocol-1 device gets the frames as before.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
+import secrets
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from typing import TYPE_CHECKING
 
 from gateway.platforms.event import MessageEvent, MessageType
 
-from . import inbound, outbound
-from .connections import ConnectionTable
+from . import inbound, lane_agents, lane_routes, outbound, status_wiring, voice_session, weather_answer, weather_fetch
+from .config_core import PLATFORM_NAME
+from .connections import CLOSE_REVOKED, ConnectionTable
 from .envelope import FrameSchema
 from .envelope_encode import encode
-from .generated.protocol_types import Frame
+from .generated.protocol_types import Frame, VoiceTokenFrame
 from .outbox import Outbox
 from .registry import Device
 from .server import _now, _ulid
+from .stt import MintPort
+from .stt.minter import Minter
+from .stt.soniox_token import SonioxTokenMinter
 
 if TYPE_CHECKING:  # annotations only: adapter imports this module
     from .adapter import GlassesAdapter
@@ -43,26 +55,77 @@ class _FrameRouter:
         self.outbox: Outbox | None = None
         ports = inbound.Ports(self._source, _unrouted, self._deliver, self._refuse)
         self.text = inbound.Inbound(adapter.settings, time.monotonic, ports)
+        # voice.region is read ONCE here: the minter mints in it and the grants name its stream endpoint.
+        region = adapter.settings.voice_region
+        self.mint_port: MintPort = SonioxTokenMinter(adapter.settings.voice_mint, region=region)  # owns the limiter
+        self._stream_url = voice_session.stream_endpoint(region)
+        self.voice: voice_session.VoiceSessions | None = None  # None until bind() got the revocation check
+        self.weather: weather_answer.WeatherAnswers | None = None  # None until bind()
+        self._tasks: set[asyncio.Task[str]] = set()
+        # the server's hello records each device's protocol here; the config's agents.name / agents.about label the
+        # lanes of welcome.agents (written by the server's operator, never by an agent)
+        settings = adapter.settings
+        self.names = lane_agents.AgentNames(labels=dict(settings.agent_names), about=dict(settings.agent_about))
 
-    def bind(self, table: ConnectionTable, schema: FrameSchema, outbox: Outbox | None = None) -> None:
+    def bind(
+        self,
+        table: ConnectionTable,
+        schema: FrameSchema,
+        outbox: Outbox | None = None,
+        is_revoked: Callable[[str], bool] | None = None,
+    ) -> None:
+        """The running app's table, schema and outbox; with *is_revoked* (the frame loop's check, which also holds the
+        signer registry's revoked ids) ``voice.session`` is answered, else it is logged by type and dropped. The
+        gateway's route table for the agent names is taken here, once (``lane_routes.read``)."""
         self._send, self._schema, self.outbox = table.send, schema, outbox
+        cfg = self._adapter.settings.weather
+        ports = _weather_ports(table, schema, weather_fetch.fetcher(cfg.timeout_s))
+        self.weather = weather_answer.WeatherAnswers(cfg, ports, secrets.token_bytes(32))  # log-hash key
+        self.names.routes = lane_routes.read(getattr(self._adapter, "gateway_runner", None))
+        if is_revoked is not None:
+            minter = Minter(self.mint_port, is_revoked, voice_session.policy(self._adapter.settings), time.time)
+            self.voice = voice_session.VoiceSessions(minter, _voice_ports(table, schema), self._stream_url)
 
     async def on_frame(self, device: Device, frame: Frame) -> None:
         """Route one authenticated frame. A ``msg.in`` awaits the gate check: a stalled one holds this device's frame
-        loop up to ``gate.LOCK_TIMEOUT`` + 1 = 3 s per ``msg.in`` (fails closed; a phone cannot trigger the stall)."""
+        loop up to ``gate.LOCK_TIMEOUT`` + 1 = 3 s per ``msg.in`` (fails closed; a phone cannot trigger the stall).
+        A ``voice.session`` or ``weather.request`` starts its own task and returns at once."""
         if frame["type"] == "ack" and self.outbox is not None:
             self.outbox.ack_soon(device.device_id, frame["body"]["upToSeq"])
+            return
+        if frame["type"] == "voice.session" and self.voice is not None:
+            self._start(self.voice.session(device.device_id, frame), "voice.session")
+            return
+        if frame["type"] == "weather.request" and self.weather is not None:
+            self._start(self.weather.request(device.device_id, frame), "weather.request")
+            return
+        if frame["type"] == "approval.response":  # checked and audited in glasses.approval_request (T1.354b)
+            status_wiring.answer(device.lanes, frame["body"])
             return
         if frame["type"] != "msg.in":
             logger.debug("glasses adapter: %s frame not dispatched (dispatch not built yet)", frame["type"])
             return
+        voice_session.audit_stt(device.device_id, frame)  # the stt block: an audit line only
         outcome = await self.text.msg_in(device.device_id, device.lanes, frame)
         logger.debug("glasses adapter: msg.in %s", outcome)  # the outcome only, never the text
+
+    def _start(self, answer: Coroutine[object, object, str], kind: str) -> None:
+        """Run the answer to one ``voice.session`` / ``weather.request`` in its own task (named after ``kind``)."""
+        task = asyncio.get_running_loop().create_task(answer, name="glasses-" + kind.replace(".", "-"))
+        self._tasks.add(task)  # held until done (the loop keeps weak references only)
+        task.add_done_callback(lambda done: self._done(done, kind))
+
+    def _done(self, task: asyncio.Task[str], kind: str) -> None:
+        self._tasks.discard(task)
+        if not task.cancelled() and task.exception() is not None:  # voice: the close failed, no key was sent;
+            # weather: the answer was not encodable; the type only, never the text (it may hold a field value)
+            logger.warning("glasses adapter: %s failed (%s)", kind, type(task.exception()).__name__)
 
     def _source(self, chat_id: str, user_id: str) -> object:
         return self._adapter.build_source(chat_id=chat_id, chat_type="dm", user_id=user_id)
 
     async def _deliver(self, text: inbound.TextIn, source: object) -> bool:  # False: the open gate dropped the event
+        status_wiring.note_msg_in(text.chat_id, text.message_id, text.text)  # the only source of forText (T1.354b)
         return await self._adapter.hand_on(
             MessageEvent(
                 text=text.text,
@@ -82,18 +145,46 @@ class _FrameRouter:
         if self._send is not None and self._schema is not None:
             self._send(device_id, encode(inbound.error_for(refusal, corr, _ulid(), _now()), self._schema))
 
-    def answer(self, chat_id: str, content: str, reply_to: str | None) -> Callable[[str, int], str]:
-        """The encoder of one reply's ``msg.out`` per (device, seq); ``corr`` only for a device that sent *reply_to*."""
-        text, schema = outbound.cut(content), self._schema
+    def answer(self, chat_id: str, content: str, reply_to: str | None) -> list[Callable[[str, int], str]]:
+        """The encoders of one reply's ``msg.out`` parts per (device, seq), in order (the whole answer, T1.452);
+        ``corr`` only for a device that sent *reply_to*."""
+        texts, schema = outbound.parts(content, self._adapter.settings.answer_max_bytes), self._schema
         if schema is None:
             raise RuntimeError("glasses adapter: frame router not bound")
-        if text != content:  # the byte counts only, never the text
-            sizes = len(content.encode(errors="replace")), len(text.encode())
-            logger.info("glasses adapter: reply cut from %d to %d bytes", *sizes)
+        sizes = len(content.encode(errors="replace")), sum(len(t.encode()) for t in texts), len(texts)
+        logger.info("glasses adapter: reply %d bytes, sent %d bytes in %d parts", *sizes)  # counts only, never text
         senders = self.text.dedupe.senders(reply_to) if reply_to else frozenset()
+        lane, names = chat_id.removeprefix(f"{PLATFORM_NAME}:"), self.names
 
-        def build(device_id: str, seq: int) -> str:
-            corr = reply_to if device_id in senders else None
-            return encode(outbound.msg_out(text, chat_id, corr, (seq, _ulid(), _now())), schema)
+        def builder(text: str, final: bool) -> Callable[[str, int], str]:
+            def build(device_id: str, seq: int) -> str:
+                corr = reply_to if device_id in senders else None
+                frame = outbound.msg_out(text, chat_id, corr, (seq, _ulid(), _now()))
+                frame = outbound.with_agent(frame if final else outbound.as_delta(frame), names.agent(device_id, lane))
+                return encode(frame, schema)
 
-        return build
+            return build
+
+        return [builder(text, i == len(texts) - 1) for i, text in enumerate(texts)]
+
+
+def _voice_ports(table: ConnectionTable, schema: FrameSchema) -> voice_session.VoicePorts:
+    """The live-only sender of ``voice.token`` (encoded here; never the outbox), the ``4403`` close, the stamp."""
+
+    def send(device_id: str, frame: VoiceTokenFrame) -> bool:
+        return table.send(device_id, encode(frame, schema))
+
+    return voice_session.VoicePorts(
+        send, lambda device_id: table.close_device(device_id, CLOSE_REVOKED), lambda: (_ulid(), _now())
+    )
+
+
+def _weather_ports(
+    table: ConnectionTable, schema: FrameSchema, fetch: weather_fetch.Fetch
+) -> weather_answer.WeatherPorts:
+    """The live-only sender of the weather answers (encoded here; never the outbox), the stamp, the event loop."""
+
+    def send(device_id: str, frame: weather_answer.WeatherAnswer) -> bool:
+        return table.send(device_id, encode(frame, schema))
+
+    return weather_answer.WeatherPorts(fetch, send, lambda: (_ulid(), _now()), time.monotonic, asyncio.sleep)

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.386a (PS-42 Settings > Glasses and PS-51 Forget glasses, 10-phone-screens.md section 6 and 11;
+     21-flows-device.md section 3): the words of the Glasses page. The state words are the Home card's own
+     (strings_home.xml). No enum name, address or pin ever sits in a key or a text here (UX-DEV-10). The Nearby
+     permission and Bluetooth actions (PS-54, "Turn on Bluetooth", "Open app settings") come with T1.386b / T1.386c. -->
+<resources>
+    <string name="app_settings_glasses">Glasses</string>
+    <string name="app_glasses_name_g2">Even G2</string>
+    <string name="app_glasses_none">No glasses paired</string>
+    <string name="app_glasses_battery">Battery %1$d %%</string>
+    <string name="app_glasses_connecting_bar">Connecting to the glasses</string>
+    <string name="app_glasses_pair">Pair glasses</string>
+    <string name="app_glasses_connect">Connect</string>
+    <string name="app_glasses_cancel">Cancel</string>
+    <string name="app_glasses_disconnect">Disconnect</string>
+    <string name="app_glasses_disconnect_note">The glasses stay paired.</string>
+    <string name="app_glasses_link_off_note">The link is off. Turn it on in Settings › Link.</string>
+    <string name="app_glasses_no_permission_note">Android blocks Nearby devices for this app. Allow it in app settings.</string>
+    <string name="app_glasses_bt_off_note">Bluetooth is off on this phone.</string>
+    <string name="app_glasses_away_note">Off, in the case or out of range. Trying again by itself.</string>
+    <string name="app_glasses_idle_note">Not connected. Tap Connect to use them.</string>
+    <string name="app_glasses_save_failed_note">Couldn\'t save the glasses on this phone. Free some storage, then tap Connect.</string>
+    <string name="app_glasses_error_note">Could not connect. Keep the glasses close and open, then tap Connect.</string>
+    <string name="app_glasses_forget">Forget glasses</string>
+    <string name="app_glasses_forget_failed">Forget failed: the pin may still be stored</string>
+    <string name="app_glasses_forgotten">Glasses forgotten</string>
+    <string name="app_glasses_bluetooth_settings">Bluetooth settings</string>
+    <string name="app_dialog_forget_title">Forget these glasses?</string>
+    <string name="app_dialog_forget_body">This app deletes its pairing key for them. To use them again, pair them again. The Android Bluetooth pairing stays; remove it in Android settings if you want.</string>
+    <string name="app_dialog_cancel">Cancel</string>
+    <string name="app_dialog_forget">Forget</string>
+    <!-- T1.450: auth refused or not answered: the vendor app probably still holds the glasses -->
+    <string name="app_glasses_close_vendor_app">Close the Even app, then the glasses connect here.</string>
+    <!-- T1.450: no pin and no bonded G2 pair: nothing is dialled until the glasses are paired in Android -->
+    <string name="app_glasses_pair_first">Pair the glasses first</string>
+    <!-- T1.450: one-line reason before the system battery-optimisation dialog (asked once) -->
+    <string name="app_glasses_battery_reason">Allow the app to run in the background so the glasses stay connected with the screen off.</string>
+    <string name="app_glasses_battery_ok">Continue</string>
+</resources>

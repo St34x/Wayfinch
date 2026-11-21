@@ -55,7 +55,9 @@ def test_a_zero_approvals_timeout_is_printed_as_zero():
 
 @pytest.mark.parametrize("seconds", [7, 987, 123456])
 def test_a_positive_clarify_timeout_is_described_not_printed(seconds):
-    line = admin.profile_problems("work", replace(GOOD, clarify_timeout=seconds), []).errors[0]
+    report = admin.profile_problems("work", replace(GOOD, clarify_timeout=seconds), [])
+    assert report.errors == []
+    (line,) = report.warnings
     assert "clarify timeout resolves to a positive number of seconds" in line and str(seconds) not in line
 
 

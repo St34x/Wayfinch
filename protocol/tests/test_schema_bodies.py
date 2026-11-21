@@ -27,8 +27,8 @@ def test_body_of_other_type_rejected(validator, type_):
 
 
 def test_msg_in_text_limit(validator):
-    assert_valid(validator, frame("msg.in", body={"text": "x" * 2000, "origin": "wake"}))
-    assert_invalid(validator, frame("msg.in", body={"text": "x" * 2001, "origin": "wake"}))
+    assert_valid(validator, frame("msg.in", body={"text": "x" * 2048, "origin": "wake"}))
+    assert_invalid(validator, frame("msg.in", body={"text": "x" * 2049, "origin": "wake"}))
     assert_invalid(validator, frame("msg.in", body={"text": "", "origin": "wake"}))
     assert_invalid(validator, frame("msg.in", body={"text": "hi", "origin": "shout"}))
 

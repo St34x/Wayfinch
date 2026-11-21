@@ -39,13 +39,16 @@ def test_a_msg_in_dropped_by_the_open_gate_is_handed_on_when_the_phone_sends_it_
     assert len(adapter.handed_on) == 1
 
 
-def test_a_reply_over_2048_bytes_logs_both_byte_counts_and_no_log_record_holds_the_text(adapter_module, caplog):  # noqa: F811 - the imported fixture
+def test_a_reply_over_2048_bytes_logs_its_byte_counts_and_parts_and_no_log_record_holds_the_text(
+    adapter_module,  # noqa: F811 - the imported fixture
+    caplog,
+):
     adapter = new_adapter(adapter_module, EXTRA)
     adapter.router.bind(SimpleNamespace(send=lambda *_: True), SCHEMA)  # type: ignore[arg-type]
     reply = "planted-reply-6402-" * 200  # 3800 bytes
     with caplog.at_level(logging.DEBUG):
         adapter.router.answer("glasses:work", reply, None)
-    assert [r.getMessage() for r in caplog.records if r.name == ADAPTER_MODULE and "cut" in r.getMessage()] == [
-        "glasses adapter: reply cut from 3800 to 2048 bytes"
+    assert [r.getMessage() for r in caplog.records if r.name == ADAPTER_MODULE and "parts" in r.getMessage()] == [
+        "glasses adapter: reply 3800 bytes, sent 3800 bytes in 2 parts"
     ]
     assert not any("planted-reply" in r.getMessage() or "planted-reply" in str(r.args) for r in caplog.records)

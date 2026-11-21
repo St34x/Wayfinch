@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.379a: the words of the component kit. Page titles and row texts are the pages' own keys; these are the kit's. -->
+<resources>
+    <string name="kit_back">Back</string>
+    <string name="kit_switch_on">On</string>
+    <string name="kit_switch_off">Off</string>
+    <!-- NF-5b: the TalkBack state of the chosen row of a choice sheet (a Check row; the reference's Edit menu says `Selected`). -->
+    <string name="kit_choice_selected">Selected</string>
+    <!-- T1.382b: the role a screen reader announces for a bottom-bar cell ("Home, Tab, 1 of 4"). -->
+    <string name="kit_role_tab">Tab</string>
+    <!-- Design system 5.1: the agent chip as one control for a screen reader ("Agent, dev, 2 of 4"). -->
+    <string name="kit_agent_chip">Agent, %1$s, %2$d of %3$d</string>
+</resources>

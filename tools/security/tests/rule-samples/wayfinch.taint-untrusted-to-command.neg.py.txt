@@ -1,0 +1,14 @@
+import os
+import subprocess
+
+ALLOWED = {"a": "alpha", "b": "beta"}
+
+
+async def handler(request, ws, jobs):
+    key = request.query.get("key")
+    label = ALLOWED.get(key, "none")
+    subprocess.run(["echo", "fixed"], check=False)
+    os.execv("/bin/echo", ["echo", "fixed"])
+    async for job in jobs:
+        subprocess.run(["echo", job.name], check=False)
+    return label, await ws.receive_str()

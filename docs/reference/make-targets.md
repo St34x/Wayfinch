@@ -10,21 +10,27 @@ Regenerate this file with `python3 tools/codegen/gen_make_docs.py`.
 
 | Target | Description | In `make test` | Defined in |
 |---|---|---|---|
+| `android-apk` | release APK (`:app:assembleRelease` + `:app:checkReleaseApk`, pinned wrapper, dependency verification); signed only when all four RELEASE_* values are set, else unsigned; APP_ID=<id> sets the applicationId (needs a JDK and ANDROID_HOME; not in `make test`) | no | `Makefile` |
 | `check-android-wrapper` | the Gradle wrapper keeps its pinned URL and distribution SHA-256 (each key once) and the SHA-256 of its four files | yes | `mk/android.mk` |
-| `check-codegen` | generated protocol types, the shipped schema copy and docs/reference/config.md match their schemas; the codegen tests | yes | `mk/codegen.mk` |
+| `check-codegen` | generated protocol types, the shipped schema copy, docs/reference/config.md and the Kotlin design tokens match their sources; the codegen tests | yes | `mk/codegen.mk` |
 | `check-docs` | internal links and anchors of every tracked *.md resolve, every public document is indexed | yes | `mk/docs.mk` |
-| `check-hygiene` | task ids on marker keywords, unique glossary terms, no private references or process tags, module READMEs | yes | `mk/hygiene.mk` |
+| `check-hygiene` | task ids on marker keywords, unique glossary terms, no private references or process tags, no release signing values, module READMEs | yes | `mk/hygiene.mk` |
 | `check-imports` | dependencies point inward: the pure plugin core imports no adapter, framework or I/O | yes | `mk/imports.mk` |
 | `check-kotlin-gate-config` | the Kotlin gates keep the ENGINEERING.md limits (thresholds, planted fixtures on the boundaries, `check` wired to all six gate tasks); static, no JDK | yes | `mk/android.mk` |
-| `check-ledger` | docs/dependencies.md lists exactly the direct requirements at their pins; gitleaks = secret-scan.sh | yes | `mk/ledger.mk` |
+| `check-ledger` | docs/dependencies.md lists exactly the direct requirements at their pins; gitleaks = secret-scan.sh; scanners = pins.txt | yes | `mk/ledger.mk` |
 | `check-make-docs` | make-target reference fresh, every target described, gate table and docs name real targets | yes | `mk/make-docs.mk` |
 | `check-size` | file and function length limits (tools/quality/check_size.py with its baseline) | yes | `mk/quality.mk` |
 | `check-spdx` | every tracked source file carries the SPDX licence header | yes | `mk/spdx.mk` |
+| `check-ui-literals` | the dp, sp, radius, colour and font literal forms its checker lists in the phone UI sources (known gaps: tools/quality/README.md), reserved roles only in the safe composables | yes | `mk/ui-literals.mk` |
 | `check-upstream-import` | the vendored G2 driver equals the pinned upstream files apart from the documented changes (offline; its tests plant one defect per case) | yes | `mk/upstream-sync.mk` |
 | `coverage-py` | plugin test coverage: core files >= 90 %, other plugin files >= 70 % or their ratchet entry | yes | `mk/coverage-py.mk` |
 | `help` | list the top-level targets and the `TEST_TARGETS` that `make test` runs | no | `Makefile` |
 | `lint-py` | ruff lint and format check (ruff.toml with its ratchet baseline) over hermes-plugin, protocol and tools | yes | `mk/lint-py.mk` |
 | `secret-scan` | pinned, checksum-verified gitleaks over the working tree and the history of HEAD | yes | `Makefile` |
+| `security` | secret scan, SAST and dependency audit on the real tree (secret-scan runs once per make run, also inside make test) | yes | `mk/security.mk` |
+| `security-fetch` | download the pinned scanner binaries and the OSV database into .local/tools (the only target that uses the network) | no | `mk/security.mk` |
+| `security-sast` | opengrep over the tracked Python files with the in-repo rules (tools/security/sast.py; exit 1 findings, 2 untrusted) | no | `mk/security.mk` |
+| `security-sca` | OSV-Scanner offline over the tracked requirements*.txt files (tools/security/sca.py; exit 1 findings, 2 untrusted or DB 30 days old) | no | `mk/security.mk` |
 | `test` | the secret scan plus every target a fragment appends to `TEST_TARGETS` | — | `Makefile` |
 | `test-android` | full Android build, tests, lint and `check` with detekt, ktlint and their planted fixtures (needs a JDK and ANDROID_HOME; not in `make test`) | no | `mk/android.mk` |
 | `test-android-jvm` | Gradle tests of the pure Kotlin modules, no Android SDK (needs a JDK; not in `make test`) | no | `mk/android.mk` |
@@ -36,6 +42,8 @@ Regenerate this file with `python3 tools/codegen/gen_make_docs.py`.
 | `test-plugin` | unit tests of the Hermes glasses plugin (no Hermes import) | yes | `mk/plugin.mk` |
 | `test-protocol` | protocol schema and fixture tests | yes | `mk/protocol.mk` |
 | `test-secret-scan` | self-tests of the secret-scan wrapper | yes | `mk/skeleton.mk` |
+| `test-security` | unit tests of tools/security (shared helpers, triage file); real-scanner tests skip without the binary or DB unless SCA_REAL_REQUIRED=1 (then they fail); none found is an error | yes | `mk/security.mk` |
+| `test-security-fetch` | offline tests of tools/security/fetch.sh (stub curl) and of the security wiring (make -n); a missing test file is an error | yes | `mk/security.mk` |
 | `test-venv-hashes` | offline tamper tests of the hash-pinned `make venv` install | yes | `mk/venv.mk` |
 | `typecheck-py` | mypy --strict over hermes-plugin/glasses and tools (mypy.ini only) | yes | `mk/typecheck-py.mk` |
 | `venv` | (re)build the Python test venv (VENV, default .local/venv-dev) from the hash-pinned requirements-dev.txt | no | `Makefile` |

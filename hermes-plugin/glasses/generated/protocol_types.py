@@ -19,6 +19,11 @@ FrameType: TypeAlias = Literal[
     "audio.start",
     "audio.chunk",
     "audio.end",
+    "voice.session",
+    "voice.token",
+    "weather.request",
+    "weather.current",
+    "weather.unavailable",
     "msg.out",
     "long.status",
     "approval.request",
@@ -27,6 +32,7 @@ FrameType: TypeAlias = Literal[
     "clarify.response",
     "card.state",
     "hud.state",
+    "agent.status",
     "skill.manifest",
     "skill.call",
     "skill.result",
@@ -49,6 +55,11 @@ FRAME_TYPES: Final[tuple[FrameType, ...]] = (
     "audio.start",
     "audio.chunk",
     "audio.end",
+    "voice.session",
+    "voice.token",
+    "weather.request",
+    "weather.current",
+    "weather.unavailable",
     "msg.out",
     "long.status",
     "approval.request",
@@ -57,6 +68,7 @@ FRAME_TYPES: Final[tuple[FrameType, ...]] = (
     "clarify.response",
     "card.state",
     "hud.state",
+    "agent.status",
     "skill.manifest",
     "skill.call",
     "skill.result",
@@ -75,10 +87,15 @@ Timestamp: TypeAlias = str
 Lane: TypeAlias = str
 LangTag: TypeAlias = str
 Code: TypeAlias = str
+ProviderErrorCode: TypeAlias = Literal["rate_limited", "out_of_credits", "provider_down", "provider_error"]
 SkillName: TypeAlias = str
 Platform: TypeAlias = str
 Profile: TypeAlias = str
 HintLevel: TypeAlias = Literal["off", "low", "medium", "high"]
+SttProvider: TypeAlias = Literal["soniox"]
+SttEndpoint: TypeAlias = str
+SttToken: TypeAlias = str
+SttModel: TypeAlias = str
 Base64Chunk: TypeAlias = str
 
 
@@ -100,12 +117,20 @@ class WelcomeLimits(TypedDict):
     maxAudioSec: int
 
 
+class WelcomeAgentsItem(TypedDict):
+    lane: Lane
+    profile: Profile
+    name: NotRequired[str]
+    about: NotRequired[str]
+
+
 class WelcomeBody(TypedDict):
     deviceId: OpaqueId
     serverTime: Timestamp
     lanes: list[Lane]
     limits: WelcomeLimits
     resumeFrom: int
+    agents: NotRequired[list[WelcomeAgentsItem]]
 
 
 class PingBody(TypedDict):
@@ -120,10 +145,20 @@ class AckBody(TypedDict):
     upToSeq: int
 
 
+class MsgInStt(TypedDict):
+    sessionId: Ulid
+    provider: SttProvider
+    audioMs: int
+
+
 class MsgInBody(TypedDict):
     text: str
     origin: Literal["ptt", "wake", "typed"]
     langHint: NotRequired[LangTag]
+    stt: NotRequired[MsgInStt]
+    final: NotRequired[bool]
+    part: NotRequired[int]
+    partOf: NotRequired[Ulid]
 
 
 class AudioStartBody(TypedDict):
@@ -139,6 +174,57 @@ class AudioChunkBody(TypedDict):
 class AudioEndBody(TypedDict):
     clipId: OpaqueId
     durationMs: int
+
+
+class VoiceSessionBody(TypedDict):
+    sessionId: Ulid
+    origin: Literal["ptt", "wake"]
+    followUp: NotRequired[bool]
+
+
+class VoiceTokenGrantConfig(TypedDict):
+    model: SttModel
+    languageHints: NotRequired[list[LangTag]]
+    languageIdentification: NotRequired[bool]
+    endpointDetection: bool
+    maxEndpointDelayMs: NotRequired[int]
+
+
+class VoiceTokenGrant(TypedDict):
+    provider: SttProvider
+    endpoint: SttEndpoint
+    token: SttToken
+    expiresAt: Timestamp
+    sessionCapS: int
+    config: VoiceTokenGrantConfig
+
+
+class VoiceTokenRefused(TypedDict):
+    reason: Literal["not_configured", "cap_reached", "rate_limited", "provider_error", "session_used"]
+
+
+class VoiceTokenBody(TypedDict):
+    sessionId: Ulid
+    grant: NotRequired[VoiceTokenGrant]
+    refused: NotRequired[VoiceTokenRefused]
+
+
+class WeatherRequestBody(TypedDict):
+    lat: float
+    lon: float
+
+
+class WeatherCurrentBody(TypedDict):
+    temp_c: float
+    wmo_code: int
+    is_day: bool
+    min_c: NotRequired[float]
+    max_c: NotRequired[float]
+    fetched_at: Timestamp
+
+
+class WeatherUnavailableBody(TypedDict):
+    reason: Literal["upstream", "invalid", "disabled", "rate"]
 
 
 class MsgOutNotice(TypedDict):
@@ -162,6 +248,7 @@ class MsgOutBody(TypedDict):
     final: bool
     notice: NotRequired[MsgOutNotice]
     longRef: NotRequired[MsgOutLongRef]
+    agent: NotRequired[Profile]
 
 
 class LongStatusBody(TypedDict):
@@ -171,6 +258,12 @@ class LongStatusBody(TypedDict):
 
 class ApprovalRequestBody(TypedDict):
     approvalId: OpaqueId
+    source: Literal["hermes"]
+    profile: NotRequired[str]
+    tool: NotRequired[str]
+    forText: NotRequired[str]
+    requestedAt: NotRequired[Timestamp]
+    cwd: NotRequired[str]
     summary: str
     detail: NotRequired[str]
     choices: list[Literal["once", "deny"]]
@@ -207,6 +300,17 @@ class HudStateBody(TypedDict):
     pendingApprovals: int
     unreadPushes: int
     longChannel: NotRequired[Platform]
+
+
+class AgentStatusStep(TypedDict):
+    n: int
+    of: int
+
+
+class AgentStatusBody(TypedDict):
+    chatId: str
+    state: Literal["thinking", "tool", "approval", "queued", "streaming", "idle"]
+    step: NotRequired[AgentStatusStep]
 
 
 class SkillManifestBody(TypedDict):
@@ -328,6 +432,31 @@ class AudioEndFrame(FrameHeader):
     body: AudioEndBody
 
 
+class VoiceSessionFrame(FrameHeader):
+    type: Literal["voice.session"]
+    body: VoiceSessionBody
+
+
+class VoiceTokenFrame(FrameHeader):
+    type: Literal["voice.token"]
+    body: VoiceTokenBody
+
+
+class WeatherRequestFrame(FrameHeader):
+    type: Literal["weather.request"]
+    body: WeatherRequestBody
+
+
+class WeatherCurrentFrame(FrameHeader):
+    type: Literal["weather.current"]
+    body: WeatherCurrentBody
+
+
+class WeatherUnavailableFrame(FrameHeader):
+    type: Literal["weather.unavailable"]
+    body: WeatherUnavailableBody
+
+
 class MsgOutFrame(FrameHeader):
     type: Literal["msg.out"]
     seq: int
@@ -372,6 +501,11 @@ class HudStateFrame(FrameHeader):
     type: Literal["hud.state"]
     seq: int
     body: HudStateBody
+
+
+class AgentStatusFrame(FrameHeader):
+    type: Literal["agent.status"]
+    body: AgentStatusBody
 
 
 class SkillManifestFrame(FrameHeader):
@@ -439,6 +573,11 @@ Body: TypeAlias = (
     | AudioStartBody
     | AudioChunkBody
     | AudioEndBody
+    | VoiceSessionBody
+    | VoiceTokenBody
+    | WeatherRequestBody
+    | WeatherCurrentBody
+    | WeatherUnavailableBody
     | MsgOutBody
     | LongStatusBody
     | ApprovalRequestBody
@@ -447,6 +586,7 @@ Body: TypeAlias = (
     | ClarifyResponseBody
     | CardStateBody
     | HudStateBody
+    | AgentStatusBody
     | SkillManifestBody
     | SkillCallBody
     | SkillResultBody
@@ -470,6 +610,11 @@ Frame: TypeAlias = (
     | AudioStartFrame
     | AudioChunkFrame
     | AudioEndFrame
+    | VoiceSessionFrame
+    | VoiceTokenFrame
+    | WeatherRequestFrame
+    | WeatherCurrentFrame
+    | WeatherUnavailableFrame
     | MsgOutFrame
     | LongStatusFrame
     | ApprovalRequestFrame
@@ -478,6 +623,7 @@ Frame: TypeAlias = (
     | ClarifyResponseFrame
     | CardStateFrame
     | HudStateFrame
+    | AgentStatusFrame
     | SkillManifestFrame
     | SkillCallFrame
     | SkillResultFrame
@@ -499,6 +645,8 @@ DEVICE_TO_SERVER: Final[frozenset[FrameType]] = frozenset({
     "audio.start",
     "audio.chunk",
     "audio.end",
+    "voice.session",
+    "weather.request",
     "approval.response",
     "clarify.response",
     "skill.manifest",
@@ -512,12 +660,16 @@ SERVER_TO_DEVICE: Final[frozenset[FrameType]] = frozenset({
     "welcome",
     "ping",
     "pong",
+    "voice.token",
+    "weather.current",
+    "weather.unavailable",
     "msg.out",
     "long.status",
     "approval.request",
     "clarify.request",
     "card.state",
     "hud.state",
+    "agent.status",
     "skill.call",
     "skill.cancel",
     "meeting.state",

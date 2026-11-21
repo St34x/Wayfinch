@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.384b (PS-30 Assistant, 10-phone-screens.md section 8): the words of the typed conversation. A lane refusal is
+     shown in words (CODE-DIFF 27), never as its code; agent text is never a key or a format argument but the
+     answer itself. -->
+<resources>
+    <string name="app_assistant_hint">Type a question</string>
+    <string name="app_assistant_send">Send</string>
+    <string name="app_assistant_sent">Sent</string>
+    <string name="app_assistant_not_sent">Not sent — %1$s</string>
+    <string name="app_assistant_retry">Retry</string>
+    <string name="app_assistant_empty_title">Ask on your glasses or type here</string>
+    <string name="app_assistant_empty_body">Answers stay on this phone.</string>
+    <string name="app_assistant_offline">No connection. Your question can be sent when the link is back.</string>
+    <string name="app_assistant_refused_unrouted">no agent takes this</string>
+    <string name="app_assistant_refused_forbidden">not allowed</string>
+    <string name="app_assistant_refused_other">not accepted</string>
+    <string name="app_assistant_asked">You asked: %1$s</string>
+    <string name="app_assistant_answer">Answer: %1$s</string>
+    <!-- The chat with the agent chip (design system 5.1): the field hint names the picked agent; the label line
+         above each message; the composer notices of a read-only agent and of a store that could not be read. -->
+    <string name="app_assistant_hint_agent">Message %1$s</string>
+    <string name="app_assistant_you">You</string>
+    <string name="app_assistant_label">%1$s · %2$s</string>
+    <string name="app_assistant_read_only">You can’t write to %1$s from this phone</string>
+    <string name="app_assistant_earlier_unreadable">Earlier messages could not be read</string>
+    <!-- The agent picker (the robot button of the top bar and its sheet): which agents are in the chat. A switch is
+         a filter inside what the server offers; the home agent is locked on, the last one on stays on. -->
+    <string name="app_agents_title">Agents</string>
+    <string name="app_agents_button">Agents, %1$d of %2$d on</string>
+    <string name="app_agents_home_hint">Home agent: voice and the glasses answer here</string>
+    <string name="app_agents_last_on">At least one agent stays on</string>
+    <string name="app_agents_offline">Showing the last known list</string>
+    <string name="app_agents_single">Your server offers one agent.</string>
+    <string name="app_agents_empty_title">No agents yet</string>
+    <string name="app_agents_empty_body">The list comes from your server when the phone connects.</string>
+    <string name="app_agents_new">New</string>
+    <string name="app_agents_new_summary">New · %1$s</string>
+</resources>

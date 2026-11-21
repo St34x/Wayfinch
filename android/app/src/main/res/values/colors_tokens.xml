@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.378: the light colours of the app theme, one entry per role of android/ui-tokens/tokens.json `color.phone`.
+     Resource XML cannot read a Kotlin constant, so these lines mirror the tokens; ThemeColoursMatchTokensTest fails when
+     one differs from the generated Color.Phone constant, and values-night/colors_tokens.xml mirrors Color.PhoneDark.
+     Screens never read these names: they read the semantic constants of :ui-tokens. Only themes.xml uses them. -->
+<resources>
+    <color name="token_background">#EEEEEE</color> <!-- ui-literal-ok: mirrors Color.Phone.BACKGROUND, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_surface">#FFFFFF</color> <!-- ui-literal-ok: mirrors Color.Phone.SURFACE, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_surface_variant">#E0E0E0</color> <!-- ui-literal-ok: mirrors Color.Phone.SURFACE_VARIANT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_on_surface">#111111</color> <!-- ui-literal-ok: mirrors Color.Phone.ON_SURFACE, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_muted">#616161</color> <!-- ui-literal-ok: mirrors Color.Phone.MUTED, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_outline">#808080</color> <!-- ui-literal-ok: mirrors Color.Phone.OUTLINE, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_outline_variant">#DDDDDD</color> <!-- ui-literal-ok: mirrors Color.Phone.OUTLINE_VARIANT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_accent">#111111</color> <!-- ui-literal-ok: mirrors Color.Phone.ACCENT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_on_accent">#FFFFFF</color> <!-- ui-literal-ok: mirrors Color.Phone.ON_ACCENT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_critical">#C62828</color> <!-- ui-literal-ok: mirrors Color.Phone.CRITICAL, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_attention">#FFF176</color> <!-- ui-literal-ok: mirrors Color.Phone.ATTENTION, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_icon_tint">#111111</color> <!-- ui-literal-ok: mirrors Color.Phone.ICON_TINT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_surface_well">#FFFFFF</color> <!-- ui-literal-ok: mirrors Color.Phone.SURFACE_WELL, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_slider_fill">#8F8F8F</color> <!-- ui-literal-ok: mirrors Color.Phone.SLIDER_FILL, pinned by ThemeColoursMatchTokensTest -->
+</resources>

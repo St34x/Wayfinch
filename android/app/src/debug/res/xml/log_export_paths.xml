@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The one path the log export shares (T1.246): files of cache/logs/, nothing else. -->
+<paths>
+    <cache-path
+        name="logs"
+        path="logs/" />
+</paths>

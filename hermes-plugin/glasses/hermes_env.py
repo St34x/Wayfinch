@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import stat
 import warnings
 from collections.abc import Container, Iterator, Mapping
@@ -25,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from .config_access import GATEWAY_ALLOW_ALL_ENV, HERMES_TRUTHY
+from .config_read import shown_path
 
 HOME_ENV = "HERMES_HOME"
 MAX_ENV_FILE_BYTES = 1 << 20
@@ -44,13 +46,40 @@ NOT_OVERLAID_NAMES = frozenset({
     "HERMES_MANAGED_DIR",
 })
 NOT_OVERLAID_PREFIXES = ("LD_", "DYLD_", "PYTHON", "XDG_", "HERMES_PLUGINS_")
+# ``$NAME`` (ASCII word characters) or ``${...}`` with any text up to a closing brace (an environment name can hold
+# other characters): CPython's ``_varpattern`` with the closing brace required, since ``${NAME`` is never expanded.
+# Tested on the text alone, whatever the environment holds.
+VARIABLE_REFERENCE = re.compile(r"\$(\w+|\{[^}]*\})", re.ASCII)
+
+
+def launch_home_text(home: Path) -> str:
+    """The exact ``HERMES_HOME`` text ``hermes_home_env`` sets."""
+    return str(Path(home).absolute())
+
+
+def home_text_problem(home: Path) -> str | None:
+    """Why ``--live`` refuses *home*, or ``None`` (T1.331). Pinned Hermes resolves ``HERMES_HOME`` with ``.strip()``
+    and ``expandvars`` (``hermes_constants.get_process_hermes_home``), while the static half reads
+    ``<home>/config.yaml`` literally: a text those two change would check another install than the one named. The
+    ``$NAME`` / ``${...}`` test is on the text alone (``VARIABLE_REFERENCE``), never on the environment: a name that
+    is unset here may be set by the ``.env`` the check overlays or by the environment Hermes starts with, and the
+    answer must not depend on a file that is read only after this test. The third step, ``expanduser``, cannot
+    change an absolute text (it only acts on a leading ``~``; ``absolute()`` puts the working directory in front),
+    so it is not tested. Needs no Hermes import and reads no file."""
+    text = launch_home_text(home)
+    if text == text.strip() and not VARIABLE_REFERENCE.search(text):
+        return None
+    return (
+        f"--live: Hermes would read the Hermes home {shown_path(home)} as another path (whitespace at its end, "
+        f"or a $VARIABLE in it) — pass a home without them (nothing was read)"
+    )
 
 
 @contextmanager
 def hermes_home_env(home: Path) -> Iterator[None]:
     """``HERMES_HOME=<home>`` in this process while the block runs (set before any Hermes import)."""
     before = os.environ.get(HOME_ENV)
-    os.environ[HOME_ENV] = str(Path(home).absolute())
+    os.environ[HOME_ENV] = launch_home_text(home)
     try:
         yield
     finally:

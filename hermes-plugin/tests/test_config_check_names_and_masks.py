@@ -99,7 +99,7 @@ def test_a_route_name_that_is_not_served_is_the_placeholder_whatever_it_looks_li
 
 
 def test_a_served_profile_named_like_a_value_stays_named_in_a_warning_line(tmp_path):
-    odd = admin.ProfileFacts("", "", GOOD.glasses_tools, GOOD.telegram_tools, 0, 300)  # no stt.provider: a warning
+    odd = admin.ProfileFacts("", "", GOOD.glasses_tools, GOOD.api_server_tools, 0, 300)  # no stt.provider: a warning
     facts = admin.HermesFacts(
         frozenset({"default", "workname"}),
         {"work": "workname"},

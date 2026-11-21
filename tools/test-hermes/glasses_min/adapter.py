@@ -84,7 +84,7 @@ class GlassesAdapter(BasePlatformAdapter):
 
     # -- lifecycle --------------------------------------------------------
     async def connect(self, *, is_reconnect: bool = False, **_kw) -> bool:
-        app = web.Application()
+        app = web.Application(client_max_size=1024**2)  # aiohttp default, explicit (T1.208c)
         app.router.add_get("/ws", self._ws_handler)
         app.router.add_get("/health", self._health)
         self._runner = web.AppRunner(app)
@@ -115,7 +115,7 @@ class GlassesAdapter(BasePlatformAdapter):
         if not self._token or request.headers.get("Authorization") != f"Bearer {self._token}":
             self._log(event="ws_reject", remote=request.remote)
             return web.Response(status=401, text="unauthorized")
-        ws = web.WebSocketResponse(heartbeat=30)
+        ws = web.WebSocketResponse(heartbeat=30, max_msg_size=4 * 1024**2)  # aiohttp default
         await ws.prepare(request)
         self._clients.add(ws)
         self._log(event="ws_connect", remote=request.remote)
@@ -199,7 +199,7 @@ class GlassesAdapter(BasePlatformAdapter):
             await ws.send_str(json.dumps({"type": "ack", "clarify_resolved": ok}))
         elif kind == "slash_confirm":
             # NB: base.py docstring names GatewayRunner._resolve_slash_confirm, which does not exist at
-            # d923a5eb48; the real resolver is tools.slash_confirm.resolve(session_key, confirm_id, choice).
+            # bf0203a794; the real resolver is tools.slash_confirm.resolve(session_key, confirm_id, choice).
             from tools import slash_confirm as _sc
 
             res = await _sc.resolve(frame["session_key"], frame["confirm_id"], frame["choice"])

@@ -75,9 +75,11 @@ remote "METHOD path" status ms
 - A request the HTTP parser refuses (garbage bytes, a bad method or version, an oversized or malformed header) is
   answered `400` with the status phrase only and writes one INFO access line, ` "UNKNOWN /" 400 0`, and one DEBUG line
   on `aiohttp.server` with the exception type only (`glasses ws: request refused by the HTTP parser (<type>)`).
-  Neither carries any text of the request. The tail a client pipelines behind a refused upgrade writes only the DEBUG
-  line (type only) and no access line, and it gets no answer: the upgrade's `401` is lost too, with no access line, and
-  the connection ends. The plugin does not bound how many such lines a peer can write; log volume control belongs to
+  Neither carries any text of the request. The tail a client pipelines behind a refused upgrade is answered the same
+  way, after the upgrade's own answer (`401`, `403`, `404` or `503`): the client reads that answer, then `400` with the
+  status phrase, and the connection ends. The tail writes the DEBUG line (type only) and a second access line of the
+  same form, ` "UNKNOWN /" 400 0`, after the upgrade's own. (aiohttp before 3.14.4 lost both answers and wrote no access
+  line for either.) The plugin does not bound how many such lines a peer can write; log volume control belongs to
   the edge (next item).
 - This log cannot attribute a flood to a client, and nothing in the plugin tries to. Attribution and per-client flood
   control belong to the edge: its own access log (client address, certificate fingerprint) and a `limit_req` zone. We
@@ -103,10 +105,12 @@ service only.
   algorithm but does not verify a CA certificate's self-signature; it relies on the file's owner and mode, since
   only the signer user can write it. A device certificate's signature is verified, with the key of the CA that issued
   it.
-- A refusal means no new device connection is accepted (the upgrade answers `401`). The plugin looks at
+- A refusal means no new device connection is accepted: for a refused `devices.json` the upgrade answers `503` with
+  `Retry-After: 5` (the phone backs off and reconnects by itself), for a refused `device-ca.pem` it answers `401` (no
+  device certificate can be verified). The plugin looks at
   `device-ca.pem` again at most once a second and re-reads it when it changed, so a CA added or removed by a rotation
-  counts without a restart. Cutting sessions that are already live when a file turns bad is the watcher of T1.63a,
-  not built yet.
+  counts without a restart. A `devices.json` that turns bad cuts every live session with `1001` (T1.63c); a
+  `device-ca.pem` that turns bad refuses new connections only, sessions already live stay up.
 
 ## Open edge items
 

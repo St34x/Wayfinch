@@ -1,0 +1,49 @@
+import os
+import pathlib
+import shutil
+from pathlib import Path
+
+
+async def handler(request, ws, conn, websocket, req, self):
+    name = request.match_info["name"]
+    with open(name) as handle:  # hit
+        first = handle.read()
+    other = Path(request.query.get("dir"))  # hit
+    joined = os.path.join("/srv", await ws.receive_str())  # hit
+    under = Path("/srv") / request.match_info["f"]  # hit
+    nested = Path("/srv").joinpath(request.cookies.get("c"))  # hit
+    form = await request.post()
+    fd = os.open(form["f"], os.O_RDONLY)  # hit
+    body = await request.content.read(64)
+    leaf = Path("/srv") / "in" / body.decode()  # hit
+    async for message in conn.ws:
+        open(message.data)  # hit
+    open(request.match_info.get("a"))  # hit
+    open(request.query["a"])  # hit
+    open(request.headers["a"])  # hit
+    open(request.headers.get("a"))  # hit
+    open(request.cookies["a"])  # hit
+    open(request.rel_url.path)  # hit
+    open(request.path_qs)  # hit
+    open(request.raw_path)  # hit
+    open(request.path)  # hit
+    open(await request.json())  # hit
+    open(await request.text())  # hit
+    open(await request.read())  # hit
+    open(await request.multipart())  # hit
+    open(req.query["a"])  # hit
+    open(self.request.query["a"])  # hit
+    open(await ws.receive())  # hit
+    open(await ws.receive_json())  # hit
+    open(await ws.receive_bytes())  # hit
+    async for frame in ws:
+        open(frame.data)  # hit
+    async for frame in websocket:
+        open(frame.data)  # hit
+    async for frame in conn._ws:
+        open(frame.data)  # hit
+    async for frame in conn.websocket:
+        open(frame.data)  # hit
+    pathlib.Path(request.query["b"])  # hit
+    shutil.rmtree(request.query["b"])  # hit
+    return first, other, joined, under, nested, fd, leaf

@@ -67,21 +67,36 @@ def schema_types(spec: object) -> Iterator[str]:
 def integer_slots(value: object, path: str, frame_type: str) -> Iterator[tuple[str, list[Any] | dict[str, Any], Any]]:
     """(path, container, key) of every int outside the open objects of a decoded frame."""
     open_paths = {f"body.{p.removesuffix('[]')}" for owner, p in envelope_rules.OPEN_FIELDS if owner == frame_type}
+    open_paths |= {f"body.{key}" for owner, key in envelope_rules.NUMBER_FIELDS if owner == frame_type}  # data
     if path in open_paths:
         return
     items = value.items() if isinstance(value, dict) else enumerate(value) if isinstance(value, list) else []
     for key, child in items:
         child_path = f"{path}.{key}" if isinstance(key, str) else path + "[]"
         child_path = child_path.removeprefix(".")
+        if child_path in open_paths:
+            continue
         if isinstance(child, int) and not isinstance(child, bool):
             yield child_path, value, key
         else:
             yield from integer_slots(child, child_path, frame_type)
 
 
-def test_schema_types_no_field_as_number() -> None:
-    # The rule "no float outside the open objects" equals "integer fields hold integer literals" only while this holds.
-    assert "number" not in set(schema_types(SCHEMA))
+def schema_number_fields() -> set[tuple[str, str]]:
+    """(frame type, body key) of every property the schema types ``number``."""
+    found = set()
+    for name, spec in SCHEMA["$defs"].items():
+        for key, child in spec.get("properties", {}).items():
+            if name.startswith("body.") and child.get("type") == "number":
+                found.add((name.removeprefix("body."), key))
+    return found
+
+
+def test_schema_types_number_only_on_the_listed_number_fields() -> None:
+    # The rule "no float outside the open objects and the number fields" equals "integer fields hold integer
+    # literals" only while every number-typed property is a top-level body key listed in NUMBER_FIELDS.
+    assert sum(kind == "number" for kind in schema_types(SCHEMA)) == len(envelope_rules.NUMBER_FIELDS)
+    assert schema_number_fields() == set(envelope_rules.NUMBER_FIELDS)
 
 
 def test_every_integer_field_of_the_schema_refuses_a_float_spelling() -> None:
@@ -92,8 +107,10 @@ def test_every_integer_field_of_the_schema_refuses_a_float_spelling() -> None:
     mutated = set()
     hint_with_ttl = load("valid/meeting.hint.json")
     hint_with_ttl["body"]["ttlMs"] = 10_000  # the one optional integer field no valid fixture sets
+    msg_in_part = load("valid/msg.in.json")
+    msg_in_part["body"] |= {"part": 0, "final": False}  # T1.454: part 0 of a multi-part text (no fixture sets it)
     frames = [load(f"valid/{path.name}") for path in sorted((PROTOCOL / "fixtures" / "valid").glob("*.json"))]
-    for frame in [*frames, hint_with_ttl]:
+    for frame in [*frames, hint_with_ttl, msg_in_part]:
         from_device = "seq" not in frame and frame["type"] not in UNNUMBERED_S2D
         assert violation(frame, from_device=from_device) is None, frame["type"]
         for slot, container, key in list(integer_slots(frame, "", frame["type"])):

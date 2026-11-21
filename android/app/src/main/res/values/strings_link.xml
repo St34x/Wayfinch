@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- T1.345: the link notification text, the battery levels like the vendor app's (design/always-on-link.md 8.2).
+         Number placeholders only; an unknown level is an em dash. The title is the app name. -->
+    <string name="app_link_battery_g2">G2: %1$d%%</string>
+    <string name="app_link_battery_g2_unknown">G2: —</string>
+    <string name="app_link_battery_r1">R1: %1$d%%</string>
+    <string name="app_link_battery_r1_unknown">R1: —</string>
+    <!-- T1.450 (spec B-22): the glasses link state as the notification text while the glasses are wanted; the wait
+         is a number placeholder only. Connected keeps the battery levels after it. -->
+    <string name="app_link_glasses_connected">Connected</string>
+    <string name="app_link_glasses_connecting">Connecting</string>
+    <string name="app_link_glasses_reconnecting">Reconnecting</string>
+    <string name="app_link_glasses_reconnecting_in">Reconnecting in %1$d s</string>
+    <!-- T1.450 (spec B-31): the retry wait with the cause of the last link end (one of the cause words below). -->
+    <string name="app_link_glasses_reconnecting_after">Reconnecting after %1$s, next try in %2$d s</string>
+    <string name="app_link_glasses_cause_signal">signal loss</string>
+    <string name="app_link_glasses_cause_glasses">the glasses ended the link</string>
+    <string name="app_link_glasses_cause_no_reply">no reply from the glasses</string>
+    <string name="app_link_glasses_cause_timeout">a connect step timed out</string>
+    <string name="app_link_glasses_cause_setup">a link setup error</string>
+    <string name="app_link_glasses_waiting">Waiting for glasses</string>
+    <string name="app_link_glasses_close_vendor_app">Close the Even app</string>
+    <string name="app_link_glasses_pair_first">Pair the glasses first</string>
+    <string name="app_link_glasses_with_battery">%1$s · %2$s</string>
+    <!-- CASE-STATE: while the glasses sit in the charging case on a live link (the 0x81 caseInfo said docked), the
+         notification says this instead of the link word; the level is the glasses' own (settings field 12), charging
+         their own (field 13). Without a known level the two short forms. -->
+    <string name="app_link_glasses_in_case_charging_level">In case · charging %1$d%%</string>
+    <string name="app_link_glasses_in_case_level">In case · %1$d%%</string>
+    <string name="app_link_glasses_in_case_charging">In case · charging</string>
+    <string name="app_link_glasses_in_case">In case</string>
+    <!-- CASE-CHARGE: the same in-case state with the case's own charge known (the last caseInfo's soc while docked):
+         the In case words (%1$s: In case, or In case · charging), then the glasses level G and the case level C;
+         with no glasses level only C. Out of the case or without a case level these are never used. -->
+    <string name="app_link_glasses_in_case_levels">%1$s · G %2$d%% · C %3$d%%</string>
+    <string name="app_link_glasses_in_case_case_level">%1$s · C %2$d%%</string>
+</resources>

@@ -240,7 +240,7 @@ def test_unknown_keys_warn_but_stay_valid(no_allow_all):
 
 def test_keys_injected_by_hermes_are_silent():
     # The gateway sets these in every PlatformConfig.extra before building the adapter
-    # (gateway/run_adapters.py:_instantiate_adapter at d923a5eb48).
+    # (gateway/run_adapters.py:_instantiate_adapter at bf0203a794).
     result = gcfg.check({"group_sessions_per_user": True, "thread_sessions_per_user": False})
     assert result.errors == [] and result.warnings == []
 

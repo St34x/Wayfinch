@@ -42,12 +42,19 @@ internal fun mergedManifest(): String = propertyFile("sat.mergedManifest").readT
 
 internal fun appXml(name: String): String = File(androidRoot, "app/src/main/res/xml/$name").readText()
 
-/** Every file under android/ outside build output and Gradle caches. */
-internal fun sourceFiles(): Sequence<File> =
-    androidRoot
+/**
+ * Every file under [root] (android/) outside Gradle's output and caches. A directory called `build` is output only
+ * next to a build.gradle.kts (a module's own build dir): a Kotlin package may be called `build`.
+ */
+internal fun sourceFiles(root: File = androidRoot): Sequence<File> =
+    root
         .walkTopDown()
-        .onEnter { it.name != "build" && it.name != ".gradle" && it.name != ".kotlin" }
+        .onEnter { !isGradleOutput(it) }
         .filter { it.isFile }
+
+private fun isGradleOutput(dir: File): Boolean =
+    dir.name == ".gradle" || dir.name == ".kotlin" ||
+        (dir.name == "build" && File(dir.parentFile, "build.gradle.kts").isFile)
 
 /** Replaces exactly one occurrence; a planted negative that matches nothing would test nothing. */
 internal fun String.plant(

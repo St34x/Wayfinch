@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Test catalog, not shipped: Russian, to prove the one/few/many plural row and the parity check. -->
+<resources>
+    <string name="weekday_mon">Пн</string>
+    <string name="weekday_tue">Вт</string>
+    <string name="weekday_wed">Ср</string>
+    <string name="weekday_thu">Чт</string>
+    <string name="weekday_fri">Пт</string>
+    <string name="weekday_sat">Сб</string>
+    <string name="weekday_sun">Вс</string>
+    <string name="no_tasks">Нет задач</string>
+    <string name="add_tasks_in_app">Добавьте задачи в приложении</string>
+    <string name="alarm">Будильник %1$s</string>
+    <string name="due_tomorrow">Завтра, %1$s</string>
+    <string name="no_value">--</string>
+    <plurals name="seconds">
+        <item quantity="one">%1$d секунда</item>
+        <item quantity="few">%1$d секунды</item>
+        <item quantity="many">%1$d секунд</item>
+        <item quantity="other">%1$d секунды</item>
+    </plurals>
+</resources>

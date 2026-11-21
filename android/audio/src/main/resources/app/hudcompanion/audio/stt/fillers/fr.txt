@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# French fillers: only sounds that are never a word in ru, uk, en or fr. One base spelling per line, lower case,
+# whole word; held letters (euhhh, euuh, hummm) are the filter's rule.
+# NOT here on purpose: "ben", "bah", "bon", "quoi", "genre", "alors" (real words); "hum" (the English verb "to hum":
+# the tables are applied together; "humm" and longer stay fillers); "mm" (millimetres).
+euh
+heu
+humm
+mmm

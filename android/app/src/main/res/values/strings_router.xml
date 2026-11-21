@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.382a (PS-00): the launcher slot (shell MainActivity) opens the class named by shell_start_screen in EVERY build:
+     the router. It overrides the empty default of the shell library; no other source set may name it (release was
+     the build that opened nothing, H-25). router_home_screen is the one constant for the enrolled target: the
+     shell (T1.382b) in every build (T1.383a removed the debug override that named the Prototype screen). -->
+<resources>
+    <string name="shell_start_screen" translatable="false">app.hudcompanion.ui.RouterActivity</string>
+    <string name="router_home_screen" translatable="false">app.hudcompanion.ui.ShellActivity</string>
+</resources>

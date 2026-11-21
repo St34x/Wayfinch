@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "weather.request",
+  "ts": "2026-11-16T18:00:00Z",
+  "body": {
+    "lat": 48.86,
+    "lon": 2.35
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "agent.status",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "chatId": "glasses:assistant",
+    "state": "tool",
+    "step": {
+      "n": 0,
+      "of": 3
+    }
+  }
+}

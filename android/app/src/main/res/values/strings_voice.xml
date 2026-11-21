@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- I-15, I-15b (v4): the Voice page of Settings (the row Filler words, the Even AI window and the speech key wait), its sub-page Filler words (the
+     master switch, one row per language of the roster, Add language), the Add language sheet, the Other language page and the page of one
+     language's filler words. Language names come from the platform. -->
+<resources>
+    <string name="app_settings_voice">Voice</string>
+    <string name="app_voice_title">Voice</string>
+    <string name="app_voice_filler_row">Filler words</string>
+    <plurals name="app_voice_filler_value_on">
+        <item quantity="one">On · %1$d language</item>
+        <item quantity="other">On · %1$d languages</item>
+    </plurals>
+    <string name="app_voice_filler_value_none">On · no language</string>
+    <string name="app_voice_filler_value_off">Off</string>
+    <string name="app_voice_filter">Remove filler words</string>
+    <string name="app_voice_filter_on">Sounds like “uh” are taken out of what you say</string>
+    <string name="app_voice_filter_off">Everything you say is kept as spoken</string>
+    <string name="app_voice_empty_master_sum">Nothing is taken out until you add a language</string>
+    <string name="app_voice_languages_header">Languages</string>
+    <plurals name="app_voice_lang_words">
+        <item quantity="one">%1$d word</item>
+        <item quantity="other">%1$d words</item>
+    </plurals>
+    <string name="app_voice_lang_words_off">Off · %1$s</string>
+    <string name="app_voice_lang_words_none">No words yet</string>
+    <string name="app_voice_empty_row">No languages yet</string>
+    <string name="app_voice_empty_row_sum">Add one to choose which filler words are removed</string>
+    <string name="app_voice_languages_note">Turn a language on to remove its filler words. Open it to see or change its words.</string>
+    <string name="app_voice_add_title">Add language</string>
+    <string name="app_voice_add_close">Close</string>
+    <string name="app_voice_add_search">Search languages</string>
+    <string name="app_voice_add_added">Added</string>
+    <string name="app_voice_add_other">Other…</string>
+    <string name="app_voice_add_none">No language found</string>
+    <string name="app_voice_other_title">Other language</string>
+    <string name="app_voice_other_field">Language code</string>
+    <string name="app_voice_other_name">%1$s · %2$s</string>
+    <string name="app_voice_other_note">Type a language code such as sv or pt-BR. Only the language part counts, so pt-BR and pt share one list of words.</string>
+    <string name="app_voice_other_err_code">Not a language code</string>
+    <string name="app_voice_window_header">Even AI window</string>
+    <string name="app_voice_continue">Keep listening after an answer</string>
+    <string name="app_voice_continue_on">The window stays open for your next question</string>
+    <string name="app_voice_continue_off">The window closes after the answer</string>
+    <string name="app_voice_follow_up">Close after silence</string>
+    <string name="app_voice_reply_hold">Answer stays on screen</string>
+    <string name="app_voice_beat">Keep the window alive</string>
+    <string name="app_voice_beat_on">A keep-alive signal goes to the glasses every 4 s while the window is open</string>
+    <string name="app_voice_beat_off">No keep-alive signal while the window is open</string>
+    <string name="app_voice_stt_header">Speech recognition</string>
+    <string name="app_voice_key_wait">Wait for the speech key</string>
+    <string name="app_voice_seconds">%1$d s</string>
+    <string name="app_voice_never">Never</string>
+    <string name="app_voice_words_title">%1$s filler words</string>
+    <string name="app_voice_words_note">Only the words in this list are removed while the filter is on. Words you add stay on this phone.</string>
+    <string name="app_voice_words_header">Words</string>
+    <string name="app_voice_lang_use">Use this language</string>
+    <string name="app_voice_lang_use_on">Its words are removed from what you say</string>
+    <string name="app_voice_lang_use_off">Its words stay saved but nothing is removed</string>
+    <string name="app_voice_restore_row">Restore default words</string>
+    <plurals name="app_voice_restore_sum">
+        <item quantity="one">Back to the %1$d word the app came with</item>
+        <item quantity="other">Back to the %1$d words the app came with</item>
+    </plurals>
+    <string name="app_voice_restore_title">Restore %1$s default words?</string>
+    <plurals name="app_voice_restore_body">
+        <item quantity="one">The list goes back to the %1$d word the app came with. Words you added are deleted. Words you deleted come back.</item>
+        <item quantity="other">The list goes back to the %1$d words the app came with. Words you added are deleted. Words you deleted come back.</item>
+    </plurals>
+    <string name="app_voice_restore_confirm">Restore</string>
+    <string name="app_voice_lang_remove_row">Remove language</string>
+    <string name="app_voice_lang_remove_title">Remove %1$s?</string>
+    <plurals name="app_voice_lang_remove_body">
+        <item quantity="one">The %1$d word of %2$s is deleted from this phone, and %2$s leaves the list. If you add %2$s again, its default words come back.</item>
+        <item quantity="other">The %1$d words of %2$s are deleted from this phone, and %2$s leaves the list. If you add %2$s again, its default words come back.</item>
+    </plurals>
+    <plurals name="app_voice_lang_remove_body_none">
+        <item quantity="one">The %1$d word of %2$s is deleted from this phone, and %2$s leaves the list. If you add it again, the list starts empty.</item>
+        <item quantity="other">The %1$d words of %2$s are deleted from this phone, and %2$s leaves the list. If you add it again, the list starts empty.</item>
+    </plurals>
+    <string name="app_voice_lang_remove_body_empty">%1$s leaves the list. You can add it again.</string>
+    <string name="app_voice_words_none">No words added yet</string>
+    <string name="app_voice_words_remove">Remove</string>
+    <string name="app_voice_words_field">New word</string>
+    <string name="app_voice_words_add">Add</string>
+    <string name="app_voice_words_err_empty">Type a word first</string>
+    <string name="app_voice_words_err_invalid">Letters, digits, apostrophe and hyphen only</string>
+    <string name="app_voice_words_err_known">Already in the list</string>
+</resources>

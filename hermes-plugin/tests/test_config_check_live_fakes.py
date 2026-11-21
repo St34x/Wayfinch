@@ -20,7 +20,7 @@ GOOD = admin.ProfileFacts(
     stt_provider="local",
     stt_language="",
     glasses_tools=frozenset({"web"}),
-    telegram_tools=frozenset({"web"}),
+    api_server_tools=frozenset({"web"}),
     clarify_timeout=0,
     approvals_timeout=300,
 )
@@ -65,9 +65,11 @@ def test_unset_stt_provider_is_a_warning_not_an_error(tmp_path):
 
 
 def test_profile_problems_returns_errors_and_warnings_apart():
-    report = admin.profile_problems("work", replace(GOOD, stt_provider="", clarify_timeout=5), ["fr"])
-    assert len(report.warnings) == 1 and len(report.errors) == 1
-    assert "clarify timeout resolves to a positive number" in report.errors[0]
+    odd = replace(GOOD, stt_provider="", clarify_timeout=5, approvals_timeout=0)
+    report = admin.profile_problems("work", odd, ["fr"])
+    assert len(report.warnings) == 2 and len(report.errors) == 1
+    assert "approvals.timeout resolves to 0" in report.errors[0]
+    assert any("clarify timeout resolves to a positive number" in line for line in report.warnings)
 
 
 # -- (d) the Hermes home of --live ------------------------------------------------------------------------

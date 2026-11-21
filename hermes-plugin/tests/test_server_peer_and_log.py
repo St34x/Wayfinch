@@ -119,7 +119,7 @@ def test_the_peer_check_runs_before_the_gate_the_registry_and_the_revocation_che
             await ws.close()
 
     asyncio.run(asyncio.wait_for(main(), 10))
-    assert events == ["peer", "cert", "gate", "lookup", "is_revoked"]
+    assert events == ["peer", "cert", "gate", "lookup", "is_revoked", "is_revoked"]  # the 2nd: after admit (T1.63a)
 
 
 def test_build_runner_keeps_handler_cancellation_off(tmp_path):

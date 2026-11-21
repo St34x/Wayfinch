@@ -9,6 +9,8 @@ import asyncio
 import base64
 import ipaddress
 import os
+import threading
+import time
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -28,6 +30,7 @@ SIG = base64.b64encode(b"sig-sentinel-bytes").decode()
 BODY = {"spki": SPKI, "code": CODE, "signature": SIG}
 SUBMITTED = (SPKI, CODE, SIG)
 JSON = {"Content-Type": "application/json"}
+PREFIX = "glasses-enroll"  # the relay's worker thread names
 
 
 @dataclass(frozen=True)
@@ -115,3 +118,38 @@ async def status_of(relay: EnrollRelay, request: web.Request) -> int:
         return (await relay.handle(request)).status
     except web.HTTPException as refused:
         return refused.status
+
+
+# glasses-enroll threads that other tests left behind (idle pools not yet collected)
+EARLIER: set[threading.Thread] = set()  # by object, not ident: an exited thread's ident can be reused
+
+
+def enroll_threads() -> list[threading.Thread]:
+    return [t for t in threading.enumerate() if t.name.startswith(PREFIX) and t.is_alive() and t not in EARLIER]
+
+
+def wait_no_enroll_threads(timeout_s: float = 3.0) -> bool:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        if not enroll_threads():
+            return True
+        time.sleep(0.02)
+    return not enroll_threads()
+
+
+async def wait_for_calls(fake: fake_signer.FakeSigner, count: int) -> None:
+    for _ in range(500):
+        if len(fake.requests) >= count:
+            return
+        await asyncio.sleep(0.01)
+    pytest.fail("the fake signer never saw the calls")
+
+
+@pytest.fixture(autouse=True)
+def no_enroll_thread_left_behind() -> Iterator[None]:
+    """Autouse only in a test module that binds it (``no_enroll_thread_left_behind = enroll_helpers.no_enroll_...``):
+    every ``glasses-enroll`` thread a test starts must be gone a moment after it ends."""
+    EARLIER.clear()
+    EARLIER.update(t for t in threading.enumerate() if t.name.startswith(PREFIX))
+    yield
+    assert wait_no_enroll_threads(), "a test left a glasses-enroll thread running"

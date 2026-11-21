@@ -11,6 +11,28 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <!-- Normal-protection prerequisite of the connectedDevice service type. -->
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!-- T1.374 (R1-4): the link service watches the default network while the link runs, so a returned network
+         makes one attempt now instead of after the rest of the backoff wait. Normal protection, no user prompt. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- T1.345: the link notification is visible only when the user allows it. [operator 2026-11-04] Asked in context on
+         the enrolment success screen; fallback: once on the Settings -> Link page. Denied: the service still runs. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- T1.346 (decision D3): the opt-in "Start after restart" (OFF by default) needs the boot broadcast. Normal
+         protection, no user prompt. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- T1.450: the glasses link in every build (release included): connect to the two bonded arms; scan never
+         derives a location. A partial wake lock only while a voice turn or answer is sent; the battery-optimisation
+         exemption is asked once, with a one-line reason, on the first glasses Connect. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- WEATHER-PHONE (operator 2026-11-16): the place of the weather, coarse only (rounded to 2 decimals, about 1 km,
+         before it leaves the location code), while the app or the link runs; no fine and no background location.
+         Asked in context on the Settings row "Weather location"; denied: the weather corner shows `- -`. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- androidx.core's guard permission for unexported dynamic receivers matters below API 33 only (minSdk 37). -->
     <permission
         android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
@@ -23,14 +45,19 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
         android:label="${appName}"
         android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:taskAffinity="">
+        android:taskAffinity=""
+        android:theme="@style/Theme.Wayfinch">
 
-        <!-- Slot: enrolment (T1.23b replaces the placeholder; only the wayfinch://enroll VIEW filter). -->
+        <!-- Slot: enrolment (T1.23b replaces the placeholder; only the wayfinch://enroll VIEW filter). Not in the recents
+             list (SEC I-2 of the T1.23k gate, T1.23m): the one-time link cannot be reopened from there. -->
         <activity
             android:name=".enroll.EnrollActivity"
+            android:excludeFromRecents="true"
             android:exported="true"
             android:screenOrientation="portrait">
             <intent-filter>
@@ -43,7 +70,28 @@
             </intent-filter>
         </activity>
 
-        <!-- Slot: link service (T1.25a; exported="false", type connectedDevice only, SAT-PL-80). -->
+        <!-- Link service (M45c, T1.343): exported="false", no intent filter, no own process, type connectedDevice only
+             (SAT-PL-80). It owns the link while the user wants it and holds the process while an enrolment waits.
+             T1.450 (TO-4): connectedDevice is also the type of the voice chain. The audio comes from the glasses over
+             BLE (LC3 decoded in the app), not from the phone microphone, so no microphone type and no RECORD_AUDIO:
+             claiming one would misstate what the app records. The Soniox socket needs network, which a process with
+             a foreground service keeps in Doze; the CPU stays awake for the turn by the turn's wake lock (B-24). -->
+        <service
+            android:name=".service.LinkService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <!-- T1.346 (SAT-PL-80, -83, SEC-SPEC-17): the boot / update receiver. exported="false": both actions are
+             protected broadcasts the system sends, so no other app can reach it; it starts LinkService only when the
+             opt-in is on, the link is wanted and the phone is enrolled and not revoked. -->
+        <receiver
+            android:name=".service.boot.BootRestartReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Library components the app does not use (SAT-PL-01, -02). Without androidx.startup nothing is started at
              process start: no ProcessLifecycleOwner (lifecycle-process), EmojiCompat or ProfileInstaller
@@ -56,6 +104,22 @@
             android:name="androidx.profileinstaller.ProfileInstallReceiver"
             tools:ignore="MissingClass"
             tools:node="remove" />
+
+        <!-- T1.382a (PS-00): the launch router of every build, opened by the launcher slot (shell MainActivity, the one
+             MAIN/LAUNCHER entry) by class name. Router, its F6 screen and the shell (T1.382b, the enrolled target of
+             a release build): not exported, no intent filter, they read nothing they were started with. -->
+        <activity
+            android:name=".ui.RouterActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.StorageErrorActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.ShellActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
         <!-- Slot: onboarding (T1.30). -->
 

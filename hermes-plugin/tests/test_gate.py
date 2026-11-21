@@ -78,9 +78,9 @@ def install():
 
 
 def test_the_gate_asks_hermes_for_the_served_profiles_only(install):
-    hermes = install(Hermes({"default": {}, "dev": {}}))
+    hermes = install(Hermes({"default": {}, "work": {}}))
     labels = [label for label, _ in gate.sources()]
-    assert labels == ["process environment", "active scope", "profile default", "profile dev"]
+    assert labels == ["process environment", "active scope", "profile default", "profile work"]
     assert hermes.calls == [(True, False, False)]
 
 
@@ -91,9 +91,9 @@ def test_a_parked_or_standalone_profile_with_allow_all_does_not_refuse(install, 
 
 
 def test_a_served_profile_with_allow_all_still_refuses(install):
-    install(Hermes({"default": {}, "dev": OPEN}, parked={"beta": OPEN}))
+    install(Hermes({"default": {}, "work": OPEN}, parked={"beta": OPEN}))
     (problem,) = gate.violations()
-    assert problem.startswith("profile dev: GLASSES_ALLOW_ALL_USERS is set")
+    assert problem.startswith("profile work: GLASSES_ALLOW_ALL_USERS is set")
 
 
 def test_a_wildcard_allowlist_in_a_served_profile_still_refuses(install):
@@ -103,7 +103,7 @@ def test_a_wildcard_allowlist_in_a_served_profile_still_refuses(install):
 
 
 def test_a_profile_problem_says_the_switch_can_be_removed_from_that_profile(install):
-    install(Hermes({"dev": OPEN}))
+    install(Hermes({"work": OPEN}))
     (problem,) = gate.violations()
     assert problem.endswith("or remove the switch from that profile")
 
@@ -117,7 +117,7 @@ def test_the_process_environment_problem_names_no_profile(monkeypatch):
 
 def test_no_value_reaches_a_message(install, monkeypatch):
     monkeypatch.setenv("GLASSES_ALLOWED_USERS", f"{SENTINEL},*")
-    install(Hermes({"dev": {"GLASSES_ALLOW_ALL_USERS": SENTINEL, "GATEWAY_ALLOWED_USERS": f"*,{SENTINEL}"}}))
+    install(Hermes({"work": {"GLASSES_ALLOW_ALL_USERS": SENTINEL, "GATEWAY_ALLOWED_USERS": f"*,{SENTINEL}"}}))
     problems = gate.violations()
     assert len(problems) >= 3
     assert not any(SENTINEL in p for p in problems), problems
@@ -148,7 +148,7 @@ def counting_sources(monkeypatch, scope=None):
     def sources():
         calls["n"] += 1
         calls["threads"].add(threading.get_ident())
-        return [("process environment", environ_reader()), ("profile dev", lambda name: (scope or {}).get(name, ""))]
+        return [("process environment", environ_reader()), ("profile work", lambda name: (scope or {}).get(name, ""))]
 
     monkeypatch.setattr(gate, "sources", sources)
     return calls
@@ -173,7 +173,7 @@ def test_gate_ok_refuses_while_a_served_scope_is_open_and_logs_no_value(adapter_
     with caplog.at_level(logging.WARNING, logger=ADAPTER_MODULE):
         assert adapter.gate_ok() is False
         assert adapter.gate_ok() is False
-    assert "refusing: profile dev: GLASSES_ALLOW_ALL_USERS is set" in caplog.text
+    assert "refusing: profile work: GLASSES_ALLOW_ALL_USERS is set" in caplog.text
     assert SENTINEL not in caplog.text
 
 

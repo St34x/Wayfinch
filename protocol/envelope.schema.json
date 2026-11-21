@@ -25,6 +25,11 @@
         "audio.start",
         "audio.chunk",
         "audio.end",
+        "voice.session",
+        "voice.token",
+        "weather.request",
+        "weather.current",
+        "weather.unavailable",
         "msg.out",
         "long.status",
         "approval.request",
@@ -33,6 +38,7 @@
         "clarify.response",
         "card.state",
         "hud.state",
+        "agent.status",
         "skill.manifest",
         "skill.call",
         "skill.result",
@@ -49,7 +55,7 @@
       "$ref": "#/$defs/timestamp"
     },
     "seq": {
-      "description": "Server-to-device outbox sequence; per-device monotonic; acked by the device. Required on S→D-only types except `welcome`; forbidden on D→S-only types, on `ping`/`pong` (keepalives are never outboxed) and on `welcome` (the session reply is outside the numbering, never outboxed); optional on `error` (an S→D `error` with `seq` is outboxed, one without is connection-scoped; a D→S `error` never has `seq` — the codec enforces direction).",
+      "description": "Server-to-device outbox sequence; per-device monotonic; acked by the device. Required on S→D-only types except `welcome`, `agent.status`, `voice.token` and the `weather.*` answers; forbidden on D→S-only types, on `ping`/`pong` (keepalives are never outboxed) on `welcome` (the session reply is outside the numbering, never outboxed), on `agent.status` (ephemeral, never outboxed) on `voice.token` (a one-capture secret, never outboxed, never replayed) and on `weather.current` / `weather.unavailable` (live answers to one `weather.request`, never outboxed); optional on `error` (an S→D `error` with `seq` is outboxed, one without is connection-scoped; a D→S `error` never has `seq` — the codec enforces direction).",
       "type": "integer",
       "minimum": 1,
       "maximum": 9007199254740991
@@ -115,6 +121,7 @@
               "audio.start",
               "audio.chunk",
               "audio.end",
+              "voice.session",
               "approval.response",
               "clarify.response",
               "skill.manifest",
@@ -124,7 +131,12 @@
               "meeting.control",
               "ping",
               "pong",
-              "welcome"
+              "welcome",
+              "agent.status",
+              "voice.token",
+              "weather.request",
+              "weather.current",
+              "weather.unavailable"
             ]
           }
         },
@@ -315,6 +327,101 @@
       "if": {
         "properties": {
           "type": {
+            "const": "voice.session"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body.voice.session"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "voice.token"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body.voice.token"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "weather.request"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body.weather.request"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "weather.current"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body.weather.current"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "weather.unavailable"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body.weather.unavailable"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
             "const": "msg.out"
           }
         },
@@ -459,6 +566,25 @@
         "properties": {
           "body": {
             "$ref": "#/$defs/body.hud.state"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "agent.status"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body.agent.status"
           }
         }
       }
@@ -711,6 +837,15 @@
         "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
       }
     },
+    "providerErrorCode": {
+      "description": "Closed list of `error.code` values for a provider failure (connection-scoped `error`, no `seq`); any other provider failure is `provider_error`. The device maps the code to its word; `message` is for logs only.",
+      "enum": [
+        "rate_limited",
+        "out_of_credits",
+        "provider_down",
+        "provider_error"
+      ]
+    },
     "skillName": {
       "description": "Skill id, e.g. `audio.volume_set`.",
       "type": "string",
@@ -746,6 +881,38 @@
         "high"
       ]
     },
+    "sttProvider": {
+      "description": "Streaming speech-to-text provider id (the phone-direct voice path). Exactly one value today: a new provider is a schema change, because the phone must know its protocol and declare its host.",
+      "const": "soniox"
+    },
+    "sttEndpoint": {
+      "description": "Provider WebSocket endpoint: `wss://`, a lower-case host name (no port, no userinfo) and an optional path; no query, no fragment. Only a shape bound: the phone connects only to a host the owning module declares, whatever the server sends.",
+      "type": "string",
+      "maxLength": 207,
+      "pattern": "^wss://[a-z0-9][a-z0-9.-]{1,98}[a-z0-9](/[A-Za-z0-9._~/-]{0,100})?$",
+      "not": {
+        "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+      }
+    },
+    "sttToken": {
+      "description": "SECRET: the provider's temporary key for one capture (16-512 ASCII characters of `A-Za-z0-9._~+/=:-`). Held in RAM only, never logged or stored by either stack, never echoed in an error. `x-secret` marks it for the code generator: the generated Kotlin class holding it prints `<redacted>` in place of the value.",
+      "x-secret": true,
+      "type": "string",
+      "maxLength": 512,
+      "pattern": "^[A-Za-z0-9._~+/=:-]{16,512}$",
+      "not": {
+        "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+      }
+    },
+    "sttModel": {
+      "description": "Provider model id, e.g. a real-time model name.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9._-]{1,64}$",
+      "not": {
+        "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+      }
+    },
     "base64Chunk": {
       "description": "Standard base64 with padding. ≤31744 chars (23808 audio bytes), so the whole frame stays ≤32 KiB.",
       "type": "string",
@@ -769,7 +936,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 255,
-          "description": "Highest protocol major the device supports."
+          "description": "Highest protocol level the device supports (the envelope `v` stays 1): 1 = envelope v1; 2 = v1 and the device reads the optional `msg.out.agent` and `welcome.agents`."
         },
         "lastAckedSeq": {
           "type": "integer",
@@ -863,6 +1030,48 @@
           "minimum": 0,
           "maximum": 9007199254740991,
           "description": "`seq` of the first frame the server replays on this connection; when nothing is queued, the next `seq` it will assign."
+        },
+        "agents": {
+          "description": "Optional, server-written: the Hermes profile that answers on each lane of the device (the route of chat `glasses:<lane>`; no route = the default profile), at most one item per lane, each lane one of `lanes`. Absent = the device knows no names and shows the lane. Sent only to a device whose `hello.protocol` is 2 or more (an older phone refuses an unknown body key).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "lane": {
+                "$ref": "#/$defs/lane"
+              },
+              "profile": {
+                "$ref": "#/$defs/profile"
+              },
+              "name": {
+                "description": "Optional, server-written from the server operator's config (never from an agent): the label the phone shows for this lane instead of `profile`, 1-64 characters, one line, no control or bidi override characters.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]{1,64}$",
+                "not": {
+                  "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+                }
+              },
+              "about": {
+                "description": "Optional, server-written from the server operator's config (never from an agent): what this lane's agent does, 1-120 characters, one line, no control or bidi override characters.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]{1,120}$",
+                "not": {
+                  "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+                }
+              }
+            },
+            "required": [
+              "lane",
+              "profile"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 32,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -904,14 +1113,14 @@
       "additionalProperties": false
     },
     "body.msg.in": {
-      "description": "Text from the operator (transcribed on the phone or typed; `typed` is reserved).",
+      "description": "Text from the operator (transcribed on the phone or typed; `typed` is reserved). A text of any length: one over 2048 UTF-8 bytes goes as consecutive parts (`part` 0, 1, ...; every part after the first names the first part's `id` in `partOf`; `final` false on every part but the last), split on code points; the server joins them in order before the agent.",
       "type": "object",
       "properties": {
         "text": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 2000,
-          "description": "≤2000 UTF-8 bytes (codec); maxLength is the code-point bound."
+          "maxLength": 2048,
+          "description": "≤2048 UTF-8 bytes per frame (codec); maxLength is the code-point bound. A longer text goes as parts."
         },
         "origin": {
           "enum": [
@@ -922,6 +1131,44 @@
         },
         "langHint": {
           "$ref": "#/$defs/langTag"
+        },
+        "stt": {
+          "description": "Metadata of a streamed capture (the phone-direct voice path); absent for typed text and the clip fallback. The server treats it as the phone's claim: it identifies the capture in logs and decides nothing about trust; the usage caps count what the server minted (`sessionCapS`), never `audioMs`. `sessionId` is the one from the `voice.session` / `voice.token` pair. Planned (T1.165), not built: the server accepts a `stt.sessionId` once, from the device that was granted it; today it ignores `stt`.",
+          "type": "object",
+          "properties": {
+            "sessionId": {
+              "$ref": "#/$defs/ulid"
+            },
+            "provider": {
+              "$ref": "#/$defs/sttProvider"
+            },
+            "audioMs": {
+              "description": "Audio streamed to the provider for this capture, milliseconds; an audit-only claim, a longer turn reports the bound 60000.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60000
+            }
+          },
+          "required": [
+            "sessionId",
+            "provider",
+            "audioMs"
+          ],
+          "additionalProperties": false
+        },
+        "final": {
+          "type": "boolean",
+          "description": "False on every part of a multi-part text but the last; absent or true: the text is complete."
+        },
+        "part": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Index of this part of a multi-part text, from 0; absent on a one-frame text."
+        },
+        "partOf": {
+          "$ref": "#/$defs/ulid",
+          "description": "The envelope `id` of part 0; on every part after the first, absent on part 0."
         }
       },
       "required": [
@@ -980,6 +1227,229 @@
       "required": [
         "clipId",
         "durationMs"
+      ],
+      "additionalProperties": false
+    },
+    "body.voice.session": {
+      "description": "Phone asks for a streaming speech-to-text session at the start of one capture (default voice path). Sent only on an authenticated connection that is up: no connection, no request. The answer is one `voice.token` with the same `sessionId`. At most one request per capture; `sessionId` is the capture's id and is used once.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "$ref": "#/$defs/ulid"
+        },
+        "origin": {
+          "description": "How the capture started: `ptt` = any gesture (long press, tap), `wake` = wake word. The same values as `msg.in.origin` (`typed` has no capture).",
+          "enum": [
+            "ptt",
+            "wake"
+          ]
+        },
+        "followUp": {
+          "description": "True for a follow-up capture of a talk session (no new gesture), or a renewed key of a running turn. Absent = false. A claim of the phone; the server's cap does not depend on it.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "sessionId",
+        "origin"
+      ],
+      "additionalProperties": false
+    },
+    "body.voice.token": {
+      "description": "The server's answer to one `voice.session`: exactly one of `grant` or `refused`. A grant carries a SECRET (`grant.token`): single-use, bound by the server to the requesting device and `sessionId`, valid until `grant.expiresAt`. Never carries `seq`, never outboxed, never replayed (a stale token is useless; a connection that dropped meanwhile gets none). Neither stack logs the token.",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "$ref": "#/$defs/ulid"
+        },
+        "grant": {
+          "description": "Permission to stream one capture directly to the provider.",
+          "type": "object",
+          "properties": {
+            "provider": {
+              "$ref": "#/$defs/sttProvider"
+            },
+            "endpoint": {
+              "$ref": "#/$defs/sttEndpoint"
+            },
+            "token": {
+              "$ref": "#/$defs/sttToken"
+            },
+            "expiresAt": {
+              "description": "Instant after which the provider refuses the token. Shape and calendar are checked only: the provider enforces the key's lifetime as minted, the server (T1.165) mints it short-lived and copies the provider's expiry here, the phone treats it as advisory (it uses a grant at once and once; an open stream is bound by `sessionCapS`).",
+              "$ref": "#/$defs/timestamp"
+            },
+            "sessionCapS": {
+              "description": "Longest stream the phone may run on this grant, seconds (the provider's per-key maximum, 18000 for Soniox; unless the operator set a daily limit, then at most what is left of it). Not a limit of a turn: the phone renews keys while the user speaks.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 18000
+            },
+            "config": {
+              "description": "Start configuration the phone sends to the provider.",
+              "type": "object",
+              "properties": {
+                "model": {
+                  "$ref": "#/$defs/sttModel"
+                },
+                "languageHints": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/langTag"
+                  },
+                  "maxItems": 8,
+                  "uniqueItems": true
+                },
+                "languageIdentification": {
+                  "type": "boolean"
+                },
+                "endpointDetection": {
+                  "type": "boolean"
+                },
+                "maxEndpointDelayMs": {
+                  "description": "Provider end-of-utterance delay. The bounds are ours; the provider's own range is checked by the server before it mints.",
+                  "type": "integer",
+                  "minimum": 500,
+                  "maximum": 3000
+                }
+              },
+              "required": [
+                "model",
+                "endpointDetection"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "provider",
+            "endpoint",
+            "token",
+            "expiresAt",
+            "sessionCapS",
+            "config"
+          ],
+          "additionalProperties": false
+        },
+        "refused": {
+          "description": "No session. `reason` is a closed list, never free text; revocation is not here (it is HTTP `403` / close `4403`). `session_used`: the `sessionId` already had an answer (one key per `sessionId`, T1.165b).",
+          "type": "object",
+          "properties": {
+            "reason": {
+              "enum": [
+                "not_configured",
+                "cap_reached",
+                "rate_limited",
+                "provider_error",
+                "session_used"
+              ]
+            }
+          },
+          "required": [
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "sessionId"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "grant"
+          ]
+        },
+        {
+          "required": [
+            "refused"
+          ]
+        }
+      ]
+    },
+    "body.weather.request": {
+      "description": "Phone asks for the current weather at one place. Sent only on an authenticated connection that is up. The phone rounds both coordinates to 2 decimals (about 1 km); the server rounds again and never logs or echoes them. The answer is one `weather.current` or `weather.unavailable` with `corr` = this frame's id.",
+      "type": "object",
+      "properties": {
+        "lat": {
+          "description": "Latitude in degrees (WGS 84), 2 decimals.",
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "description": "Longitude in degrees (WGS 84), 2 decimals.",
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "additionalProperties": false
+    },
+    "body.weather.current": {
+      "description": "The server's answer to one `weather.request`: the current weather of the rounded cell (Open-Meteo data, CC BY 4.0: the phone shows the attribution). Live only: never carries `seq`, never outboxed, never replayed; a connection that dropped meanwhile gets none and the phone asks again. Absent `min_c` / `max_c` = the day's range is not known (the protocol has no null).",
+      "type": "object",
+      "properties": {
+        "temp_c": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Air temperature at 2 m now, degrees Celsius, 1 decimal."
+        },
+        "wmo_code": {
+          "description": "WMO weather interpretation code (0-99) of now.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "is_day": {
+          "description": "True between sunrise and sunset at the place.",
+          "type": "boolean"
+        },
+        "min_c": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Today's lowest air temperature at 2 m, degrees Celsius, 1 decimal; absent = unknown."
+        },
+        "max_c": {
+          "type": "number",
+          "minimum": -100,
+          "maximum": 100,
+          "description": "Today's highest air temperature at 2 m, degrees Celsius, 1 decimal; absent = unknown."
+        },
+        "fetched_at": {
+          "$ref": "#/$defs/timestamp",
+          "description": "When the server got the data from the provider (UTC, `Z`); a cached answer keeps its first time."
+        }
+      },
+      "required": [
+        "temp_c",
+        "wmo_code",
+        "is_day",
+        "fetched_at"
+      ],
+      "additionalProperties": false
+    },
+    "body.weather.unavailable": {
+      "description": "The server's answer to one `weather.request` when it has no weather to give. Live only, like `weather.current`. `upstream` = the provider failed or answered nonsense; `invalid` = the request's coordinates were refused; `disabled` = weather is off on this server; `rate` = this device asked too often.",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "enum": [
+            "upstream",
+            "invalid",
+            "disabled",
+            "rate"
+          ]
+        }
+      },
+      "required": [
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -1078,6 +1548,10 @@
             ]
           },
           "additionalProperties": false
+        },
+        "agent": {
+          "$ref": "#/$defs/profile",
+          "description": "Optional, server-written (never taken from agent output): the Hermes profile the lane of `chatId` is routed to (no route = the default profile). Absent = unknown; the device shows the lane. Sent only to a device whose `hello.protocol` is 2 or more (an older phone refuses an unknown body key)."
         }
       },
       "required": [
@@ -1150,11 +1624,56 @@
       "additionalProperties": false
     },
     "body.approval.request": {
-      "description": "Exec approval card. Approvals expire fail-closed.",
+      "description": "Exec approval card of a Hermes approval. Approvals expire fail-closed. Only the allowlisted metadata fields exist (additionalProperties false); none is agent-written except `detail`.",
       "type": "object",
       "properties": {
         "approvalId": {
           "$ref": "#/$defs/opaqueId"
+        },
+        "source": {
+          "description": "Origin of the item. `hermes` only: root-side, notify-only and phone-skill items never travel as an approval.request.",
+          "enum": [
+            "hermes"
+          ]
+        },
+        "profile": {
+          "description": "Hermes profile serving the session (card title `<profile> asks`).",
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-z][a-z0-9_-]{0,31}$",
+          "not": {
+            "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+          }
+        },
+        "tool": {
+          "description": "Tool registry name, e.g. `terminal`.",
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+          }
+        },
+        "forText": {
+          "description": "The user's own msg.in text of that session, cut to one line; absent when the session has no request of his. ≤200 UTF-8 bytes. No bidi controls.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "not": {
+            "pattern": "[\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]"
+          }
+        },
+        "requestedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "cwd": {
+          "description": "Hermes session working directory; phone only, never drawn on the glasses. ≤512 UTF-8 bytes. No bidi controls.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "not": {
+            "pattern": "[\\u061c\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]"
+          }
         },
         "summary": {
           "type": "string",
@@ -1174,12 +1693,16 @@
           "description": "≤4000 UTF-8 bytes. No bidi controls."
         },
         "choices": {
+          "description": "`[\"deny\"]` or `[\"deny\", \"once\"]` in any order: `deny` is always offered.",
           "type": "array",
           "items": {
             "enum": [
               "once",
               "deny"
             ]
+          },
+          "contains": {
+            "const": "deny"
           },
           "minItems": 1,
           "maxItems": 2,
@@ -1191,6 +1714,7 @@
       },
       "required": [
         "approvalId",
+        "source",
         "summary",
         "choices",
         "expiresAt"
@@ -1393,6 +1917,57 @@
         "hermes",
         "pendingApprovals",
         "unreadPushes"
+      ],
+      "additionalProperties": false
+    },
+    "body.agent.status": {
+      "description": "Ephemeral agent activity of one chat: never carries `seq`, never outboxed, never replayed. No free string field: `state` is a closed enum, `step` two bounded integers (`n` <= `of`, checked by the codec), `chatId` a pattern.",
+      "type": "object",
+      "properties": {
+        "chatId": {
+          "type": "string",
+          "maxLength": 40,
+          "pattern": "^glasses:[a-z][a-z0-9_-]{0,31}$",
+          "description": "`glasses:<lane>`.",
+          "not": {
+            "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+          }
+        },
+        "state": {
+          "enum": [
+            "thinking",
+            "tool",
+            "approval",
+            "queued",
+            "streaming",
+            "idle"
+          ]
+        },
+        "step": {
+          "description": "Optional plan step `n` of `of` (1-99 each, `n` <= `of`); no label. Absent when the agent exposes no plan.",
+          "type": "object",
+          "properties": {
+            "n": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "of": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          },
+          "required": [
+            "n",
+            "of"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "chatId",
+        "state"
       ],
       "additionalProperties": false
     },

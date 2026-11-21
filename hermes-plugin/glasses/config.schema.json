@@ -60,7 +60,7 @@
       "x-hint": "a free loopback port, e.g. 8766"
     },
     "state_dir": {
-      "description": "Absolute directory for the plugin state; empty or null = $HERMES_HOME/glasses. Used today by glasses-admin crl --check (its rollback record crl-seen.json, the highest CRL number seen per CA), config check --live and glasses-admin revoke (it connects to the plugin's admin socket admin.sock here; the server is planned); the plugin keeps no CA key and no CRL here; the plugin's outbox is outbox.sqlite here (mode 0600): it holds the text of each answer until the phone acks it; there is no timer: rows older than 24 h are deleted at the next answer, reconnect or plugin start, a revoked device's rows (purged) at the next answer, its next refused connect or plugin start, and over 500 rows per device the oldest are evicted; the device registry (planned) will live here too. The directory must be owned by the plugin user with mode 0700, the only supported mode: last-seen, the deny overlay and crl --check refuse anything else; the outbox alone tolerates a readable 0755 one but refuses a group- or world-writable one, and then the start fails (retryable).",
+      "description": "Absolute directory for the plugin state; empty or null = $HERMES_HOME/glasses. Used today by glasses-admin crl --check (its rollback record crl-seen.json, the highest CRL number seen per CA), config check --live, glasses-admin revoke (it connects to the plugin's admin socket admin.sock here, which the running plugin serves) and glasses-admin list (it only reads last-seen.json and revoked-local.json here); the plugin keeps no CA key and no CRL here; the plugin's outbox is outbox.sqlite here (mode 0600): it holds the text of each answer until the phone acks it; there is no timer: rows older than 24 h are deleted at the next answer, reconnect or plugin start, a revoked device's rows (purged) at the next answer, its next refused connect or plugin start, and over 500 rows per device the oldest are evicted; the device registry (planned) will live here too. The directory must be owned by the plugin user with mode 0700, the only supported mode: last-seen, the deny overlay and crl --check refuse anything else; the outbox alone tolerates a readable 0755 one but refuses a group- or world-writable one, and then the start fails (retryable).",
       "type": [
         "string",
         "null"
@@ -81,7 +81,7 @@
       "x-hint": "the wss://<host>/<path> URL of your TLS edge, without user:password@"
     },
     "lanes": {
-      "description": "Global lane allowlist: the lane of an inbound message (msg.in) must be in it and in the device's registry lanes, else the device gets error lane_forbidden; [] = the device's lanes only. At most 32 (= protocol welcome.lanes maxItems).",
+      "description": "Global lane allowlist: the lane of an inbound message (msg.in) must be in it and in the device's registry lanes, else the device gets error lane_forbidden; [] = the device's lanes only. A device lane * (stored by the signer) stands for every lane of this list: with [] it grants none. At most 32 (= protocol welcome.lanes maxItems).",
       "type": "array",
       "maxItems": 32,
       "uniqueItems": true,
@@ -114,6 +114,51 @@
       },
       "x-hint": "add it to lanes or pick one of them",
       "x-echo": true
+    },
+    "agents": {
+      "description": "Optional label and short description of each lane for the phone's list of agents, sent in welcome.agents (name, about) for the lanes a phone holds, written by the server's operator, never by an agent. Keys of name and about are lane names (at most 32 each), each one of lanes unless lanes is [].",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Lane -> the label shown for it, 1-64 characters, one line, no control or bidi characters; a lane without one shows its Hermes profile, else the lane name.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "default": {},
+          "x-error": "must be a mapping of at most 32 lane names to labels of 1-64 characters, one line, no control or bidi characters",
+          "x-errors": {
+            "x-in-lanes": "has a lane that is not one of lanes"
+          },
+          "x-hint": "e.g. {work: Work}"
+        },
+        "about": {
+          "description": "Lane -> what its agent does, 1-120 characters, one line, no control or bidi characters.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]*$"
+          },
+          "default": {},
+          "x-error": "must be a mapping of at most 32 lane names to texts of 1-120 characters, one line, no control or bidi characters",
+          "x-errors": {
+            "x-in-lanes": "has a lane that is not one of lanes"
+          },
+          "x-hint": "e.g. {work: Builds and fixes the code}"
+        }
+      },
+      "default": {},
+      "x-error": "must be a mapping with the keys name and about",
+      "x-hint": "e.g. agents: {name: {work: Work}, about: {work: Builds and fixes the code}}"
     },
     "client_cert_header": {
       "description": "HTTP header the TLS edge forwards the client certificate in; the plugin verifies that certificate against the signer's device-ca.pem and never reads a forwarded fingerprint.",
@@ -148,6 +193,24 @@
       "x-error": "must be an integer 1-512",
       "x-hint": "characters shown on the glasses before an answer goes to the long-answer platform; default 280"
     },
+    "answer_max_bytes": {
+      "description": "Optional limit of one answer in UTF-8 bytes; 0 = no limit (the default): the whole answer goes out as consecutive msg.out parts of at most 2048 B. When set, a longer answer is cut to it and ended by an ellipsis.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16777216,
+      "default": 0,
+      "x-error": "must be an integer 0-16777216",
+      "x-hint": "bytes of one answer; 0 = no limit (default)"
+    },
+    "approval_ttl_s": {
+      "description": "How long an approval request can be answered on the phone, in seconds (30-900, default 120). Every card expires: there is no 'off' value, and an unanswered request is denied when it expires. Keep it at most the routed profile's approvals.timeout (config check --live warns otherwise).",
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 900,
+      "default": 120,
+      "x-error": "must be an integer 30-900",
+      "x-hint": "seconds an approval card can be answered; default 120"
+    },
     "long_answers": {
       "description": "Where long answers go.",
       "x-status": "planned",
@@ -177,7 +240,7 @@
       "x-hint": "e.g. long_answers: {platform: telegram}"
     },
     "signer": {
-      "description": "The device-CA signer: a separate local service (planned, built outside this repository) that the plugin asks to issue and revoke device certificates. Used today: socket and user by glasses-admin crl and glasses-admin revoke, public_dir by glasses-admin crl --check.",
+      "description": "The device-CA signer: a separate local service (planned, built outside this repository) that the plugin asks to issue and revoke device certificates. Used today: socket and user by glasses-admin crl and glasses-admin revoke, public_dir by glasses-admin crl --check, user and public_dir by glasses-admin list (it only reads).",
       "type": [
         "object",
         "null"
@@ -212,7 +275,7 @@
           "x-echo": true
         },
         "public_dir": {
-          "description": "Absolute directory where the signer publishes device-ca.pem, devices-crl.pem and devices.json; glasses-admin crl --check reads the first two; empty = unset. Set up so that the directory and every parent are owned by root or the signer user and not writable by the plugin user, and devices.json is owned by the signer user with mode 0640 or stricter. The plugin itself refuses a directory that is a symlink, owned by the plugin user or writable by group or others, and a devices.json that is missing, a symlink, owned by anyone but the signer user, wider than 0640, oversize or corrupt (it does not check the parents). In each of those cases no new device connection is accepted; cutting sessions that are already live is the watcher of T1.63a (not built yet).",
+          "description": "Absolute directory where the signer publishes device-ca.pem, devices-crl.pem and devices.json; glasses-admin crl --check reads the first two and glasses-admin list reads devices.json; empty = unset. Set up so that the directory and every parent are owned by root or the signer user and not writable by the plugin user, and devices.json is owned by the signer user with mode 0640 or stricter. The plugin itself refuses a directory that is a symlink, owned by the plugin user or writable by group or others, and a devices.json that is missing, a symlink, owned by anyone but the signer user, wider than 0640, oversize or corrupt (it does not check the parents). In each of those cases no new device connection is accepted (the upgrade is answered 503 with Retry-After) and every session that is already live is closed 1001 going_away within about a second (up to 2.5 s when the read hangs), with one alert (registry_bad) per episode; the next valid read lifts that (T1.63c).",
           "type": [
             "string",
             "null"
@@ -361,6 +424,234 @@
       "default": {},
       "x-error": "must be a mapping of meeting settings",
       "x-hint": "reserved for meeting mode; leave it out until you use it"
+    },
+    "voice": {
+      "description": "Streaming speech-to-text on the phone (talk): per capture the phone sends voice.session and the plugin answers voice.token with one short-lived provider key it mints, or a refusal. Streaming is off while stream_stt is empty (every voice.session is then refused not_configured).",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "stream_stt": {
+          "description": "Streaming provider the plugin mints keys for; empty = streaming off (voice.session refused not_configured, the phone uses the clip fallback). Only soniox is supported.",
+          "enum": [
+            "",
+            "soniox"
+          ],
+          "default": "",
+          "x-error": "must be empty or soniox",
+          "x-hint": "soniox to turn streaming on (needs mint)"
+        },
+        "region": {
+          "description": "Data-residency region of the streaming provider: us, eu, jp or in (default us). One setting picks the mint API host, the stream endpoint of every voice.token grant and the default key env name, all of that region, from the plugin's one region table: a provider key works only in its own region, so the mint, the stream and the key always follow this one setting. Switching region = edit this key (and the key the secret manager gives) and restart the gateway.",
+          "enum": [
+            "us",
+            "eu",
+            "jp",
+            "in"
+          ],
+          "default": "us",
+          "x-error": "must be us, eu, jp or in",
+          "x-hint": "us (default), eu, jp or in; must be the region of the provider project that holds the key"
+        },
+        "stream_minutes_per_day": {
+          "description": "Optional daily limit per device in minutes of MINTED stream time (UTC day); 0 = no limit (the default). When set, each grant is a metered key of at most 60 s (and of what is left of the day) and charges it at mint; the phone renews keys inside a turn, so a turn is not cut before the limit; the phone's audioMs never refunds it. Reached = voice.session refused cap_reached.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "default": 0,
+          "x-error": "must be an integer 0-1440",
+          "x-hint": "minutes per device and day; 0 = no limit (default)"
+        },
+        "token_ttl_s": {
+          "description": "Lifetime of a minted key in seconds (expires_in_seconds of the mint): an unused key dies after it. The stream cap of a key is the provider's own maximum (18000 s for Soniox; no cap of ours), not set here.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 60,
+          "x-error": "must be an integer 1-60",
+          "x-hint": "seconds an unused key stays valid; default 60"
+        },
+        "mint": {
+          "description": "How the mint child is started. The plugin never holds the long-lived provider key: per mint it runs command + [its own Python, -I, the mint worker], where command is a secrets-broker wrapper that starts the worker with an HTTPS proxy, a CA bundle and only a key placeholder, and the broker swaps the real key on the wire. The child env is built from scratch: PATH, HOME = home_dir, child_env, and the secret_env_files read at spawn time. Credentials go by env only, never argv.",
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "command": {
+              "description": "The wrapper command and its options up to and including the -- separator; the child's PATH is /usr/bin:/bin, so name a wrapper elsewhere by its absolute path; empty = not configured (no mint).",
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096,
+                "pattern": "^[!-~]+$"
+              },
+              "default": [],
+              "x-error": "must be a list of at most 16 command words (printable ASCII, no spaces)",
+              "x-hint": "e.g. [/usr/local/bin/example-broker-run, --]"
+            },
+            "child_env": {
+              "description": "Optional non-secret env of the child, for a wrapper that needs settings by env (e.g. a broker address). Names [A-Z][A-Z0-9_]{0,63}, never PATH, HOME, LD_* or PYTHON*.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "maxLength": 4096,
+                "pattern": "^[ -~]*$"
+              },
+              "default": {},
+              "x-error": "must be a mapping of env var names (not PATH, HOME, LD_*, PYTHON*) to printable ASCII strings",
+              "x-hint": "e.g. {BROKER_ADDRESS: 127.0.0.1:8200}"
+            },
+            "credentials_dir": {
+              "description": "Absolute directory holding the secret_env_files; empty = the directory named by the gateway env var credentials_dir_env.",
+              "type": "string",
+              "maxLength": 4096,
+              "default": "",
+              "x-error": "must be an absolute path without surrounding whitespace or control characters, or empty",
+              "x-hint": "empty = systemd's $CREDENTIALS_DIRECTORY",
+              "x-echo": true
+            },
+            "credentials_dir_env": {
+              "description": "Gateway env var naming the credentials directory when credentials_dir is empty (a path, not a secret).",
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]{0,63}$",
+              "default": "CREDENTIALS_DIRECTORY",
+              "x-error": "must be an env var name matching ^[A-Z][A-Z0-9_]{0,63}$",
+              "x-hint": "default CREDENTIALS_DIRECTORY (systemd LoadCredential=)"
+            },
+            "secret_env_files": {
+              "description": "Optional, for a wrapper that takes a login credential by env: env var name -> file name in the credentials directory; each file is read at spawn time into that env var of the child, never cached, logged or put in argv. Names as child_env; file names [a-z0-9-]{1,64}.",
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,64}$"
+              },
+              "default": {},
+              "x-error": "must be a mapping of env var names (not PATH, HOME, LD_*, PYTHON*) to file names matching ^[a-z0-9-]{1,64}$",
+              "x-hint": "e.g. {BROKER_CLIENT_ID: client-id, BROKER_CLIENT_SECRET: client-secret}"
+            },
+            "home_dir": {
+              "description": "Absolute, writable HOME and working directory of the child; empty = not configured.",
+              "type": "string",
+              "maxLength": 4096,
+              "default": "",
+              "x-error": "must be an absolute path without surrounding whitespace or control characters, or empty",
+              "x-hint": "e.g. /var/lib/example/mint-home",
+              "x-echo": true
+            },
+            "key_env": {
+              "description": "Name of the env var in which the wrapper command gives the worker the key placeholder; empty (the default) = the default name of the voice.region: us SONIOX_API_KEY, eu SONIOX_EU_API_KEY, jp SONIOX_JP_API_KEY, in SONIOX_IN_API_KEY. A set name is used as is, whatever the region.",
+              "type": "string",
+              "pattern": "^([A-Z][A-Z0-9_]{0,63})?$",
+              "default": "",
+              "x-error": "must be empty or an env var name matching ^[A-Z][A-Z0-9_]{0,63}$",
+              "x-hint": "empty = the region's default name; else the secret's name in your secret manager"
+            },
+            "timeout_s": {
+              "description": "Deadline of one mint attempt in seconds; then the child's whole process group gets SIGTERM and, 1 s later, SIGKILL.",
+              "type": "integer",
+              "minimum": 5,
+              "maximum": 30,
+              "default": 20,
+              "x-error": "must be an integer 5-30",
+              "x-hint": "default 20"
+            },
+            "per_minute": {
+              "description": "Optional limit of key mints per 60 s for the whole process; 0 = no limit (the default).",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0,
+              "x-error": "must be an integer 0-100000",
+              "x-hint": "mints per minute; 0 = no limit (default)"
+            },
+            "per_hour": {
+              "description": "Optional limit of key mints per 3600 s for the whole process; 0 = no limit (the default). A turn usually needs one key; with a daily limit set, one key per ~52 s of talk.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000,
+              "default": 0,
+              "x-error": "must be an integer 0-100000",
+              "x-hint": "mints per hour; 0 = no limit (default)"
+            }
+          },
+          "default": {},
+          "x-error": "must be a mapping of mint settings",
+          "x-hint": "e.g. mint: {command: [...], home_dir: /var/lib/example/mint-home}"
+        }
+      },
+      "default": {},
+      "x-error": "must be a mapping with the keys stream_stt, region, stream_minutes_per_day, token_ttl_s, mint",
+      "x-hint": "e.g. voice: {stream_stt: soniox, mint: {...}}"
+    },
+    "weather": {
+      "description": "Weather for the phone (weather.request -> weather.current / weather.unavailable): the plugin asks Open-Meteo's forecast API for the rounded cell (2 decimals, about 1 km) and caches the answer per cell. Outbound HTTPS to the base_url host only (the host must be allowed by the server's egress rules). Coordinates are never logged. Data licence CC BY 4.0, free tier non-commercial (docs/dependencies.md).",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Answer weather.request; false = every request is answered weather.unavailable{reason: disabled} and nothing goes out.",
+          "type": "boolean",
+          "default": true,
+          "x-error": "must be true or false",
+          "x-hint": "false turns weather off"
+        },
+        "base_url": {
+          "description": "Base URL of the forecast API; empty = the built-in Open-Meteo host api.open-meteo.com. Otherwise https:// plus exactly the host api.open-meteo.com or customer-api.open-meteo.com (the paid API), with no path, port, credentials, query or fragment: an exact host allowlist, and no redirect is followed.",
+          "type": "string",
+          "maxLength": 64,
+          "default": "",
+          "x-error": "must be empty, or https:// with the host api.open-meteo.com or customer-api.open-meteo.com and nothing else",
+          "x-hint": "empty = the built-in host (default)"
+        },
+        "cache_minutes": {
+          "description": "Minutes an answer is reused for every request of the same rounded cell (its fetched_at stays the first fetch time); 0 = no cache.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440,
+          "default": 30,
+          "x-error": "must be an integer 0-1440",
+          "x-hint": "default 30; 0 = no cache"
+        },
+        "timeout_s": {
+          "description": "Deadline of one HTTP attempt in seconds; a timeout, a network error or a 5xx is retried once after a short backoff, then the answer is weather.unavailable{reason: upstream}.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 30,
+          "default": 5,
+          "x-error": "must be an integer 1-30",
+          "x-hint": "default 5"
+        },
+        "per_minute": {
+          "description": "Limit of weather.request per device per 60 s (cache hits count); over it = weather.unavailable{reason: rate}. A security limit against a flooding device, on by default; 0 = no limit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 10,
+          "x-error": "must be an integer 0-10000",
+          "x-hint": "default 10; 0 = no limit"
+        },
+        "per_hour": {
+          "description": "Limit of weather.request per device per 3600 s, like per_minute; 0 = no limit.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000,
+          "default": 120,
+          "x-error": "must be an integer 0-100000",
+          "x-hint": "default 120; 0 = no limit"
+        }
+      },
+      "default": {},
+      "x-error": "must be a mapping with the keys enabled, base_url, cache_minutes, timeout_s, per_minute, per_hour",
+      "x-hint": "e.g. weather: {enabled: true, cache_minutes: 30}"
     }
   },
   "$defs": {

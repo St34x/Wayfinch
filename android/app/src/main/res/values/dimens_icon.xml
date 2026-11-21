@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Wayfinch launcher icon v1, generated from the operator-approved icon master (2026-11-06) by the icon build script; regenerate it instead of editing by hand. -->
+<resources>
+    <dimen name="icon_adaptive_layer">108dp</dimen> <!-- ui-literal-ok: platform size of the drawable (adaptive icon layer 108 dp, notification icon 24 dp) -->
+    <dimen name="icon_notification">24dp</dimen> <!-- ui-literal-ok: platform size of the drawable (adaptive icon layer 108 dp, notification icon 24 dp) -->
+</resources>

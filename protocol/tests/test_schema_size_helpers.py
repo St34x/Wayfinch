@@ -21,8 +21,11 @@ def _analytic_frame_bound(type_):
 @pytest.mark.parametrize("type_", sorted(set(maximal.TYPES) - maximal.OPEN_OBJECT_TYPES))
 def test_analytic_bound_covers_every_real_maximal_frame(type_):
     bound = _analytic_frame_bound(type_)
-    # the analytic bound assumes compact separators; the realised frames are re-serialised the same way
-    worst = max(len(json.dumps(f, separators=(",", ":")).encode()) for f in maximal.maximal_frames(type_))
+    # the analytic bound assumes compact separators; the realised frames are re-serialised the same way (the agent
+    # labels of welcome as the server sends them, raw UTF-8: the README exception)
+    ascii_only = type_ not in maximal._UTF8_ONLY_TYPES
+    frames = maximal.maximal_frames(type_)
+    worst = max(len(json.dumps(f, separators=(",", ":"), ensure_ascii=ascii_only).encode()) for f in frames)
     assert worst <= bound, f"{type_}: real maximal frame {worst} B > analytic bound {bound} B"
 
 

@@ -85,7 +85,7 @@ def test_check_requirements_is_passive_and_bool(monkeypatch):
 # registration with the gateway
 # --------------------------------------------------------------------------------------------
 
-# PlatformEntry fields at the pinned Hermes d923a5eb48 (gateway/platform_registry.py:43-120);
+# PlatformEntry fields at the pinned Hermes bf0203a794 (gateway/platform_registry.py:43-177);
 # register_platform() forwards extra kwargs to PlatformEntry and unknown keys raise TypeError.
 PLATFORM_ENTRY_FIELDS = {
     "name",
@@ -116,13 +116,33 @@ PLATFORM_ENTRY_FIELDS = {
     "standalone_sender_fn",
     "trusted_inbound",
     "display_tier",
+    "display_overrides",
     "shared_env_prefixes",
+    "config_connected_fn",
+    "allow_bots_env",
+    "own_policy_env",
+    "group_allowed_chats_env",
+    "allowlist_suppresses_pairing",
+    "target_ref_syntax_fn",
+    "standalone_send",
+    "dashboard_label",
+    "dashboard_description",
+    "docs_url",
+    "dashboard_env_vars",
+    "dashboard_required_env",
+    "env_value_rules",
+    "env_overrides",
+    "env_enable_credentials",
 }
 
 
 class FakeCtx:
     def __init__(self):
         self.calls = []
+        self.hooks = []
+
+    def register_hook(self, hook_name, callback):
+        self.hooks.append((hook_name, callback))
 
     def register_platform(
         self,
@@ -166,10 +186,10 @@ def test_register_platform_glasses():
     assert call["validate_config"] is glasses.validate_config
     assert call["is_connected"] is glasses.is_connected
     assert call["allowed_users_env"] == "GLASSES_ALLOWED_USERS"
-    # Never registered: the gateway honours a registered allow_all_env per event (authz_mixin.py:646-652).
+    # Never registered: the gateway honours a registered allow_all_env per event (authz_mixin.py:667-670).
     assert "allow_all_env" not in call
     # Likewise trusted_inbound: an entry with it admits every sender before any allowlist
-    # (authz_mixin.py:631-634); Hermes refuses it only for core platform names (plugins.py:788-789).
+    # (authz_mixin.py:653-656); Hermes refuses it only for core platform names (plugins.py:798-799).
     assert "trusted_inbound" not in call
     assert call["max_message_length"] == gcfg.MAX_MESSAGE_LENGTH
     assert isinstance(call["platform_hint"], str) and call["platform_hint"].strip()
@@ -179,6 +199,30 @@ def test_register_platform_glasses():
 
 def test_register_uses_only_known_platform_entry_fields():
     assert set(registered()) <= PLATFORM_ENTRY_FIELDS
+
+
+STATUS_HOOK_NAMES = [
+    "pre_llm_call",
+    "pre_tool_call",
+    "post_tool_call",
+    "pre_approval_request",
+    "post_approval_response",
+    "on_stream_start",
+    "api_request_error",
+    "post_api_request",
+]
+
+
+def test_register_hooks_the_hand_off_guard_first_then_the_eight_status_hooks():
+    from glasses import handoff_guard, status_wiring
+
+    ctx = FakeCtx()
+    glasses.register(ctx)
+    # The guard is registered first, then the status callbacks in the documented order (T1.351c).
+    assert [name for name, _ in ctx.hooks] == ["pre_tool_call", *STATUS_HOOK_NAMES]
+    assert ctx.hooks[0] == ("pre_tool_call", handoff_guard.pre_tool_call)
+    assert [cb for _, cb in ctx.hooks[1:]] == [status_wiring.CALLBACKS[n] for n in STATUS_HOOK_NAMES]
+    assert all(cb is not handoff_guard.pre_tool_call for _, cb in ctx.hooks[1:])
 
 
 def test_platform_hint_is_generic():

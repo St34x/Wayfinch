@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.462: the Auto brightness row texts (BRIGHT-SLIDER: the row is on the Settings page; the Home Brightness tile is
+     the slider alone) and the Screen position page (frame 7), texts as in the team's 2026-11-05 target mockups
+     (rounds 2 and 3). -->
+<resources>
+    <string name="app_brightness_auto">Auto brightness</string>
+    <string name="app_brightness_auto_summary_on">Follows the light around you</string>
+    <string name="app_brightness_auto_summary_off">Off — you set the level</string>
+    <string name="app_settings_apply_live">Changes show on the glasses right away.</string>
+    <string name="app_position_title">Screen position</string>
+    <string name="app_position_distance">Distance</string>
+    <string name="app_position_near">Near</string>
+    <string name="app_position_medium">Medium</string>
+    <string name="app_position_far">Far</string>
+    <string name="app_position_height">Height</string>
+    <string name="app_position_lower">%1$d · lower</string>
+    <string name="app_position_higher">%1$d · higher</string>
+    <string name="app_position_value">%1$d</string>
+</resources>

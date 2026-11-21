@@ -1,0 +1,115 @@
+ConnectionOut.kt: else -> "link: refused ${event.status} unmarked"
+ConnectionOut.kt: event !is LinkEvent.Refused -> "link: lost"
+ConnectionOut.kt: event.signal == RevocationSignal.Revoked -> "link: refused ${event.status} marked"
+ConnectionOut.kt: event.status != HTTP_FORBIDDEN -> "link: refused ${event.status}"
+DeviceKeys.kt: entries.deleteLogged(alias, log, "identity abandon")
+DeviceKeys.kt: if (attempt is KeyAttempt.Failed) log.line("identity key failed error=${attempt.errorType}")
+DeviceKeys.kt: if (entries.deleteLogged(alias, log, "identity retire failed")) log.line("identity retired stale")
+DeviceKeys.kt: if (gone) log.line("identity wiped")
+DeviceKeys.kt: log.line("identity install error=${typeName(e)}")
+DeviceKeys.kt: log.line("identity install error=${typeName(e)}")
+DeviceKeys.kt: log.line("identity install result=$result")
+DeviceKeys.kt: log.line("identity key level=$level accepted=$accepted")
+DeviceKeys.kt: log.line("identity strongbox unavailable error=${typeName(e)}")
+DeviceKeys.kt: val gone = stale.map { entries.deleteLogged(it, log, "identity wipe failed") }.all { it }
+EnrolAnswer.kt: log.code("enrol_answer status=$status outcome=$outcome")
+EnrolAnswer.kt: private val answerKeys = setOf("cert", "token", "deviceId")
+EnrolAnswer.kt: val token = text(fields, "token")?.takeIf(tokenShape::matches)
+EnrolAttempt.kt: caught(log, "marker_write") { marker.write(key.alias) }.getOrDefault(false)
+EnrolAttempt.kt: caught(log, "prepare") { client.prepare(payload, key) }
+EnrolAttempt.kt: fun <T> guarded(
+EnrolAttempt.kt: gate.guarded({ checkBefore(key) }) {
+EnrolAttempt.kt: if (!cleared) log.code("enrol_marker clear failed")
+EnrolAttempt.kt: if (request != null) log.code("enrol_marker write failed")
+EnrolAttempt.kt: log.code("enrol_marker kept not sent")
+EnrolAttempt.kt: log.code("enrol_result outcome=${EnrolResult.Failed.javaClass.simpleName}")
+EnrolAttempt.kt: log.code("enrol_startup outcome=${result.javaClass.simpleName}")
+EnrolAttempt.kt: private fun activeAlias(): String? = caught(log, "active_alias") { stores.keys.activeAlias() }.getOrNull()
+EnrolAttempt.kt: val absent = { caught(log, "marker_read") { marker.read() }.let { it.isSuccess && it.getOrNull() == null } }
+EnrolAttempt.kt: val cleared = caught(log, "marker_clear") { marker.clear() }.getOrDefault(false)
+EnrolAttempt.kt: caught(log, "send") { client.send(payload, request) }.getOrNull()
+EnrolAttempt.kt: val read = caught(log, "marker_read") { marker.read() }
+EnrolClient.kt: log.code("enrol_no_answer error=${typeName(e)}")
+EnrolClient.kt: log.code("enrol_prepare outcome=$reason")
+EnrolClient.kt: log.code("enrol_send refused reason=$reason")
+EnrolEntry.kt: if (!resumed) caught(log, "revoke_resume") { revoke.resumeAtStart() }
+EnrolEntry.kt: public fun revoked(): Boolean = entered { caught(log, "revoked_read") { revoke.flag.isSet() }.getOrDefault(false) }
+EnrolEntry.kt: val read = caught(log, "marker_peek") { marker.read() }
+EnrolEntry.kt: entered { isOtherServer(caught(log, "trust_peek") { identity.serverTrust.load() }.getOrNull(), parsed) }
+EnrolResult.kt: caught(log, "abandon") { stores.keys.abandon(alias) }
+EnrolResult.kt: caught(log, "handle") { settle(outcome, { abandon(key.alias) }) { store(payload, key, it) } }
+EnrolResult.kt: internal inline fun <T> caught(
+EnrolResult.kt: log.code("enrol $step failed error=${typeName(e)}")
+EnrolResult.kt: log.code("enrol abandon kept committed")
+EnrolResult.kt: log.code("enrol_result outcome=${result.javaClass.simpleName}")
+EnrolResult.kt: log.code("enrol_store canary error=${typeName(e)}")
+EnrolResult.kt: log.code("enrol_store cert error=${typeName(e)}")
+EnrolResult.kt: log.code("enrol_store failed step=${failedStep.name.lowercase()}")
+EnrolResult.kt: log.code("enrol_store trust error=${typeName(e)}")
+EnrolResult.kt: val named = caught(log, "swap_peek") { stores.swapRecord.read()?.alias }
+EnrolSign.kt: log.code("enrol_sign failed error=${typeName(e)}")
+EnrolSign.kt: log.code("enrol_sign failed error=${typeName(e)}")
+HermesLink.kt: if (dropped) parts.log.line("link: refusal dropped $code") // the code only: one of two fixed words
+HermesLink.kt: parts.log.line("link: rearm ${reason.word}") // one fixed word of the enum, nothing else
+IdentityEntries.kt: guarded(log, failure, false) {
+IdentityEntries.kt: guarded<AliasRead>(log, "identity read failed", AliasRead.Unknown) {
+IdentityEntries.kt: guarded<List<String>?>(log, "identity list failed", null) { aliases() }
+IdentityEntries.kt: internal fun IdentityEntries.deleteLogged(
+IdentityEntries.kt: log.line("$failure error=${typeName(e)}")
+IdentityEntries.kt: log.line("$failure error=${typeName(e)}")
+IdentityEntries.kt: private inline fun <T> guarded(
+IdentityStores.kt: private fun sealedFile(
+IdentityStores.kt: public val directory: File = File(context.filesDir, "identity")
+IdentityStores.kt: public val serverTrust: ServerTrustStore = ServerTrustStore(sealedFile("trust", log), log)
+IdentityStores.kt: public val tokens: TokenStore = TokenStore(sealedFile("token", log))
+IdentityStores.kt: require(!context.isDeviceProtectedStorage) { "identity stores need credential-encrypted storage" }
+IdentitySwap.kt: if (!ok) log.code("identity swap step=$name failed")
+IdentitySwap.kt: log.code("identity swap result=${if (done) "ok" else "unfinished"}")
+IdentitySwap.kt: log.code("identity swap result=not_committed")
+IdentitySwap.kt: read.isFailure -> Outcome.UNFINISHED.also { log.code("identity swap result=unreadable") }
+IdentitySwap.kt: step("token") { current.saveToken(records.token) } &&
+IdentitySwap.kt: step("trust") { current.saveTrust(records.trust) } &&
+IdentitySwap.kt: val ok = caught(log, "swap_$name") { block() }.getOrDefault(false)
+IdentitySwap.kt: val read = caught(log, "swap_read") { record.read() }
+IdentitySwap.kt: val records = caught(log, "staged_read") { staged.load() }.getOrDefault(Staged.Damaged)
+IdentitySwap.kt: val staging = caught(log, "staged_peek") { staged.load() }.getOrNull()
+LinkConnection.kt: ) = terminal(LinkEvent.Closed(code), "link: closed $code")
+LinkConnection.kt: private fun terminal(
+LinkConnection.kt: session.log.line("link: refused ${step.reason.word}")
+LinkConnection.kt: session.log.line("link: upgrade ${response.code}")
+LinkConnection.kt: session.log.line(line)
+LinkConnection.kt: terminal(LinkEvent.Closed(code), "link: closed $code")
+LinkConnection.kt: terminal(LinkEvent.Lost, "link: ended ${step.reason.word}$refusal", out::cancel)
+LinkConnection.kt: terminal(event, failureLine(event))
+LinkOwner.kt: ports.log("link owner: built")
+LinkOwner.kt: ports.log("link owner: dropped reason=revoked")
+LinkOwner.kt: ports.log("link owner: dropped reason=swap")
+LinkOwner.kt: ports.log("link owner: none reason=$reason")
+LinkSession.kt: log.line("link: welcome")
+RevocationSequence.kt: log.line(text)
+RevocationSequence.kt: private fun say(text: String) {
+RevocationSequence.kt: say("revoke run=$runs failed=${failures.size}")
+RevocationSequence.kt: say("revoke step=${step.ordinal} hook=${it.hookType} failed=${it.errorType}")
+RevokeWiring.kt: check(set || armed || tokens.load() == TokenLoad.Missing) { "link preferences lost" }
+RevokeWiring.kt: check(tokens.wipe()) { "token not wiped" }
+SealedFile.kt: guarded("wipe", false) {
+SealedFile.kt: guarded<FileRead>("read", FileRead.Damaged) { FileRead.Opened(sealer.open(sealed)) }
+SealedFile.kt: if (!fileGone) log.line("$kind wipe failed error=file")
+SealedFile.kt: if (fileGone && keyGone) log.line("$kind wipe done")
+SealedFile.kt: log.line("$kind $step failed error=${typeName(e)}")
+SealedFile.kt: private inline fun <T> guarded(
+SealedFile.kt: val sealed = guarded("write", null) { sealer.seal(plain) }
+ServerTrustStore.kt: log.line("trust load invalid error=${typeName(e)}")
+StaleSignal.kt: if (stale) parts.log.line("link: revoked signal stale=true")
+VoiceLane.kt: private fun timedOut(): VoiceGrantResult = VoiceGrantResult.Timeout.also { log.line("link: voice timeout") }
+VoiceLane.kt: log.line("link: voice dropped")
+VoiceLane.kt: log.line(outcomeLine(result))
+VoiceLane.kt: is VoiceGrantResult.Refused -> "link: voice refused ${result.reason.name.lowercase()}"
+VoiceLane.kt: else -> "link: voice granted"
+WeatherLane.kt: log.line("link: weather dropped")
+WeatherLane.kt: log.line("link: weather offline")
+LinkService.kt: opened.watchLink { ringLog.link(it) }
+LinkService.kt: ringLog.serviceStart(startCodeOf(intent != null, action))
+LinkService.kt: ringLog.serviceStop(stopCode)
+RingEvents.kt: fun sinkFor(file: File): RingSink = RingSink { kind, code, at -> LogRing(file).recordService(kind, code, at) }
+ServiceLog.kt: later(Runnable { runCatching { sink.write(kind, code, at) } })

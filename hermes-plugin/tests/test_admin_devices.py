@@ -260,27 +260,30 @@ def test_an_admin_socket_path_over_107_bytes_is_refused_without_connecting(tmp_p
     assert code == 1 and REFUSED in out and plugin.connections == 0
 
 
-def test_the_help_names_the_exit_codes(capsys):
+@pytest.fixture(params=["30", "60", "80", "200"])
+def revoke_help(request, capsys, monkeypatch):
+    """The ``revoke --help`` text on one line at a pinned terminal width (argparse may wrap at the hyphen)."""
+    monkeypatch.setenv("COLUMNS", request.param)
     with pytest.raises(SystemExit):
         admin.main(["revoke", "--help"], env={}, out=io.StringIO())
-    text = " ".join(capsys.readouterr().out.split())
-    assert "signer's tombstone and CRL first" in text and "exit 0 both confirmed" in text
-    assert "1 a leg not confirmed, unknown device or config errors" in text
-    assert "2 bad device id, unreadable config, missing module or usage error" in text
+    return " ".join(capsys.readouterr().out.split()).replace("glasses- admin", "glasses-admin")
 
 
-def test_the_help_epilog_says_unknown_device_still_gets_the_live_cut(capsys):
-    with pytest.raises(SystemExit):
-        admin.main(["revoke", "--help"], env={}, out=io.StringIO())
-    text = " ".join(capsys.readouterr().out.split())
-    assert "does not know the device still gets the plugin's live cut asked for; the exit is then 1, never 0" in text
+def test_the_help_names_the_exit_codes(revoke_help):
+    assert "signer's tombstone and CRL first" in revoke_help and "exit 0 both confirmed" in revoke_help
+    assert "1 a leg not confirmed, unknown device or config errors" in revoke_help
+    assert "2 bad device id, unreadable config, missing module or usage error" in revoke_help
 
 
-def test_the_help_says_a_config_with_errors_stops_revoke_before_both_steps(capsys):
-    with pytest.raises(SystemExit):
-        admin.main(["revoke", "--help"], env={}, out=io.StringIO())
-    text = " ".join(capsys.readouterr().out.split())
+def test_the_help_epilog_says_unknown_device_still_gets_the_live_cut(revoke_help):
+    assert (
+        "does not know the device still gets the plugin's live cut asked for; the exit is then 1, never 0"
+        in revoke_help
+    )
+
+
+def test_the_help_says_a_config_with_errors_stops_revoke_before_both_steps(revoke_help):
     assert (
         "A config with errors stops revoke before both steps: fix the config first "
-        "(`glasses-admin config check`), or the open session stays until a gateway restart." in text
+        "(`glasses-admin config check`), or the open session stays until a gateway restart." in revoke_help
     )

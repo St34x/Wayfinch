@@ -24,10 +24,10 @@ from aiohttp.http_parser import HttpRequestParser
 from server_helpers import HELLO, app_for, serving, wiring
 
 from glasses import server_runner
-from glasses.server import AiohttpDrift, build_runner
+from glasses.server import CLIENT_MAX_SIZE, AiohttpDrift, build_runner
 
 PURE_PYTHON = bool(os.environ.get("AIOHTTP_NO_EXTENSIONS"))
-BODY = b"b" * 200_000
+BODY = b"b" * CLIENT_MAX_SIZE  # the largest body the app's request.read() accepts (T1.336: 413 above)
 CLOSE = b"Connection: close\r\n"
 
 
@@ -110,7 +110,9 @@ def test_valid_requests_get_the_same_replies_with_and_without_the_parser_stand_i
     without = asyncio.run(asyncio.wait_for(valid_traffic(tmp_path / "b"), 90))
     assert with_stand_in == without
     assert with_stand_in["404"][0].startswith(b"HTTP/1.1 404") and with_stand_in["401"][0].startswith(b"HTTP/1.1 401")
-    assert with_stand_in["chunked"][0].endswith(b"len=11") and with_stand_in["large-body"][0].endswith(b"len=200000")
+    assert with_stand_in["chunked"][0].endswith(b"len=11") and with_stand_in["large-body"][0].endswith(
+        f"len={CLIENT_MAX_SIZE}".encode()
+    )
     assert with_stand_in["http-1-0"][0].startswith(b"HTTP/1.0 404")
     assert with_stand_in["ws-welcome"] == "welcome" and with_stand_in["ws-close-code"] == 1000
     assert with_stand_in["upgrade-101"].startswith(b"HTTP/1.1 101")

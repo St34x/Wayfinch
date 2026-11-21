@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test
 import org.w3c.dom.Document
 
 /**
- * SAT-PL-01, -02, -03, -04 (manifest part), -06 (manifest part), -07 (manifest part), -08, -09 over the merged
+ * SAT-PL-01, -02, -03, -04 (manifest part), -06 (manifest part), -07 (manifest part), -08, -09, -80 (manifest part,
+ * M45c) over the merged
  * release manifest of :app (path from Gradle; the Test task takes the release MERGED_MANIFEST artifact as an input).
  * Each rule also runs on a planted negative: the real manifest with one change, which must fail it.
  */
@@ -23,6 +24,13 @@ class ManifestSecurityTest {
 
     /** compileSdk = targetSdk = minSdk of every build but a debug one with -PtestMinSdk (Android 17 only). */
     private val releaseSdk = 37
+
+    /** The LinkService element of the merged manifest, whatever its attribute order and closing form. */
+    private val linkElement =
+        Regex(
+            """<service\b[^>]*"app\.hudcompanion\.service\.LinkService"[^>]*?(/>|>.*?</service>)""",
+            RegexOption.DOT_MATCHES_ALL,
+        )
 
     private fun pass(rule: (Document) -> List<String>) = assertEquals(emptyList<String>(), rule(parseXml(text)))
 
@@ -66,6 +74,19 @@ class ManifestSecurityTest {
         pass(ManifestRules::taskAffinity)
         fails(ManifestRules::taskAffinity, text.plant("android:taskAffinity=\"\"", "android:taskAffinity=\"x.y\""))
         fails(ManifestRules::taskAffinity, withAppAttribute("android:allowTaskReparenting=\"true\""))
+    }
+
+    @Test
+    fun `SAT-PL-03 an activity-level task affinity or a task launch mode fails - SEC T1_382a S-4`() {
+        val shell = "android:name=\"app.hudcompanion.ui.ShellActivity\""
+        val launcher = "android:name=\"app.hudcompanion.shell.MainActivity\""
+        assertTrue(shell in text && launcher in text, "the planted activities are not in the merged manifest")
+        fails(ManifestRules::taskAffinity, text.plant(shell, "$shell android:taskAffinity=\"app.hudcompanion\""))
+        fails(ManifestRules::taskAffinity, text.plant(launcher, "$launcher android:taskAffinity=\"x.y\""))
+        fails(ManifestRules::taskAffinity, text.plant(launcher, "$launcher android:launchMode=\"singleTask\""))
+        fails(ManifestRules::taskAffinity, text.plant(shell, "$shell android:documentLaunchMode=\"always\""))
+        val emptyOwn = text.plant(shell, "$shell android:taskAffinity=\"\" android:launchMode=\"singleTop\"")
+        assertEquals(emptyList<String>(), ManifestRules.taskAffinity(parseXml(emptyOwn)), "an empty affinity failed")
     }
 
     @Test
@@ -116,6 +137,42 @@ class ManifestSecurityTest {
         fails(ManifestRules::directBoot, withAppAttribute("android:defaultToDeviceProtectedStorage=\"true\""))
         val aware = withComponent("<service android:name=\"x.S\" android:directBootAware=\"true\"/>")
         fails(ManifestRules::directBoot, aware)
+    }
+
+    /** The real manifest with its one LinkService element replaced by [xml] (empty: removed). */
+    private fun withLinkService(xml: String): String {
+        check(linkElement.findAll(text).count() == 1) { "planted negative needs exactly one LinkService element" }
+        return text.replace(linkElement, xml)
+    }
+
+    private fun linkService(
+        attrs: String,
+        body: String = "",
+    ) = "<service android:name=\"app.hudcompanion.service.LinkService\" $attrs>$body</service>"
+
+    @Test
+    fun `SAT-PL-80 the one service is LinkService, unexported, unfiltered, connectedDevice only`() {
+        pass(ManifestRules::services)
+        val good = "android:exported=\"false\" android:foregroundServiceType=\"connectedDevice\""
+        assertEquals(emptyList<String>(), ManifestRules.services(parseXml(withLinkService(linkService(good)))))
+        fails(ManifestRules::services, withLinkService(""))
+        fails(ManifestRules::services, withLinkService(linkService(good.replace("false", "true"))))
+        fails(ManifestRules::services, withLinkService(linkService(good.substringAfter("\" "))))
+        fails(ManifestRules::services, withLinkService(linkService("$good android:process=\":link\"")))
+        fails(ManifestRules::services, withLinkService(linkService(good.replace("connectedDevice", "dataSync"))))
+        fails(ManifestRules::services, withLinkService(linkService(good.replace("Device", "Device|location"))))
+        fails(ManifestRules::services, withLinkService(linkService(good.substringBefore(" android:fore"))))
+        val filter = "<intent-filter><action android:name=\"x.START\"/></intent-filter>"
+        fails(ManifestRules::services, withLinkService(linkService(good, filter)))
+        fails(ManifestRules::services, withComponent("<service android:name=\"x.Other\" $good/>"))
+        fails(ManifestRules::services, withLinkService(linkService(good) + linkService(good)))
+    }
+
+    @Test
+    fun `SAT-PL-09 a denied foreground-service type permission fails even when allowlisted`() {
+        val sync = "android.permission.FOREGROUND_SERVICE_DATA_SYNC"
+        val planted = text.plant("</manifest>", "<uses-permission android:name=\"$sync\"/></manifest>")
+        assertTrue(ManifestRules.permissions(parseXml(planted), allowlist + sync).isNotEmpty())
     }
 
     @Test

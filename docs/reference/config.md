@@ -26,9 +26,14 @@ gateway:
         public_url: "wss://glasses.example.com/ws"
         lanes: ["assistant"]
         home_lane: "assistant"
+        agents:
+          name: {}
+          about: {}
         client_cert_header: "X-Client-Cert"
         client_cert_encoding: "pem-urlescaped"
         long_threshold: 280
+        answer_max_bytes: 0
+        approval_ttl_s: 120
         long_answers:
           platform: "telegram"
         signer:
@@ -47,6 +52,29 @@ gateway:
           llm:
             provider: ""
             model: ""
+        voice:
+          stream_stt: ""
+          region: "us"
+          stream_minutes_per_day: 0
+          token_ttl_s: 60
+          mint:
+            command: []
+            child_env: {}
+            credentials_dir: ""
+            credentials_dir_env: "CREDENTIALS_DIRECTORY"
+            secret_env_files: {}
+            home_dir: ""
+            key_env: ""
+            timeout_s: 20
+            per_minute: 0
+            per_hour: 0
+        weather:
+          enabled: true
+          base_url: ""
+          cache_minutes: 30
+          timeout_s: 5
+          per_minute: 10
+          per_hour: 120
 ```
 
 ## Keys
@@ -57,19 +85,24 @@ gateway:
 | `edge.socket` | string or null | `""` | length ≤ 107 | `""` | Absolute path of the plugin's unix socket, at most 107 bytes UTF-8 (the AF\_UNIX limit, not characters), without a .. component; empty = unset (the listener then refuses to start; there is no TCP fallback). |
 | `edge.user` | string or null | `""` | pattern `^([a-z_][a-z0-9_-]{0,31})?$` | `""` | System user the TLS edge runs as: the only peer uid the plugin admits on the socket; not root; empty = unset. |
 | `bridge_port` | integer | `8766` | 1–65535 | `8766` | **Planned** — accepted and validated, no effect yet. Loopback port of the phone bridge (MCP server), bound on 127.0.0.1. |
-| `state_dir` | string or null | `null` | length ≤ 4096 | `null` | Absolute directory for the plugin state; empty or null = $HERMES\_HOME/glasses. Used today by glasses-admin crl --check (its rollback record crl-seen.json, the highest CRL number seen per CA), config check --live and glasses-admin revoke (it connects to the plugin's admin socket admin.sock here; the server is planned); the plugin keeps no CA key and no CRL here; the plugin's outbox is outbox.sqlite here (mode 0600): it holds the text of each answer until the phone acks it; there is no timer: rows older than 24 h are deleted at the next answer, reconnect or plugin start, a revoked device's rows (purged) at the next answer, its next refused connect or plugin start, and over 500 rows per device the oldest are evicted; the device registry (planned) will live here too. The directory must be owned by the plugin user with mode 0700, the only supported mode: last-seen, the deny overlay and crl --check refuse anything else; the outbox alone tolerates a readable 0755 one but refuses a group- or world-writable one, and then the start fails (retryable). |
+| `state_dir` | string or null | `null` | length ≤ 4096 | `null` | Absolute directory for the plugin state; empty or null = $HERMES\_HOME/glasses. Used today by glasses-admin crl --check (its rollback record crl-seen.json, the highest CRL number seen per CA), config check --live, glasses-admin revoke (it connects to the plugin's admin socket admin.sock here, which the running plugin serves) and glasses-admin list (it only reads last-seen.json and revoked-local.json here); the plugin keeps no CA key and no CRL here; the plugin's outbox is outbox.sqlite here (mode 0600): it holds the text of each answer until the phone acks it; there is no timer: rows older than 24 h are deleted at the next answer, reconnect or plugin start, a revoked device's rows (purged) at the next answer, its next refused connect or plugin start, and over 500 rows per device the oldest are evicted; the device registry (planned) will live here too. The directory must be owned by the plugin user with mode 0700, the only supported mode: last-seen, the deny overlay and crl --check refuse anything else; the outbox alone tolerates a readable 0755 one but refuses a group- or world-writable one, and then the start fails (retryable). |
 | `public_url` | string | `""` | length ≤ 2048 | `"wss://glasses.example.com/ws"` | **Planned** — accepted and validated, no effect yet. Public wss:// URL the app connects to (carried in the enrolment QR); stored normalised. |
-| `lanes` | list of string | `["assistant"]` | items ≤ 32; unique; each: length ≤ 32; pattern `^[a-z][a-z0-9_-]{0,31}$`; no line breaks | `["assistant"]` | Global lane allowlist: the lane of an inbound message (msg.in) must be in it and in the device's registry lanes, else the device gets error lane\_forbidden; \[\] = the device's lanes only. At most 32 (= protocol welcome.lanes maxItems). |
+| `lanes` | list of string | `["assistant"]` | items ≤ 32; unique; each: length ≤ 32; pattern `^[a-z][a-z0-9_-]{0,31}$`; no line breaks | `["assistant"]` | Global lane allowlist: the lane of an inbound message (msg.in) must be in it and in the device's registry lanes, else the device gets error lane\_forbidden; \[\] = the device's lanes only. A device lane \* (stored by the signer) stands for every lane of this list: with \[\] it grants none. At most 32 (= protocol welcome.lanes maxItems). |
 | `home_lane` | string | `"assistant"` | length ≤ 40; pattern `^(?:(?:glasses:)?[a-z][a-z0-9_-]{0,31})?$`; no line breaks | `"assistant"` | Lane of an inbound message (msg.in) that names no lane; also the lane of the home channel (glasses:\<lane\>, planned). Empty = such a message is refused (lane\_forbidden). Must be one of lanes when lanes is not empty. |
+| `agents` | mapping or null | `{}` | — | — | Optional label and short description of each lane for the phone's list of agents, sent in welcome.agents (name, about) for the lanes a phone holds, written by the server's operator, never by an agent. Keys of name and about are lane names (at most 32 each), each one of lanes unless lanes is \[\]. |
+| `agents.name` | mapping of string | `{}` | each value: length 1–64; pattern `^[^\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]*$` | `{}` | Lane -\> the label shown for it, 1-64 characters, one line, no control or bidi characters; a lane without one shows its Hermes profile, else the lane name. |
+| `agents.about` | mapping of string | `{}` | each value: length 1–120; pattern `^[^\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]*$` | `{}` | Lane -\> what its agent does, 1-120 characters, one line, no control or bidi characters. |
 | `client_cert_header` | string | `"X-Client-Cert"` | pattern `^[A-Za-z0-9-]{1,64}$`; no line breaks | `"X-Client-Cert"` | HTTP header the TLS edge forwards the client certificate in; the plugin verifies that certificate against the signer's device-ca.pem and never reads a forwarded fingerprint. |
 | `client_cert_encoding` | string | `"pem-urlescaped"` | one of `"pem-urlescaped"`, `"der-base64"` | `"pem-urlescaped"` | pem-urlescaped (nginx $ssl\_client\_escaped\_cert) or der-base64 (Caddy). |
 | `long_threshold` | integer | `280` | 1–512 | `280` | **Planned** — accepted and validated, no effect yet. Characters (1-512 = msg.out.text 2048 B // 4) above which an answer goes to the long-answer platform; UTF-8 bytes \> 2048 also count as long. |
+| `answer_max_bytes` | integer | `0` | 0–16777216 | `0` | Optional limit of one answer in UTF-8 bytes; 0 = no limit (the default): the whole answer goes out as consecutive msg.out parts of at most 2048 B. When set, a longer answer is cut to it and ended by an ellipsis. |
+| `approval_ttl_s` | integer | `120` | 30–900 | `120` | How long an approval request can be answered on the phone, in seconds (30-900, default 120). Every card expires: there is no 'off' value, and an unanswered request is denied when it expires. Keep it at most the routed profile's approvals.timeout (config check --live warns otherwise). |
 | `long_answers` | mapping or null | `{"platform": "telegram"}` | — | — | **Planned** — accepted and validated, no effect yet. Where long answers go. |
 | `long_answers.platform` | string | `"telegram"` | length ≤ 32; pattern `^[a-z][a-z0-9_-]{0,31}$`; not `"glasses"` | `"telegram"` | **Planned** — accepted and validated, no effect yet. Hermes platform that receives long answers (never glasses itself). |
-| `signer` | mapping or null | `{"socket": "", "user": "", "public_dir": ""}` | — | — | The device-CA signer: a separate local service (planned, built outside this repository) that the plugin asks to issue and revoke device certificates. Used today: socket and user by glasses-admin crl and glasses-admin revoke, public\_dir by glasses-admin crl --check. |
+| `signer` | mapping or null | `{"socket": "", "user": "", "public_dir": ""}` | — | — | The device-CA signer: a separate local service (planned, built outside this repository) that the plugin asks to issue and revoke device certificates. Used today: socket and user by glasses-admin crl and glasses-admin revoke, public\_dir by glasses-admin crl --check, user and public\_dir by glasses-admin list (it only reads). |
 | `signer.socket` | string or null | `""` | length ≤ 107 | `""` | Absolute path of the signer's unix socket, at most 107 bytes UTF-8 (the AF\_UNIX limit, not characters); the plugin refuses it unless it is a socket owned by signer.user; empty = unset. |
 | `signer.user` | string or null | `""` | pattern `^([a-z_][a-z0-9_-]{0,31})?$`; no line breaks | `""` | System user the signer runs as: the owner of its socket and the peer uid the plugin requires; not root and not the plugin's own user; empty = unset. |
-| `signer.public_dir` | string or null | `""` | length ≤ 4096 | `""` | Absolute directory where the signer publishes device-ca.pem, devices-crl.pem and devices.json; glasses-admin crl --check reads the first two; empty = unset. Set up so that the directory and every parent are owned by root or the signer user and not writable by the plugin user, and devices.json is owned by the signer user with mode 0640 or stricter. The plugin itself refuses a directory that is a symlink, owned by the plugin user or writable by group or others, and a devices.json that is missing, a symlink, owned by anyone but the signer user, wider than 0640, oversize or corrupt (it does not check the parents). In each of those cases no new device connection is accepted; cutting sessions that are already live is the watcher of T1.63a (not built yet). |
+| `signer.public_dir` | string or null | `""` | length ≤ 4096 | `""` | Absolute directory where the signer publishes device-ca.pem, devices-crl.pem and devices.json; glasses-admin crl --check reads the first two and glasses-admin list reads devices.json; empty = unset. Set up so that the directory and every parent are owned by root or the signer user and not writable by the plugin user, and devices.json is owned by the signer user with mode 0640 or stricter. The plugin itself refuses a directory that is a symlink, owned by the plugin user or writable by group or others, and a devices.json that is missing, a symlink, owned by anyone but the signer user, wider than 0640, oversize or corrupt (it does not check the parents). In each of those cases no new device connection is accepted (the upgrade is answered 503 with Retry-After) and every session that is already live is closed 1001 going\_away within about a second (up to 2.5 s when the read hangs), with one alert (registry\_bad) per episode; the next valid read lifts that (T1.63c). |
 | `meeting` | mapping or null | `{}` | — | — | **Planned** — accepted and validated, no effect yet. Settings of meeting mode. Off unless enabled here and per device. |
 | `meeting.enabled` | boolean | `false` | — | `false` | **Planned** — accepted and validated, no effect yet. |
 | `meeting.provider` | string | `"soniox"` | one of `"soniox"`, `"deepgram"`, `"speechmatics"` | `"soniox"` | **Planned** — accepted and validated, no effect yet. the key stays on the server: the plugin reads it from the provider's environment variable in the gateway environment (supply it from a secret manager); the phone only gets short-lived tokens |
@@ -82,3 +115,26 @@ gateway:
 | `meeting.llm` | mapping or null | `{}` | — | — | **Planned** — accepted and validated, no effect yet. Optional provider/model passed to the plugin LLM API; empty = the deployer's active model. |
 | `meeting.llm.provider` | string | `""` | length ≤ 64; pattern `^(?:[a-z0-9][a-z0-9_.-]{0,63})?$`; no line breaks | `""` | **Planned** — accepted and validated, no effect yet. |
 | `meeting.llm.model` | string | `""` | length ≤ 128; pattern `^[!-~]*$`; no line breaks | `""` | **Planned** — accepted and validated, no effect yet. |
+| `voice` | mapping or null | `{}` | — | — | Streaming speech-to-text on the phone (talk): per capture the phone sends voice.session and the plugin answers voice.token with one short-lived provider key it mints, or a refusal. Streaming is off while stream\_stt is empty (every voice.session is then refused not\_configured). |
+| `voice.stream_stt` | string | `""` | one of `""`, `"soniox"` | `""` | Streaming provider the plugin mints keys for; empty = streaming off (voice.session refused not\_configured, the phone uses the clip fallback). Only soniox is supported. |
+| `voice.region` | string | `"us"` | one of `"us"`, `"eu"`, `"jp"`, `"in"` | `"us"` | Data-residency region of the streaming provider: us, eu, jp or in (default us). One setting picks the mint API host, the stream endpoint of every voice.token grant and the default key env name, all of that region, from the plugin's one region table: a provider key works only in its own region, so the mint, the stream and the key always follow this one setting. Switching region = edit this key (and the key the secret manager gives) and restart the gateway. |
+| `voice.stream_minutes_per_day` | integer | `0` | 0–1440 | `0` | Optional daily limit per device in minutes of MINTED stream time (UTC day); 0 = no limit (the default). When set, each grant is a metered key of at most 60 s (and of what is left of the day) and charges it at mint; the phone renews keys inside a turn, so a turn is not cut before the limit; the phone's audioMs never refunds it. Reached = voice.session refused cap\_reached. |
+| `voice.token_ttl_s` | integer | `60` | 1–60 | `60` | Lifetime of a minted key in seconds (expires\_in\_seconds of the mint): an unused key dies after it. The stream cap of a key is the provider's own maximum (18000 s for Soniox; no cap of ours), not set here. |
+| `voice.mint` | mapping or null | `{}` | — | — | How the mint child is started. The plugin never holds the long-lived provider key: per mint it runs command + \[its own Python, -I, the mint worker\], where command is a secrets-broker wrapper that starts the worker with an HTTPS proxy, a CA bundle and only a key placeholder, and the broker swaps the real key on the wire. The child env is built from scratch: PATH, HOME = home\_dir, child\_env, and the secret\_env\_files read at spawn time. Credentials go by env only, never argv. |
+| `voice.mint.command` | list of string | `[]` | items ≤ 16; each: length 1–4096; pattern `^[!-~]+$` | `[]` | The wrapper command and its options up to and including the -- separator; the child's PATH is /usr/bin:/bin, so name a wrapper elsewhere by its absolute path; empty = not configured (no mint). |
+| `voice.mint.child_env` | mapping of string | `{}` | each value: length ≤ 4096; pattern `^[ -~]*$` | `{}` | Optional non-secret env of the child, for a wrapper that needs settings by env (e.g. a broker address). Names \[A-Z\]\[A-Z0-9\_\]{0,63}, never PATH, HOME, LD\_\* or PYTHON\*. |
+| `voice.mint.credentials_dir` | string | `""` | length ≤ 4096 | `""` | Absolute directory holding the secret\_env\_files; empty = the directory named by the gateway env var credentials\_dir\_env. |
+| `voice.mint.credentials_dir_env` | string | `"CREDENTIALS_DIRECTORY"` | pattern `^[A-Z][A-Z0-9_]{0,63}$` | `"CREDENTIALS_DIRECTORY"` | Gateway env var naming the credentials directory when credentials\_dir is empty (a path, not a secret). |
+| `voice.mint.secret_env_files` | mapping of string | `{}` | each value: pattern `^[a-z0-9-]{1,64}$` | `{}` | Optional, for a wrapper that takes a login credential by env: env var name -\> file name in the credentials directory; each file is read at spawn time into that env var of the child, never cached, logged or put in argv. Names as child\_env; file names \[a-z0-9-\]{1,64}. |
+| `voice.mint.home_dir` | string | `""` | length ≤ 4096 | `""` | Absolute, writable HOME and working directory of the child; empty = not configured. |
+| `voice.mint.key_env` | string | `""` | pattern `^([A-Z][A-Z0-9_]{0,63})?$` | `""` | Name of the env var in which the wrapper command gives the worker the key placeholder; empty (the default) = the default name of the voice.region: us SONIOX\_API\_KEY, eu SONIOX\_EU\_API\_KEY, jp SONIOX\_JP\_API\_KEY, in SONIOX\_IN\_API\_KEY. A set name is used as is, whatever the region. |
+| `voice.mint.timeout_s` | integer | `20` | 5–30 | `20` | Deadline of one mint attempt in seconds; then the child's whole process group gets SIGTERM and, 1 s later, SIGKILL. |
+| `voice.mint.per_minute` | integer | `0` | 0–100000 | `0` | Optional limit of key mints per 60 s for the whole process; 0 = no limit (the default). |
+| `voice.mint.per_hour` | integer | `0` | 0–100000 | `0` | Optional limit of key mints per 3600 s for the whole process; 0 = no limit (the default). A turn usually needs one key; with a daily limit set, one key per ~52 s of talk. |
+| `weather` | mapping or null | `{}` | — | — | Weather for the phone (weather.request -\> weather.current / weather.unavailable): the plugin asks Open-Meteo's forecast API for the rounded cell (2 decimals, about 1 km) and caches the answer per cell. Outbound HTTPS to the base\_url host only (the host must be allowed by the server's egress rules). Coordinates are never logged. Data licence CC BY 4.0, free tier non-commercial (docs/dependencies.md). |
+| `weather.enabled` | boolean | `true` | — | `true` | Answer weather.request; false = every request is answered weather.unavailable{reason: disabled} and nothing goes out. |
+| `weather.base_url` | string | `""` | length ≤ 64 | `""` | Base URL of the forecast API; empty = the built-in Open-Meteo host api.open-meteo.com. Otherwise https:// plus exactly the host api.open-meteo.com or customer-api.open-meteo.com (the paid API), with no path, port, credentials, query or fragment: an exact host allowlist, and no redirect is followed. |
+| `weather.cache_minutes` | integer | `30` | 0–1440 | `30` | Minutes an answer is reused for every request of the same rounded cell (its fetched\_at stays the first fetch time); 0 = no cache. |
+| `weather.timeout_s` | integer | `5` | 1–30 | `5` | Deadline of one HTTP attempt in seconds; a timeout, a network error or a 5xx is retried once after a short backoff, then the answer is weather.unavailable{reason: upstream}. |
+| `weather.per_minute` | integer | `10` | 0–10000 | `10` | Limit of weather.request per device per 60 s (cache hits count); over it = weather.unavailable{reason: rate}. A security limit against a flooding device, on by default; 0 = no limit. |
+| `weather.per_hour` | integer | `120` | 0–100000 | `120` | Limit of weather.request per device per 3600 s, like per\_minute; 0 = no limit. |

@@ -50,7 +50,11 @@ class Ctx:  # registers the platform as the plugin manager does (hermes_cli/plug
             check_fn=check_fn, validate_config=validate_config, required_env=required_env or [],
             install_hint=install_hint, source="plugin", **kwargs))
 
+    def register_hook(self, name, callback):  # records what the plugin hooks (hermes_cli/plugins.py register_hook)
+        hooks.append((name, callback))
 
+
+hooks = []
 glasses.register(Ctx())
 extra = {{"lanes": ["assistant", "work", "gone"], "home_lane": "assistant"}}
 platform = Platform("glasses")
@@ -107,6 +111,7 @@ print(json.dumps({{
     "source": [src.platform.value, src.chat_id, src.chat_type, src.user_id, src.profile],
     "sent": sent,
     "verdicts": verdicts,
+    "hooks": [[name, callback is glasses.handoff_guard.pre_tool_call] for name, callback in hooks],
 }}))
 """
 )
@@ -149,3 +154,16 @@ def test_pinned_hermes_builds_the_text_event_routes_it_and_applies_the_allowlist
     assert device_id == DEVICE_ID and error["body"]["code"] == "lane_unrouted" and "seq" not in error
     assert error["corr"] == "01JABCDEFGHJKMNPQRSTVWXYZ1" and TEXT not in json.dumps(error)
     assert result["verdicts"] == {"device": True, "other": False, "empty": False, "unset": False}, result["verdicts"]
+    # the hand-off guard first, hooked exactly once, then the eight status callbacks (T1.351c), none of them the guard
+    assert [name for name, _ in result["hooks"]] == [
+        "pre_tool_call",
+        "pre_llm_call",
+        "pre_tool_call",
+        "post_tool_call",
+        "pre_approval_request",
+        "post_approval_response",
+        "on_stream_start",
+        "api_request_error",
+        "post_api_request",
+    ], result["hooks"]
+    assert [is_guard for _, is_guard in result["hooks"]] == [True] + [False] * 8, result["hooks"]

@@ -254,7 +254,7 @@ private class ProtobufReader(private val data: ByteArray) {
 
     fun readBytes(): ByteArray? {
         val len = readVarint()?.toInt() ?: return null
-        if (offset + len > data.size) return null
+        if (len < 0 || len > data.size - offset) return null
         val result = data.copyOfRange(offset, offset + len)
         offset += len
         return result
@@ -649,8 +649,8 @@ private object DevSettingsProto {
 private object G2SettingProto {
     fun setBrightness(magicRandom: Int, level: Int, autoAdjust: Boolean): ByteArray {
         val brightnessW = ProtobufWriter()
-        brightnessW.writeInt32Field(1, if (autoAdjust) 1 else 0)
-        brightnessW.writeInt32Field(2, level)
+        if (level < 0) brightnessW.writeInt32Field(1, if (autoAdjust) 1 else 0) // T1.462: the auto frame
+        if (level >= 0) brightnessW.writeInt32Field(2, level) // T1.462: the level frame
 
         val infoW = ProtobufWriter()
         infoW.writeMessageField(1, brightnessW.toByteArray())
@@ -1208,7 +1208,7 @@ private class G2SendManager {
         payload: ByteArray,
         reserveFlag: Boolean = false
     ): List<ByteArray> {
-        val sid = nextSyncId()
+        if (!app.hudcompanion.g2driver.DriverHooks.frameGate(serviceId, payload)) return emptyList(); val sid = nextSyncId()
         return EvenBLETransport.buildPackets(sid, serviceId, payload, reserveFlag)
     }
 }
@@ -1244,7 +1244,7 @@ private class G2ReceiveManager {
         val isLast = serialNum == totalPackets
         val hasCrc = isLast
         val payloadEnd = 8 + payloadLen - if (hasCrc) 2 else 0
-        val payload = rawData.copyOfRange(8, payloadEnd)
+        if (payloadEnd < 8) return null; val payload = rawData.copyOfRange(8, payloadEnd)
 
         val syncId = rawData[2]
         // Include sourceKey so concurrent multi-packet responses from the L and R lenses with
@@ -1336,8 +1336,8 @@ class G2 : SGCManager() {
     }
 
     init {
-        type = DeviceTypes.G2
-        hasMic = true
+        type = DeviceTypes.G2; app.hudcompanion.g2driver.WidgetHooks.attach(this, EvenHubProto.heartbeatMessage(), { sendManager.nextMagicRandom() }) { serviceId, payload, left -> val packets = sendManager.buildPackets(serviceId = serviceId.toByte(), payload = payload, reserveFlag = true)
+        sendToGlasses(packets, left = left, right = !left) }; hasMic = true
     }
 
     // BLE
@@ -2013,23 +2013,23 @@ class G2 : SGCManager() {
         val hbRunnable =
             object : Runnable {
                 override fun run() {
-                    sendEvenHubHeartbeat()
-                    mainHandler.postDelayed(this, 10000)
+                    mainHandler.post { sendEvenHubHeartbeat() }
+                    app.hudcompanion.g2driver.LinkHooks.post(this, app.hudcompanion.g2driver.LinkHooks.PAGE_HEARTBEAT_MS)
                 }
             }
         heartbeatRunnable = hbRunnable
-        mainHandler.postDelayed(hbRunnable, 10000)
+        app.hudcompanion.g2driver.LinkHooks.post(hbRunnable, app.hudcompanion.g2driver.LinkHooks.PAGE_HEARTBEAT_MS)
 
         // DevSettings heartbeat every 5 seconds
         val dsRunnable =
             object : Runnable {
                 override fun run() {
-                    sendDevSettingsHeartbeat()
-                    mainHandler.postDelayed(this, 5000)
+                    mainHandler.post { sendDevSettingsHeartbeat() }
+                    app.hudcompanion.g2driver.LinkHooks.post(this, app.hudcompanion.g2driver.LinkHooks.KEEPALIVE_MS)
                 }
             }
         devSettingsHeartbeatRunnable = dsRunnable
-        mainHandler.postDelayed(dsRunnable, 5000)
+        app.hudcompanion.g2driver.LinkHooks.post(dsRunnable, app.hudcompanion.g2driver.LinkHooks.KEEPALIVE_MS)
 
         // Display reconcile loop: push any dirty text containers (one send each, with a redundant
         // resend), then any dirty image containers one at a time. Single sender, so a sendImageData
@@ -2055,9 +2055,9 @@ class G2 : SGCManager() {
     }
 
     private fun stopHeartbeats() {
-        heartbeatRunnable?.let { mainHandler.removeCallbacks(it) }
+        heartbeatRunnable?.let { app.hudcompanion.g2driver.LinkHooks.cancel(it) }
         heartbeatRunnable = null
-        devSettingsHeartbeatRunnable?.let { mainHandler.removeCallbacks(it) }
+        devSettingsHeartbeatRunnable?.let { app.hudcompanion.g2driver.LinkHooks.cancel(it) }
         devSettingsHeartbeatRunnable = null
         displayTickJob?.cancel()
         displayTickJob = null
@@ -2076,8 +2076,8 @@ class G2 : SGCManager() {
 
     private fun sendEvenHubHeartbeat() {
         val isFullyBooted = DeviceStore.get("glasses", "fullyBooted") as? Boolean ?: false
-        if (!isFullyBooted) {
-            return
+        if (!app.hudcompanion.g2driver.LinkHooks.pageBeat(isFullyBooted, pageCreated)) {
+            if (app.hudcompanion.g2driver.LinkHooks.windowBeat(isFullyBooted, pageCreated)) sendEvenHubCommand(EvenHubProto.evenHubMessage(EvenHubCmd.HEARTBEAT, 14, byteArrayOf(0x08, 0x00), sendManager.nextMagicRandom())); return
         }
         val msg = EvenHubProto.heartbeatMessage()
         sendEvenHubCommand(msg)
@@ -2091,11 +2091,11 @@ class G2 : SGCManager() {
 
     private fun sendDevSettingsHeartbeat() {
         val isFullyBooted = DeviceStore.get("glasses", "fullyBooted") as? Boolean ?: false
-        if (!isFullyBooted) {
+        if (!app.hudcompanion.g2driver.LinkHooks.keepAlive(isFullyBooted, left = true)) {
             return
         }
         val msg = DevSettingsProto.baseHeartbeat(sendManager.nextMagicRandom())
-        sendDevSettingsCommand(msg)
+        sendDevSettingsCommand(msg, left = true, right = false); app.hudcompanion.g2driver.LinkHooks.later { mainHandler.post { if (app.hudcompanion.g2driver.LinkHooks.keepAlive(DeviceStore.get("glasses", "fullyBooted") as? Boolean ?: false, left = false)) sendDevSettingsCommand(DevSettingsProto.baseHeartbeat(sendManager.nextMagicRandom())) } }; if (app.hudcompanion.g2driver.LinkHooks.batteryDue()) requestDeviceInfo()
     }
 
     private fun requestDeviceInfo() {
@@ -2856,7 +2856,7 @@ class G2 : SGCManager() {
     ): ImgContainer {
         // Evict the oldest container when at capacity, freeing its ID for reuse.
         if (imageContainers.size >= imageContainerIDPool.size) {
-            val evicted = imageContainers.removeAt(0)
+            val evicted = imageContainers.removeAt(imageContainers.indexOfFirst { it.bmpData.isEmpty() }.coerceAtLeast(0))
             Bridge.log("G2: evicting oldest image container ${evicted.id}")
         }
         // Pick the lowest free ID from the pool.
@@ -3170,7 +3170,7 @@ class G2 : SGCManager() {
         mainHandler.postDelayed({
             // activate the dashboard by setting depth to the current setting:
             val currentDepth = DeviceStore.get("bluetooth", "dashboard_depth") as? Int ?: 0
-            setDashboardDepthOnly(currentDepth)
+            Bridge.log("G2: dashboard depth poke not sent (depth=$currentDepth)")
         }, 500)
     }
 
@@ -3301,12 +3301,12 @@ class G2 : SGCManager() {
 
     override fun setBrightness(level: Int, autoMode: Boolean) {
         Bridge.log("G2: setBrightness($level, auto=$autoMode)")
-        val msg =
-            G2SettingProto.setBrightness(
-                magicRandom = sendManager.nextMagicRandom(),
-                level = level,
-                autoAdjust = autoMode
-            )
+        // T1.462: one sub-message per frame (the firmware keeps only the last of two). Auto on: the auto
+        // frame alone; manual: auto 0, then the level (a level alone leaves auto on); level < 0: auto only
+        val auto = G2SettingProto.setBrightness(sendManager.nextMagicRandom(), level = -1, autoAdjust = autoMode)
+        sendG2SettingCommand(auto)
+        if (autoMode || level < 0) return
+        val msg = G2SettingProto.setBrightness(sendManager.nextMagicRandom(), level = level, autoAdjust = false)
         sendG2SettingCommand(msg)
     }
 
@@ -3678,7 +3678,7 @@ class G2 : SGCManager() {
 
     override fun connectById(id: String) {
         Bridge.log("G2: connectById($id)")
-        DEVICE_SEARCH_ID = id
+        DEVICE_SEARCH_ID = id; app.hudcompanion.g2driver.DriverHooks.linkClosed = false
         startScan()
         startPairingTimeout()
     }
@@ -3702,7 +3702,7 @@ class G2 : SGCManager() {
 
     override fun disconnect() {
         Bridge.log("G2: disconnect()")
-        isDisconnecting = true
+        isDisconnecting = true; app.hudcompanion.g2driver.DriverHooks.linkClosed = true
         clearDisplay()
         cancelPairingTimeout()
         stopScan()
@@ -3710,9 +3710,9 @@ class G2 : SGCManager() {
         reconnectionManager.stop()
 
         leftGatt?.disconnect()
-        leftGatt?.close()
+        leftGatt?.close(); leftGatt = null
         rightGatt?.disconnect()
-        rightGatt?.close()
+        rightGatt?.close(); rightGatt = null
 
         leftInitialized = false
         rightInitialized = false
@@ -3741,7 +3741,7 @@ class G2 : SGCManager() {
         lastClickTimestamp = null
         lastMenuSelectTimestamp = null
         stopNotificationSession(connectionChanged = true)
-        notificationError = ""
+        notificationError = ""; gattOpQueue.clear(); gattOpInProgress = false
         DeviceStore.apply("glasses", "connected", false)
         DeviceStore.apply("glasses", "fullyBooted", false)
     }
@@ -4086,14 +4086,14 @@ class G2 : SGCManager() {
         val angleMsg = G2SettingProto.setHeadUpAngle(sendManager.nextMagicRandom(), clamped)
         sendG2SettingCommand(angleMsg)
     }
-
+    fun setHeadUpSwitch(on: Boolean) { Bridge.log("G2: setHeadUpSwitch($on)"); sendG2SettingCommand(G2SettingProto.setHeadUpSwitch(sendManager.nextMagicRandom(), on)) } // hunk H18 (HEADUP-DRV): the switch frame alone
     override fun getBatteryStatus() {
         Bridge.log("G2: getBatteryStatus()")
         requestDeviceInfo()
     }
 
     override fun setSilentMode(enabled: Boolean) {
-        // TODO: Implement
+        Bridge.log("G2: setSilentMode($enabled)"); val modeW = ProtobufWriter(); modeW.writeInt32Field(1, if (enabled) 1 else 0); val infoW = ProtobufWriter(); infoW.writeMessageField(6, modeW.toByteArray()); val w = ProtobufWriter(); w.writeInt32Field(1, G2SettingCommandId.DEVICE_RECEIVE_INFO.value); w.writeInt32Field(2, sendManager.nextMagicRandom()); w.writeMessageField(3, infoW.toByteArray()); sendG2SettingCommand(w.toByteArray())
     }
 
     override fun exit() {
@@ -4255,13 +4255,13 @@ class G2 : SGCManager() {
                         if (name.contains("_L_")) {
                             if (leftGatt == null) {
                                 Bridge.log("G2: Connecting to LEFT: $name")
-                                leftGatt = device.connectGatt(context, false, leftGattCallback)
+                                leftGatt = app.hudcompanion.g2driver.GattConnect.connect(device, context, leftGattCallback)
                             }
                         } else if (name.contains("_R_")) {
                             if (rightGatt == null) {
                                 Bridge.log("G2: Connecting to RIGHT: $name")
                                 rightGatt =
-                                    device.connectGatt(context, false, rightGattCallback)
+                                    app.hudcompanion.g2driver.GattConnect.connect(device, context, rightGattCallback)
                             }
                         }
 
@@ -4319,8 +4319,8 @@ class G2 : SGCManager() {
                 "G2: connectByAddress - left: ${leftDevice.name ?: leftAddr}, right: ${rightDevice.name ?: rightAddr}"
             )
 
-            leftGatt = leftDevice.connectGatt(context, false, leftGattCallback)
-            rightGatt = rightDevice.connectGatt(context, false, rightGattCallback)
+            rightGatt = rightGatt ?: app.hudcompanion.g2driver.GattConnect.connect(rightDevice, context, rightGattCallback)
+            leftGatt = leftGatt ?: app.hudcompanion.g2driver.GattConnect.connect(leftDevice, context, leftGattCallback)
             return true
         } catch (e: Exception) {
             Bridge.log("G2: connectByAddress failed: ${e.message}")
@@ -4390,7 +4390,7 @@ class G2 : SGCManager() {
     private fun createGattCallback(side: String): BluetoothGattCallback {
         return object : BluetoothGattCallback() {
             override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
-                mainHandler.post {
+                Bridge.log("G2: gatt-state $side status=$status newState=$newState"); mainHandler.post {
                     if (gatt !== (if (side == "LEFT") leftGatt else rightGatt)) return@post
                     if (newState == BluetoothProfile.STATE_CONNECTED) {
                         Bridge.log("G2: Connected to $side: ${gatt.device?.name ?: "unknown"}")
@@ -4410,7 +4410,7 @@ class G2 : SGCManager() {
                         // effect for the rest of the setup.
                         val mtuRequested =
                             try {
-                                gatt.requestMtu(247)
+                                app.hudcompanion.g2driver.LinkHooks.highFirst(gatt).requestMtu(app.hudcompanion.g2driver.LinkHooks.MTU_REQUEST)
                             } catch (e: SecurityException) {
                                 Bridge.log(
                                     "G2: requestMtu SecurityException on $side: ${e.message}"
@@ -4440,19 +4440,19 @@ class G2 : SGCManager() {
                         if (isDisconnecting) return@post
 
                         // Clear both sides to force re-discovery
-                        leftGatt?.close()
-                        rightGatt?.close()
-                        leftGatt = null
-                        rightGatt = null
-                        leftInitialized = false
-                        rightInitialized = false
-                        leftWriteChar = null
-                        rightWriteChar = null
-                        leftNotifyChar = null
-                        rightNotifyChar = null
-                        rightFileWriteChar = null
-                        leftAudioChar = null
-                        rightAudioChar = null
+                        if (side == "LEFT") leftGatt?.close()
+                        if (side == "RIGHT") rightGatt?.close()
+                        if (side == "LEFT") leftGatt = null
+                        if (side == "RIGHT") rightGatt = null
+                        if (side == "LEFT") leftInitialized = false
+                        if (side == "RIGHT") rightInitialized = false
+                        if (side == "LEFT") leftWriteChar = null
+                        if (side == "RIGHT") rightWriteChar = null
+                        if (side == "LEFT") leftNotifyChar = null
+                        if (side == "RIGHT") rightNotifyChar = null
+                        if (side == "RIGHT") rightFileWriteChar = null
+                        if (side == "LEFT") leftAudioChar = null
+                        if (side == "RIGHT") rightAudioChar = null
                         authStarted = false
                         leftAuthenticated = false
                         rightAuthenticated = false
@@ -4462,12 +4462,12 @@ class G2 : SGCManager() {
                         dashboardShowing = 0
                         dashboardOpening = false
                         stopNotificationSession(connectionChanged = true)
-                        notificationError = ""
+                        notificationError = ""; gattOpQueue.clear(); gattOpInProgress = false
                         DeviceStore.apply("glasses", "connected", false)
                         DeviceStore.apply("glasses", "fullyBooted", false)
                         publishNotificationStatus()
 
-                        startReconnectionTimer()
+                        app.hudcompanion.g2driver.LinkHooks.armDropped(side, status)
                     }
                 }
             }
@@ -4486,7 +4486,7 @@ class G2 : SGCManager() {
             }
 
             override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-                if (status != BluetoothGatt.GATT_SUCCESS) return
+                if (status != BluetoothGatt.GATT_SUCCESS) { Bridge.log("G2: services $side status=$status"); return }
 
                 mainHandler.post {
                     val services = gatt.services ?: return@post
@@ -4566,12 +4566,12 @@ class G2 : SGCManager() {
                 }
             }
 
-            @Deprecated("Deprecated in API level 33")
+            override fun onCharacteristicWrite(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) { if (gatt === (if (side == "LEFT") leftGatt else rightGatt)) app.hudcompanion.g2driver.LinkHooks.wrote(side, status) }; override fun onReadRemoteRssi(gatt: BluetoothGatt, rssi: Int, status: Int) { if (gatt === (if (side == "LEFT") leftGatt else rightGatt)) app.hudcompanion.g2driver.LinkHooks.rssi(side, rssi, status) }; @Deprecated("Deprecated in API level 33")
             override fun onCharacteristicChanged(
                 gatt: BluetoothGatt,
                 characteristic: BluetoothGattCharacteristic
             ) {
-                if (gatt !== (if (side == "LEFT") leftGatt else rightGatt)) return
+                if (gatt !== (if (side == "LEFT") leftGatt else rightGatt)) return; app.hudcompanion.g2driver.LinkHooks.heard(side)
                 val data = characteristic.value?.copyOf() ?: return
 
                 val sourceKey = if (side == "LEFT") "L" else "R"
@@ -4604,7 +4604,7 @@ class G2 : SGCManager() {
             ) {
                 mainHandler.post {
                     // Process next queued GATT operation
-                    gattOpInProgress = false
+                    gattOpInProgress = false; Bridge.log("G2: cccd-done $side ${descriptor.characteristic?.uuid} status=$status")
                     processGattOpQueue()
                 }
             }
@@ -4621,7 +4621,7 @@ class G2 : SGCManager() {
 
     private fun processGattOpQueue() {
         if (gattOpQueue.isEmpty()) return
-        gattOpInProgress = true
+        gattOpInProgress = true; Bridge.log("G2: cccd-write next")
         val op = gattOpQueue.removeAt(0)
         op()
     }
@@ -4709,15 +4709,15 @@ class G2 : SGCManager() {
         // print raw log, first 32 bytes:
         // Bridge.log("G2: handleNotifyData() - serviceId=$serviceId, payload=${payload.take(32).joinToString("") { String.format("%02X", it) }}")
 
-        when (serviceId) {
+        app.hudcompanion.g2driver.LinkHooks.inbound(serviceId, payload, sourceKey); when (serviceId) {
             ServiceID.EVEN_HUB.value -> handleEvenHubResponse(payload)
             ServiceID.DEVICE_SETTINGS.value -> handleDevSettingsResponse(payload, sourceKey)
             ServiceID.G2_SETTING.value -> handleG2SettingResponse(payload)
             ServiceID.MENU.value -> handleMenuResponse(payload)
-            ServiceID.DASHBOARD.value -> handleDashboardResponse(payload)
+            ServiceID.DASHBOARD.value, 0x0C.toByte(), 0x1F.toByte() -> app.hudcompanion.g2driver.WidgetHooks.inbound(serviceId, payload, sourceKey)
             ServiceID.GESTURE_CTRL.value -> handleGestureCtrl(payload)
             ServiceID.NAVIGATION.value -> handleNavigationResponse(payload)
-            ServiceID.EVEN_AI.value -> handleEvenAIResponse(payload)
+            ServiceID.EVEN_AI.value -> { app.hudcompanion.g2driver.Bridge.evenAiArm = sourceKey; handleEvenAIResponse(payload) }
             ServiceID.EVEN_HUB_CTRL.value -> handleEvenHubCtrlResponse(payload)
             ServiceID.NOTIFICATION.value -> handleNotificationResponse(payload)
             else -> {
@@ -4774,7 +4774,7 @@ class G2 : SGCManager() {
     private fun handleEvenAIResponse(payload: ByteArray) {
         val reader = ProtobufReader(payload)
         val fields = reader.parseFields()
-        val cmd = fields[1] as? Int ?: -1
+        val cmd = fields[1] as? Int ?: -1; app.hudcompanion.g2driver.Bridge.sendEvenAi(payload)
         val configData = fields[13] as? ByteArray
         if (cmd == 10 && configData != null) {
             val cReader = ProtobufReader(configData)
@@ -4784,16 +4784,7 @@ class G2 : SGCManager() {
                 "G2: EvenAI CONFIG echo — voiceSwitch=$voiceSwitch (${if (voiceSwitch == 1) "ON" else "OFF"}) config=$cFields"
             )
         } else {
-            Bridge.log(
-                "G2: EvenAI cmd=$cmd fields=${fields.keys.sorted()} raw=${
-                    payload.joinToString("") {
-                        String.format(
-                            "%02X",
-                            it
-                        )
-                    }
-                }"
-            )
+            Bridge.log("G2: EvenAI cmd=$cmd fields=${fields.keys.sorted()} bytes=${payload.size}")
         }
     }
 
@@ -4960,7 +4951,7 @@ class G2 : SGCManager() {
         }
         if (!isFullyBooted) {
             DeviceStore.apply("glasses", "fullyBooted", true)
-            restartNotificationSession()
+            if (notificationConfig.enabled) restartNotificationSession()
         }
     }
 
@@ -5044,7 +5035,7 @@ class G2 : SGCManager() {
             val eventSource: Int? = sysFields[2] as? Int
 
             if (eventType == null) {
-                Bridge.log("G2: unknown event type: $sysFields")
+                Bridge.log("G2: unknown event type: $sysFields"); app.hudcompanion.g2driver.Bridge.sendSysEvent(normalType, eventSource, timestamp)
                 return@let
             }
 
@@ -5132,7 +5123,7 @@ class G2 : SGCManager() {
         val cmdValue = fields[1] as? Int ?: -1
 
         // Ignore heartbeat acks
-        if (cmdValue == DevCfgCommandId.BASE_CONN_HEART_BEAT.value) return
+        if (cmdValue == DevCfgCommandId.BASE_CONN_HEART_BEAT.value) { app.hudcompanion.g2driver.LinkHooks.echo(sourceKey); return }
 
         // Bridge.log(
         //         "G2: DevSettings response: ${payload.take(32).joinToString(":") { String.format("%02X", it) }}"
@@ -5147,7 +5138,7 @@ class G2 : SGCManager() {
                 (authFields[1] as? Int)?.let { secAuth = (it != 0) }
             }
             val secAuthStr = secAuth?.toString() ?: "?"
-            Bridge.log("G2: Authentication response: $sourceKey secAuth=$secAuthStr")
+            Bridge.log("G2: Authentication response: $sourceKey secAuth=$secAuthStr"); if (secAuth == false) app.hudcompanion.g2driver.LinkHooks.authRefused(sourceKey)
             if (secAuth == true) {
                 if (sourceKey == "L") {
                     leftAuthenticated = true
@@ -5156,7 +5147,7 @@ class G2 : SGCManager() {
                 }
                 if (leftAuthenticated && rightAuthenticated) {
                     Bridge.log("G2: Both sides authenticated, setting fully booted and connected")
-                    setFullyConnected()
+                    setFullyConnected(); app.hudcompanion.g2driver.LinkHooks.authenticated()
                 }
             }
         }
@@ -5287,7 +5278,7 @@ class G2 : SGCManager() {
         val reader = ProtobufReader(data)
         val fields = reader.parseFields()
 
-        setFullyConnected()
+        setFullyConnected(); app.hudcompanion.g2driver.LinkHooks.infoReply(); app.hudcompanion.g2driver.Bridge.sendSettingsRead(fields)
 
         // Battery
         (fields[12] as? Int)?.let { battery ->
@@ -5298,7 +5289,7 @@ class G2 : SGCManager() {
         }
 
         // Charging status
-        (fields[13] as? Int)?.let { charging ->
+        ((fields[13] as? Int) ?: 0.takeIf { fields[12] is Int })?.let { charging ->
             isCharging = charging != 0
             Bridge.log("G2: Charging: $isCharging")
             if (_batteryLevel >= 0) {
@@ -5309,13 +5300,13 @@ class G2 : SGCManager() {
         // Software versions
         (fields[5] as? ByteArray)?.let { leftVer ->
             val leftVersion = String(leftVer, Charsets.UTF_8)
-            // Bridge.log("G2: Left firmware: $leftVersion")
+            Bridge.log("G2: Left firmware: $leftVersion")
             DeviceStore.apply("glasses", "leftFirmwareVersion", leftVersion)
         }
 
         (fields[6] as? ByteArray)?.let { rightVer ->
             val rightVersion = String(rightVer, Charsets.UTF_8)
-            // Bridge.log("G2: Right firmware: $rightVersion")
+            Bridge.log("G2: Right firmware: $rightVersion")
             DeviceStore.apply("glasses", "rightFirmwareVersion", rightVersion)
             DeviceStore.apply("glasses", "firmwareVersion", rightVersion)
         }
@@ -5324,12 +5315,12 @@ class G2 : SGCManager() {
     private fun parseDeviceSendToApp(data: ByteArray) {
         val reader = ProtobufReader(data)
         val fields = reader.parseFields()
-        (fields[2] as? Int)?.let { silentMode -> Bridge.log("G2: Silent mode: ${silentMode != 0}") }
+        (fields[2] as? Int)?.let { silentMode -> Bridge.log("G2: Silent mode: ${silentMode != 0}"); app.hudcompanion.g2driver.Bridge.sendSilentPush(silentMode != 0) }
     }
 
     // ---------- Audio Handling ----------
 
-    private var lastAudioFrame: ByteArray? = null
+    // hunk H10 (T1.461): upstream's `lastAudioFrame` (content compare across both arms) is gone; DriverHooks.micFresh
 
     private fun handleAudioData(data: ByteArray, sourceKey: String) {
         // Diagnostic: if BLE notifications are arriving fragmented (MTU too small), data.size
@@ -5339,13 +5330,13 @@ class G2 : SGCManager() {
         if (usableLength < 40) return
 
         val audioData = data.copyOfRange(0, usableLength)
-        if (lastAudioFrame?.contentEquals(audioData) == true) {
+        if (!app.hudcompanion.g2driver.DriverHooks.micFresh(sourceKey, data)) {
             // Bridge.log("G2: audio dup from $sourceKey: ${data.take(10).joinToString("") { String.format("%02X", it) }}")
             return
         }
-        lastAudioFrame = audioData
+        // hunk H10: the duplicate check is per arm, by the packet counter (both arms may send the same packet)
         // Bridge.log("G2: audio data from $sourceKey: ${data.take(10).joinToString("") { String.format("%02X", it) }}")
-        DeviceManager.getInstance().handleGlassesMicData(audioData, 40)
+        app.hudcompanion.g2driver.DriverHooks.micArm = sourceKey; DeviceManager.getInstance().handleGlassesMicData(audioData, 40)
     }
 
     // ---------- Reconnection ----------

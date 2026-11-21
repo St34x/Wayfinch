@@ -25,7 +25,7 @@ GOOD = admin.ProfileFacts(
     stt_provider="local",
     stt_language="",
     glasses_tools=frozenset({"web", "todo"}),
-    telegram_tools=frozenset({"web", "todo"}),
+    api_server_tools=frozenset({"web", "todo"}),
     clarify_timeout=0,
     approvals_timeout=300,
 )
@@ -149,7 +149,6 @@ def test_unrouted_lane_goes_to_the_default_profile(home):
     [
         ({"stt_language": "en"}, 'stt.language is "en"'),
         ({"glasses_tools": frozenset({"web", "terminal"})}, "missing on glasses: todo; only on glasses: terminal"),
-        ({"clarify_timeout": 3600}, "clarify timeout resolves to a positive number"),
         ({"approvals_timeout": 0}, "approvals.timeout resolves to 0"),
     ],
 )
@@ -279,8 +278,8 @@ def scratch_home(root: Path) -> Path:
             },
             "stt": {"provider": "local", "language": ""},
             "agent": {"clarify_timeout": 0},
-            "approvals": {"timeout": 60},
-            "platform_toolsets": {"glasses": ["web"], "telegram": ["web"]},
+            "approvals": {"timeout": 300},  # at least approval_ttl_s (120 by default): no warning
+            "platform_toolsets": {"glasses": ["web"], "api_server": ["web"]},
         },
     )
     write_yaml(
@@ -289,7 +288,7 @@ def scratch_home(root: Path) -> Path:
             "stt": {"provider": "local", "language": "en"},
             "agent": {"clarify_timeout": 3600},
             "approvals": {"timeout": 0},
-            "platform_toolsets": {"glasses": ["web", "todo"], "telegram": ["web"]},
+            "platform_toolsets": {"glasses": ["web", "todo"], "api_server": ["web"]},
         },
     )
     (home / "profiles" / "work" / ".env").write_text("GLASSES_ALLOW_ALL_USERS=1\n", encoding="utf-8")
@@ -325,11 +324,15 @@ def test_live_against_real_hermes_in_a_scratch_home(mode):
         "error: allow-all gate: profile work: GLASSES_ALLOW_ALL_USERS is set",
         "error: glasses.lanes: lane 'ghost' is routed to profile <a profile name not shown",
         "error: profile work: approvals.timeout resolves to 0",
-        "error: profile work: clarify timeout resolves to a positive number of seconds",
         'error: profile work: stt.language is "en" but meeting.language_hints has fr',
-        "error: profile work: the glasses tool set differs from telegram",
+        "error: profile work: the glasses tool set differs from api_server",
     ]
     assert len(errors) == len(expected), proc.stdout
     for line, prefix in zip(errors, expected, strict=True):
         assert line.startswith(prefix), (line, proc.stdout)
     assert os.path.isdir(base)
+    # agent.clarify_timeout 3600 in profile "work" is a warning, not an error (T1.323)
+    assert any(
+        line.startswith("warning: profile work: clarify timeout resolves to a positive number of seconds")
+        for line in proc.stdout.splitlines()
+    ), proc.stdout

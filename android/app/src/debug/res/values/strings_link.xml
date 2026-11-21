@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<resources>
+    <!-- T1.345 (operator 2026-11-03): Home keeps a read-only status line and a warning; the Link switch is a
+         Settings item (page PH61-link). No Start string exists: the stopped banner only opens Settings. -->
+    <string name="app_link_status_up">Link: up</string>
+    <string name="app_link_status_reconnecting">Link: reconnecting</string>
+    <string name="app_link_status_down">Link: down</string>
+    <string name="app_link_status_off">Link: off</string>
+    <!-- T1.375 (rule L6): the wish is on but the link's service does not run, so nothing reconnects by itself. -->
+    <string name="app_link_status_not_running">Link: stopped</string>
+    <string name="app_home_service_stopped">Hermes link is stopped</string>
+    <string name="app_home_notification_hidden">The notification is hidden; allow it in the app settings</string>
+    <string name="app_link_settings_title">Link</string>
+    <string name="app_link_switch">Link</string>
+    <string name="app_link_switch_needs_enrolment">Enrol this phone to turn the link on.</string>
+    <!-- T1.346 (PS-41 row 7 "Start after restart", decision D3): the boot / update opt-in, off by default. The
+         text does not begin with "Start" (LinkSwitchPlacementRulesTest: no Start string in this build). -->
+    <string name="app_link_boot_restart">Reconnect after a restart or update</string>
+    <string name="app_link_notification_hint">The link shows a quiet notification with the battery levels. Android asks once whether to allow it.</string>
+    <!-- T1.376a RE-1: the in-app re-enrol entry of PH61 (20-flows-link.md), shown only for an enrolled phone. -->
+    <string name="app_link_reenrol">Enrol this phone again</string>
+    <!-- T1.376a RE-1 step 1: the confirm before the re-enrol input; Cancel stays on PH61, nothing changes. -->
+    <string name="app_reenrol_confirm_title">Enrol again?</string>
+    <string name="app_reenrol_confirm_body">You\'ll need a new code from the root side. This phone keeps its current enrolment and link until the new one finishes.</string>
+    <!-- Continue is the main source set's app_action_continue (strings_enroll.xml): one string, not two. -->
+    <string name="app_action_cancel">Cancel</string>
+</resources>

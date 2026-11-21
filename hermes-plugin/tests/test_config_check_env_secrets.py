@@ -138,7 +138,7 @@ def _profile(**kw):
 
 
 def test_a_known_toolset_name_equal_to_a_value_of_the_facts_is_still_named(tmp_path):
-    odd = _profile(glasses_tools=frozenset({"web", "terminal"}), telegram_tools=frozenset({"web", "todo"}))
+    odd = _profile(glasses_tools=frozenset({"web", "terminal"}), api_server_tools=frozenset({"web", "todo"}))
     facts = _facts(profiles={"default": GOOD, "work": odd}, env_values=frozenset({"terminal"}))
     code, out = run_live(live_home(tmp_path), facts)
     assert code == admin.EXIT_ERRORS and "only on glasses: terminal" in out, out

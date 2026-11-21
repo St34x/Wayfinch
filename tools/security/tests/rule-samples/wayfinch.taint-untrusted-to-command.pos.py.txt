@@ -1,0 +1,44 @@
+import asyncio
+import os
+import subprocess
+
+
+async def handler(request, ws, conn, websocket, req, self):
+    subprocess.run(["ls", request.query["dir"]], check=False)  # hit
+    os.system(request.headers.get("X-Cmd"))  # hit
+    await asyncio.create_subprocess_exec("echo", await ws.receive_str())  # hit
+    os.popen(request.cookies["c"])  # hit
+    os.execv("/bin/echo", ["echo", (await request.post())["a"]])  # hit
+    async for msg in ws:
+        subprocess.run(["echo", msg.data], check=False)  # hit
+    os.system(request.match_info["a"])  # hit
+    os.system(request.match_info.get("a"))  # hit
+    os.system(request.query.get("a"))  # hit
+    os.system(request.headers["a"])  # hit
+    os.system(request.cookies.get("a"))  # hit
+    os.system(request.rel_url.path)  # hit
+    os.system(request.path_qs)  # hit
+    os.system(request.raw_path)  # hit
+    os.system(req.path)  # hit
+    os.system(await request.json())  # hit
+    os.system(await request.read())  # hit
+    os.system(await request.multipart())  # hit
+    os.system(await request.content.read(64))  # hit
+    os.system(req.query["a"])  # hit
+    os.system(self.request.query["a"])  # hit
+    os.system(await ws.receive())  # hit
+    os.system(await ws.receive_json())  # hit
+    os.system(await ws.receive_bytes())  # hit
+    async for frame in websocket:
+        os.system(frame.data)  # hit
+    async for frame in conn.ws:
+        os.system(frame.data)  # hit
+    async for frame in conn._ws:
+        os.system(frame.data)  # hit
+    async for frame in conn.websocket:
+        os.system(frame.data)  # hit
+    os.spawnl(os.P_WAIT, "/bin/echo", "echo", request.query["s"])  # hit
+    os.posix_spawn("/bin/echo", ["echo", request.query["s"]], {})  # hit
+    await asyncio.create_subprocess_shell(request.query["s"])  # hit
+    exec(request.query["s"])  # hit
+    return eval(await request.text())  # hit

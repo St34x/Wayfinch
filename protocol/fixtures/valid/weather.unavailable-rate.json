@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "weather.unavailable",
+  "ts": "2026-11-16T18:00:00Z",
+  "body": {
+    "reason": "rate"
+  }
+}

@@ -31,11 +31,11 @@ def status_of(answer: Any) -> int:
 
 
 def test_a_tombstone_that_only_claims_to_be_a_bool_is_not_the_wipe_marker():
-    assert status_of((None, Mock(spec=bool))) in (401, 503)
+    assert status_of((None, Mock(spec=bool))) == 401  # an answer of the wrong type: fail closed, not a read error
 
 
 def test_a_device_that_only_claims_to_be_a_device_is_not_403_whatever_its_revoked_at():
-    assert status_of((Mock(spec=Device, revoked_at=Mock()), False)) in (401, 503)
+    assert status_of((Mock(spec=Device, revoked_at=Mock()), False)) == 401
 
 
 def test_a_device_subclass_is_not_a_device():

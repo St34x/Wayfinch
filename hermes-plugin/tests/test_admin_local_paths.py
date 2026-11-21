@@ -24,6 +24,7 @@ COMMANDS = {
     "crl": ["crl"],
     "crl --check": ["crl", "--check"],
     "revoke": ["revoke", DEVICE_ID],
+    "list": ["list"],
 }
 SOURCES = ["--config", "--hermes-home", "$HERMES_HOME"]
 

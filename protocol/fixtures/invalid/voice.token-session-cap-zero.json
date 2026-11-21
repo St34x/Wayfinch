@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "voice.token",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "sessionId": "01JXYZ0123456789ABCDEFGHJK",
+    "grant": {
+      "provider": "soniox",
+      "endpoint": "wss://stt.example.com",
+      "token": "fake-fake-fake-fake-fake-fake",
+      "expiresAt": "2026-10-03T18:01:00Z",
+      "sessionCapS": 0,
+      "config": {
+        "model": "example-model",
+        "endpointDetection": true
+      }
+    }
+  }
+}

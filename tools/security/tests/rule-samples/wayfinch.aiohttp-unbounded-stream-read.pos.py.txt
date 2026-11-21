@@ -1,0 +1,4 @@
+async def handler(request):
+    everything = await request.content.read()
+    also = await request.content.read(-1)
+    return everything, also

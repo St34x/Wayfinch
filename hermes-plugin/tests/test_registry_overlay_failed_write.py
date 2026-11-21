@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """T1.179: the deny overlay when writes fail and succeed in turn (concurrent denials, a retry for another device, a
-restart), and a failed read of the signer's file at the ``/ws`` upgrade (401, the error type only in the log, the next
+restart), and a failed read of the signer's file at the ``/ws`` upgrade (503, the error type only in the log, the next
 upgrade served again)."""
 
 from __future__ import annotations
@@ -254,7 +254,7 @@ def test_the_typed_error_of_a_failed_read_names_the_file_and_the_error_type_only
     assert raised.value.__cause__ is None and raised.value.__suppress_context__
 
 
-def test_a_failed_read_of_the_signers_file_is_401_with_only_the_type_logged_and_the_next_upgrade_is_served(
+def test_a_failed_read_of_the_signers_file_is_503_with_only_the_type_logged_and_the_next_upgrade_is_served(
     tmp_path, monkeypatch, caplog
 ):
     target, _, token = publish(tmp_path)
@@ -266,7 +266,7 @@ def test_a_failed_read_of_the_signers_file_is_401_with_only_the_type_logged_and_
     with monkeypatch.context() as patched:
         patched.setattr(os, "fdopen", EioReader)
         reply = get(app, creds(token))
-    assert refusal(reply, 401, "unauthorized")
+    assert refusal(reply, 503, "unavailable")
     assert b"EIO" not in reply.body and str(target).encode() not in reply.body
     assert "RegistryPermissionError" in caplog.text
     assert str(target) not in caplog.text and "Input/output" not in caplog.text and token not in caplog.text

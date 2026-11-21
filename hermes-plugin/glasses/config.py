@@ -82,9 +82,9 @@ SCHEMA_PATH = Path(__file__).with_name("config.schema.json")
 # stub) must see every reply whole, so the gateway must not split it first. At the pinned Hermes the gateway splits by
 #   * the adapter class attribute ``MAX_MESSAGE_LENGTH`` (default 4096) for streamed replies
 #     (gateway/stream_consumer_fallback.py:211-222, 378-395 via
-#     gateway/platforms/base.py:2038-2042) and tool-progress bubbles (gateway/run_turn_runner.py:549-561);
+#     gateway/platforms/base.py:1980-1984) and tool-progress bubbles (gateway/run_turn_progress.py:575-587);
 #   * ``PlatformEntry.max_message_length`` (0 = no split) in the send_message tool
-#     (tools/send_message_tool.py:605-620, 705-706);
+#     (tools/send_message_tool.py:608-615, 695-696);
 #   * a 4000-char truncation of cron output unless the adapter sets ``splits_long_messages``
 #     (gateway/delivery.py:235-258).
 # The adapter sets ``splits_long_messages = True`` and both caps to MAX_MESSAGE_LENGTH: the reply size

@@ -141,8 +141,8 @@ REFERENCES = {
     ),
 }
 NOT_REFERENCES = {
-    "a key": _launch(_set("platform_toolsets", {"glasses": ["web"], "telegram": ["web"], REF: ["web"]})),
-    "a dollar without a brace": _launch(_set("platform_toolsets", {"glasses": ["$C"], "telegram": ["$C"]})),
+    "a key": _launch(_set("platform_toolsets", {"glasses": ["web"], "api_server": ["web"], REF: ["web"]})),
+    "a dollar without a brace": _launch(_set("platform_toolsets", {"glasses": ["$C"], "api_server": ["$C"]})),
     "a field the check does not read": _launch(
         _set("model", {"api_key": REF, "base_url": f"https://{REF}.example.com"})
     ),

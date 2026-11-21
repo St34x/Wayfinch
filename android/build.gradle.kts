@@ -39,9 +39,7 @@ plugins {
 }
 
 // SDK levels of every Android module (Android 17: compileSdk = targetSdk = minSdk = 37). -PtestMinSdk=36 lowers minSdk
-// of the debug build type only, for emulator runs on the API 36 image: each Android module sets it in
-// `beforeVariants(withBuildType("debug"))` from androidDebugMinSdk, so every other build type (release, a later
-// prototype) keeps 37; the SAT tests check minSdkVersion 37 in the merged release manifest.
+// of the debug build type only (API 36 emulator image; modules read androidDebugMinSdk); SAT tests check release 37.
 val testMinSdk = providers.gradleProperty("testMinSdk").orNull
 require(testMinSdk == null || testMinSdk == "36") { "-PtestMinSdk accepts only 36 (the API 36 emulator image)" }
 extra["androidSdk"] = 37
@@ -88,7 +86,7 @@ subprojects {
 // each keeps its own Kotlin compiler. `check` runs both over every module's sources (ktlint also over the build
 // scripts) and over the planted fixtures in config/test-fixtures/<tool>/: a fixture names the rules it must trigger
 // in a `// expect: <rule>, ...` line (none: it must pass), so each rule is proven to fire and to stop at its limit.
-// Rules: config/detekt.yml (on top of detekt's defaults) and .editorconfig.
+// Rules: config/detekt.yml (on top of detekt's defaults), .editorconfig.
 val detektCli by configurations.creating {
     isCanBeConsumed = false
     isTransitive = false
@@ -111,11 +109,13 @@ dependencies {
 
 // Kotlin that tools/codegen writes, and Kotlin vendored from upstream, is not analysed. The exemption is exact: a file
 // inside a listed directory whose leading comment header (first 10 lines, as tools/quality/check_size.py reads it) has
-// the marker line of its kind (a pair of directories and marker: `first` and `second` below). Generated: `@generated`;
-// ENGINEERING.md section 2 exempts it from the size limits too, explicit API mode still applies. Vendored (the package
-// root of third_party/g2-driver): the "Copied from ..." line that tools/upstream-sync/verify-import.sh checks on every
-// copied file; a file we add there is analysed. Fixtures: config/test-fixtures/source-rules/{generated,vendored}.
-val generatedDirs = listOf(file("protocol/src/main/kotlin/app/hudcompanion/protocol/generated"))
+// the marker line of its kind (pairs of directories and marker: `first`, `second` below). Generated: `@generated`
+// (ENGINEERING.md section 2 exempts it from the size limits too, explicit API mode still applies). Vendored (package
+// root of third_party/g2-driver): the "Copied from ..." line that tools/upstream-sync/verify-import.sh checks per file;
+// a file we add there is analysed. Fixtures: config/test-fixtures/source-rules/{generated,vendored}.
+val generatedDirs =
+    listOf("protocol" to "protocol", "ui-tokens" to "uitokens")
+        .map { (module, pkg) -> file("$module/src/main/kotlin/app/hudcompanion/$pkg/generated") }
 val generatedMarker = Regex("""\s*//\s*@generated(\s.*)?""")
 val vendoredDirs = listOf(file("third_party/g2-driver/src/main/kotlin/app/hudcompanion/g2driver"))
 val vendoredMarker = Regex("""// Copied from \S+@[0-9a-f]{40}; modified by The Wayfinch Authors \(see UPSTREAM\.md\)""")
@@ -130,7 +130,7 @@ fun Pair<List<File>, Regex>.exempts(file: File): Boolean =
         }
 
 // Only the Gradle output directories are skipped: a Kotlin package may be called `build`.
-val outputDirs = listOf("build/**", "*/build/**", "modules/*/build/**")
+val outputDirs = listOf("build/**", "*/build/**", "modules/*/build/**", "third_party/*/build/**")
 val kotlinSources =
     fileTree(projectDir) {
         include("**/src/**/*.kt")
@@ -162,6 +162,8 @@ val detektMain = "io.gitlab.arturbosch.detekt.cli.Main"
 val detektConfig = listOf("--config", "config/detekt.yml", "--build-upon-default-config")
 
 fun detektOptions() = detektConfig + listOf("--classpath", detektTypes.asPath)
+apply(from = "gradle/gate-arguments.gradle.kts") // T1.425: detekt input list as @file, argument guard
+val inputArguments: (String, Collection<File>) -> List<String> by extra
 val ktlintMain = "com.pinterest.ktlint.Main"
 val ktlintOptions = listOf("--editorconfig=.editorconfig", "--relative")
 
@@ -282,7 +284,7 @@ val detekt by tasks.registering(JavaExec::class) {
     gate("detekt over the Kotlin sources of every module", detektCli, detektMain)
     inputs.files(kotlinSources).withPropertyName("sources")
     inputs.file("config/detekt.yml").withPropertyName("config")
-    doFirst { args(detektOptions() + listOf("--input", kotlinSources.joinToString(","))) }
+    doFirst { args(detektOptions() + inputArguments("detekt", kotlinSources.files)) }
 }
 
 val ktlintCheck by tasks.registering(JavaExec::class) {

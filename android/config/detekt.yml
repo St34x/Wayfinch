@@ -49,6 +49,7 @@ style:
   MaxLineLength:
     active: true
     maxLineLength: 120 # as ktlint (.editorconfig)
-  ForbiddenImport: # SAT-PL-09: android.util.Log is banned until the app logger exists
+  ForbiddenImport: # SAT-PL-09: android.util.Log only in the app logger (T1.338)
     active: true
     imports: ['android.util.Log', 'android.util.Log.*'] # the class and its members only: android.util.Size etc. stay allowed (SourceRulesTest)
+    excludes: ['**/hermeslink/src/main/kotlin/app/hudcompanion/hermeslink/log/AppLog.kt'] # that one path (SourceRulesTest pins it)

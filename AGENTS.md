@@ -3,7 +3,8 @@
 
 This file is the short form for anyone, human or coding agent, who changes this repository. The full rule set is
 [ENGINEERING.md](ENGINEERING.md); the pull-request steps are in [CONTRIBUTING.md](CONTRIBUTING.md); vulnerabilities
-are reported as [SECURITY.md](SECURITY.md) says. Where this file and ENGINEERING.md differ, ENGINEERING.md wins.
+are reported as [SECURITY.md](SECURITY.md) says; UI values come from the [design system](docs/design-system.md).
+Where this file and ENGINEERING.md differ, ENGINEERING.md wins.
 
 ## Repository map
 
@@ -12,22 +13,24 @@ are reported as [SECURITY.md](SECURITY.md) says. Where this file and ENGINEERING
 | `android/` | Android app (Gradle root, pure Kotlin modules and Android modules); `android/third_party/` holds the vendored G2 driver |
 | `hermes-plugin/glasses/` | Hermes gateway platform plugin `glasses`; tests in `hermes-plugin/tests/` |
 | `protocol/` | envelope JSON Schema (the only definition of the wire format), specification, fixtures |
-| `tools/` | code generators (`tools/codegen/`), quality gates (`tools/quality/`), test helpers |
+| `tools/` | code generators (`tools/codegen/`), quality gates (`tools/quality/`), security scanners (`tools/security/`), test helpers |
 | `mk/` | make fragments; each component wires its own target into `make test` (`mk/README.md`) |
 | `docs/` | architecture, references, troubleshooting; the index is [docs/README.md](docs/README.md) |
 | `deploy/examples/` | example configuration with `example.com` values only |
 
 ## Run the tests and gates
 
-- `make venv` once: builds `.local/venv-dev` from the hash-pinned `requirements-dev.txt`.
+- `make venv` once: builds `.local/venv-dev` (Python 3.14) from the hash-pinned `requirements-dev.txt`.
+- `make security-fetch` once (Linux only): downloads the pinned scanners and the offline vulnerability database.
 - `make test`: the secret scan plus every live gate and test suite (size, lint, types, import boundaries, codegen
-  freshness, hygiene, docs, coverage). It must pass at every commit, not only at the branch head.
+  freshness, hygiene, docs, coverage, `make security`). It must pass at every commit, not only at the branch head.
 - `make test-android` and `make test-android-jvm`: the Kotlin gates and tests; they need a JDK and the Android SDK and
   are not part of `make test`.
 - Single gates while you work: `make check-size`, `make lint-py`, `make typecheck-py`, `make check-codegen`,
   `make check-hygiene`, `make check-docs`. `make help` lists the top-level targets.
-- Generated files are never edited by hand: after a schema edit run `sh tools/codegen/regenerate.sh
-  .local/venv-dev/bin/python` and commit the result with the source.
+- Generated files are never edited by hand: after a schema or token edit run `sh tools/codegen/regenerate.sh
+  .local/venv-dev/bin/python` (protocol) or `.local/venv-dev/bin/python tools/codegen/gen_tokens.py` (design tokens)
+  and commit the result with the source.
 
 ## What blocks a change, and what does not
 
@@ -41,7 +44,7 @@ and polished along the way. A finding **blocks** a merge only when it is one of 
 
 Everything else (naming, wording, missing edge-case tests, refactors, tooling ideas, theoretical bypasses) is an
 **improvement**: write it down as a follow-up issue; it never holds a pull request. A dependency-direction (boundary)
-violation counts as a blocker, a size or complexity overrun as a **should-fix** (ENGINEERING.md, preamble).
+violation and a size or complexity overrun count as a **should-fix**, not a merge blocker (ENGINEERING.md, preamble).
 
 ## Security rules
 

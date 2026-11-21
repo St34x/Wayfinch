@@ -14,6 +14,7 @@ import asyncio
 import importlib
 import io
 import logging
+import re
 import sys
 from collections.abc import Iterator, Mapping
 from pathlib import Path
@@ -108,8 +109,13 @@ class FakeHermes:
             build_profile_secret_scope=self.build_profile_secret_scope, load_env_file=lambda _path: {}
         )
         mods["hermes_cli.profiles"] = SimpleNamespace(profiles_to_serve=self.profiles_to_serve)
+        mods["hermes_cli.managed_scope"] = SimpleNamespace(get_managed_dir=lambda: None)  # no managed scope
         mods["hermes_cli.config"] = SimpleNamespace(
-            DEFAULT_CONFIG={"stt": {"provider": "local"}},
+            # the parity source (platform_toolsets.api_server) must be set for the check to pass (T1.323)
+            DEFAULT_CONFIG={
+                "stt": {"provider": "local"},
+                "platform_toolsets": {"glasses": ["web"], "api_server": ["web"]},
+            },
             _canonicalize_config=lambda config: config,
             _deep_merge=lambda base, override: {**base, **override},
             _expand_env_vars=lambda config: config,
@@ -121,6 +127,10 @@ class FakeHermes:
         mods["toolsets"] = SimpleNamespace(TOOLSETS={"web": {}})
         mods["hermes_constants"] = SimpleNamespace(
             get_hermes_home=lambda: self.home,
+            get_default_hermes_root=lambda: self.home,
+            PROFILE_ID_RE=re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$"),
+            named_profile_has_identity=lambda entry: True,
+            named_profile_is_deleted=lambda entry: False,
             set_hermes_home_override=lambda home: home,
             reset_hermes_home_override=lambda token: None,
         )

@@ -1,0 +1,1160 @@
+[
+{
+"n":"ok/base",
+"ac":"AC-05",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"ok/choices-deny-only",
+"ac":"AC-01",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"ok/choices-once-deny",
+"ac":"AC-01",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"once\",\"deny\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"ok/all-allowlisted-fields",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"dev\",\"tool\":\"terminal\",\"forText\":\"run the tests\",\"cwd\":\"/srv/p\",\"requestedAt\":\"2026-10-03T17:58:00Z\",\"detail\":\"make test\"},\"seq\":7}"
+},
+{
+"n":"ok/profile-32",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"seq\":7}"
+},
+{
+"n":"ok/profile-charset",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"w0rk_x-y\"},\"seq\":7}"
+},
+{
+"n":"ok/tool-64",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"Txxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},\"seq\":7}"
+},
+{
+"n":"ok/tool-charset",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"mcp.server-tool_x9\"},\"seq\":7}"
+},
+{
+"n":"ok/forText-200-ascii",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},\"seq\":7}"
+},
+{
+"n":"ok/forText-100-cyrillic-200B",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\"},\"seq\":7}"
+},
+{
+"n":"ok/forText-50-emoji-200B",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\"},\"seq\":7}"
+},
+{
+"n":"ok/cwd-512-ascii",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////\"},\"seq\":7}"
+},
+{
+"n":"ok/cwd-256-cyrillic-512B",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\"},\"seq\":7}"
+},
+{
+"n":"ok/cwd-128-emoji-512B",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\"},\"seq\":7}"
+},
+{
+"n":"ok/requestedAt-leap-day",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2028-02-29T00:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"ok/requestedAt-offset",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:00+01:00\"},\"seq\":7}"
+},
+{
+"n":"ok/requestedAt-fraction-offset-14",
+"ac":"AC-04",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:00.123456789+14:00\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/once-only",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/empty",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-twice",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"deny\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/Deny-capital",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"Deny\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/DENY",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"DENY\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-space",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny \"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-string",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":\"deny\",\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/null",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":null,\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-null-item",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",null],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-number",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[1],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/three",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/missing",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/always-only",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"always\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/session-only",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"session\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-always",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"always\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/always-deny",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"always\",\"deny\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-session",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"session\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-once-always",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\",\"always\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-once-session",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\",\"session\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/once-always",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"once\",\"always\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-Always",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"Always\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/choices/deny-all",
+"ac":"AC-03",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"all\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"phone_skill\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"phone_skill\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"root_side\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"root_side\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"rule_of_two\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"rule_of_two\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"notify\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"notify\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"Hermes\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"Hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"HERMES\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"HERMES\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"hermes \"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes \",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\" hermes\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\" hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"hermes\\n\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\\n\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/\"hermes\\u200b\"",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\u200b\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/[\"hermes\"]",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":[\"hermes\"],\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/null",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":null,\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/1",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":1,\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/true",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":true,\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/{}",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":{},\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/source/missing",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/reason",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"reason\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/env",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"env\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/argv_full",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"argv_full\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/preview",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"preview\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/agent",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"agent\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/always",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"always\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/Source",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"Source\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/cwd2",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd2\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/forMsgId",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forMsgId\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/forText ",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText \":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/command",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"command\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/choice",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"choice\":\"x\"},\"seq\":7}"
+},
+{
+"n":"refuse/extra-field/object",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"extra\":{\"a\":1}},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"Dev\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"Dev\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"1dev\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"1dev\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"_dev\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"_dev\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"-dev\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"-dev\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"dev asks\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"dev asks\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"a.b\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"a.b\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"a/b\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"a/b\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"dev\\n\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"dev\\n\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"dev\\r\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"dev\\r\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"dev\\u2028\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"dev\u2028\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"dev\\u2029\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"dev\u2029\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"dev\\u0085\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"dev\u0085\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"d\\u00e9v\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"d\u00e9v\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"a\\u0663\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"a\u0663\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"\\u25c6root_side\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"\u25c6root_side\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/\"ddddddddddddddddddddddddddddddddd\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"ddddddddddddddddddddddddddddddddd\"},\"seq\":7}"
+},
+{
+"n":"refuse/profile/null",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":null},\"seq\":7}"
+},
+{
+"n":"refuse/profile/5",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":5},\"seq\":7}"
+},
+{
+"n":"refuse/profile/[\"dev\"]",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":[\"dev\"]},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"1x\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"1x\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"_x\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"_x\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\".x\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\".x\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"a b\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"a b\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"a;b\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"a;b\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"a/b\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"a/b\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"a$b\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"a$b\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"tool\\n\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"tool\\n\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"tool\\r\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"tool\\r\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"tool\\u2028\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"tool\u2028\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"t\\u00e9\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"t\u00e9\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":\"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\"},\"seq\":7}"
+},
+{
+"n":"refuse/tool/null",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":null},\"seq\":7}"
+},
+{
+"n":"refuse/tool/5",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"tool\":5},\"seq\":7}"
+},
+{
+"n":"refuse/forText/empty",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"\"},\"seq\":7}"
+},
+{
+"n":"refuse/forText/201-ascii",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},\"seq\":7}"
+},
+{
+"n":"refuse/forText/101-cyrillic-202B",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\"},\"seq\":7}"
+},
+{
+"n":"refuse/forText/51-emoji-204B",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\"},\"seq\":7}"
+},
+{
+"n":"refuse/forText/number",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":5},\"seq\":7}"
+},
+{
+"n":"refuse/cwd/empty",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"\"},\"seq\":7}"
+},
+{
+"n":"refuse/cwd/513-ascii",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////\"},\"seq\":7}"
+},
+{
+"n":"refuse/cwd/257-cyrillic-514B",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\u0436\"},\"seq\":7}"
+},
+{
+"n":"refuse/cwd/129-emoji-516B",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\"},\"seq\":7}"
+},
+{
+"n":"refuse/cwd/number",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":5},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+061C",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u061ctests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+061C",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u061cx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+061C",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u061cls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+061C",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u061cx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+200E",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u200etests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+200E",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u200ex\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+200E",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u200els\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+200E",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u200ex\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+200F",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u200ftests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+200F",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u200fx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+200F",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u200fls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+200F",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u200fx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+202A",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u202atests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+202A",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u202ax\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+202A",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u202als\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+202A",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u202ax\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+202B",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u202btests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+202B",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u202bx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+202B",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u202bls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+202B",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u202bx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+202C",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u202ctests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+202C",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u202cx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+202C",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u202cls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+202C",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u202cx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+202D",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u202dtests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+202D",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u202dx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+202D",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u202dls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+202D",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u202dx\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+202E",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u202etests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+202E",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u202ex\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+202E",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u202els\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+202E",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u202ex\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+2066",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u2066tests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+2066",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u2066x\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+2066",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u2066ls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+2066",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u2066x\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+2067",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u2067tests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+2067",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u2067x\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+2067",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u2067ls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+2067",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u2067x\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+2068",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u2068tests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+2068",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u2068x\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+2068",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u2068ls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+2068",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u2068x\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/forText/U+2069",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"forText\":\"run \u2069tests\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/cwd/U+2069",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"cwd\":\"/srv/\u2069x\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/summary/U+2069",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: \u2069ls\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/bidi/detail/U+2069",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"cd \u2069x\"},\"seq\":7}"
+},
+{
+"n":"refuse/summary/301-ascii",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/detail/4001-ascii",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03 17:58:00\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03 17:58:00\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T17:58:00\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:00\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T17:58:00+24:00\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:00+24:00\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T17:58:00+14:01\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:00+14:01\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T17:58:60Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:60Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-04-31T00:00:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-04-31T00:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T17:58:00.Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:00.Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T17:58:00.1234567890Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:00.1234567890Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T17:58:00z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:58:00z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"yesterday\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"yesterday\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-13-01T00:00:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-13-01T00:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-00-10T00:00:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-00-10T00:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-00T00:00:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-00T00:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-32T00:00:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-32T00:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T25:00:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T25:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2026-10-03T17:60:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2026-10-03T17:60:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2027-02-29T10:00:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2027-02-29T10:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/\"2100-02-29T10:00:00Z\"",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":\"2100-02-29T10:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/1788451080",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":1788451080},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/null",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":null},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/true",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":true},\"seq\":7}"
+},
+{
+"n":"refuse/requestedAt/[\"2026-10-03T17:58:00Z\"]",
+"ac":"AC-04",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"requestedAt\":[\"2026-10-03T17:58:00Z\"]},\"seq\":7}"
+},
+{
+"n":"refuse/old/once-only-with-source",
+"ac":"AC-01",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"Run: ls -la\",\"choices\":[\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/old/no-source-once-deny",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"summary\":\"Run: ls -la\",\"choices\":[\"once\",\"deny\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"refuse/old/no-source-once",
+"ac":"AC-02",
+"expect":"refuse",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"summary\":\"Run: ls -la\",\"choices\":[\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\"},\"seq\":7}"
+},
+{
+"n":"ok/worst-case-escaped-by-byte-limits",
+"ac":"AC-05",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"profile\":\"pppppppppppppppppppppppppppppppp\",\"tool\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"requestedAt\":\"2026-10-03T17:58:00Z\",\"detail\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"forText\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\",\"cwd\":\"\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\\ud83d\\ude00\"},\"seq\":7}"
+},
+{
+"n":"ok/worst-case-escaped-control-chars",
+"ac":"AC-05",
+"expect":"ok",
+"t":"{\"v\":1,\"id\":\"01JABCDEFGHJKMNPQRSTVWXYZ0\",\"type\":\"approval.request\",\"ts\":\"2026-10-03T18:00:00Z\",\"body\":{\"approvalId\":\"appr-q1\",\"source\":\"hermes\",\"summary\":\"\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\",\"choices\":[\"deny\",\"once\"],\"expiresAt\":\"2026-10-03T18:00:00Z\",\"detail\":\"\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\",\"forText\":\"\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\",\"cwd\":\"\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\\u0001\"},\"seq\":7}"
+}
+]

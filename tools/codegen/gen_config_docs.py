@@ -7,7 +7,9 @@ Output: docs/reference/config.md - a status note, one table row per key (dotted 
 description) and a complete YAML example under gateway.platforms.glasses.extra. A key's example is its schema
 `examples[0]`, else the EXAMPLES entry below (example.com values only), else its default. A key without a description
 shows its x-hint. A key with `"x-status": "planned"` (or inside such a key) is marked as accepted and validated but
-without effect yet. The generator owns exactly that one file, not the directory (other generators write their own
+without effect yet. A mapping key whose values carry a schema (`additionalProperties: {...}`, no `properties`) shows
+it as `mapping of <type>` with an `each value:` limits cell; values that are mappings or lists fail closed (exit 2).
+The generator owns exactly that one file, not the directory (other generators write their own
 files next to it): `--check` regenerates it in memory and compares it byte for byte; a missing, edited or stale file,
 or a symlink or anything else in its place fails. `make check-codegen` runs it.
 
@@ -68,13 +70,15 @@ Node = Mapping[str, object]
 
 @dataclass(frozen=True)
 class Key:
-    """One documented key: dotted path, schema node ($ref resolved), array items node, JSON pointer, planned flag."""
+    """One documented key: dotted path, schema node ($ref resolved), array items node, JSON pointer, planned flag,
+    and the value schema of a mapping key without properties (`additionalProperties: {...}`)."""
 
     path: str
     node: Node
     items: Node | None
     pointer: str = "#"
     planned: bool = False
+    values: Node | None = None
 
 
 def _mapping(value: object, pointer: str) -> Node:
@@ -101,16 +105,18 @@ def _resolve(node: Node, defs: Node, pointer: str) -> Node:
     return {**target, **{word: value for word, value in node.items() if word != "$ref"}}
 
 
-def _items(node: Node, defs: Node, pointer: str) -> Node | None:
-    """The resolved items node of a list key; items that are mappings or lists fail closed."""
-    if "items" not in node:
+def _inner(node: Node, defs: Node, pointer: str, word: str) -> Node | None:
+    """The resolved `items` of a list key or `additionalProperties` value schema of a mapping key without
+    `properties`; inner nodes that are mappings or lists fail closed."""
+    if word not in node or (word == "additionalProperties" and ("properties" in node or isinstance(node[word], bool))):
         return None
-    item = _resolve(_mapping(node["items"], f"{pointer}/items"), defs, f"{pointer}/items")
+    item = _resolve(_mapping(node[word], f"{pointer}/{word}"), defs, f"{pointer}/{word}")
     declared = item.get("type")
     types = {str(name) for name in declared} if isinstance(declared, list) else {str(declared)}
     if types & {"object", "array"} or set(item) & NESTED_ITEM_WORDS:
+        what = "list items" if word == "items" else "mapping values"
         raise CodegenError(
-            f"{pointer}/items: list items that are mappings or lists are not supported by the docs generator"
+            f"{pointer}/{word}: {what} that are mappings or lists are not supported by the docs generator"
         )
     return item
 
@@ -129,7 +135,8 @@ def walk(properties: Node, defs: Node, parent: Key | None = None) -> Iterator[Ke
         at = f"{pointer}/properties/{name}"
         node = _resolve(_mapping(properties[name], at), defs, at)
         planned = _planned(node, at) or (parent is not None and parent.planned)
-        key = Key(prefix + name, node, _items(node, defs, at), at, planned)
+        values = _inner(node, defs, at, "additionalProperties")
+        key = Key(prefix + name, node, _inner(node, defs, at, "items"), at, planned, values)
         yield key
         if "properties" in node:
             if node.get("additionalProperties") is not False:
@@ -150,8 +157,9 @@ def type_text(key: Key) -> str:
         declared = sorted({_json_type(value) for value in values}) if isinstance(values, list) else "value"
     names = [str(name) for name in declared] if isinstance(declared, list) else [str(declared)]
     text = " or ".join("list" if name == "array" else "mapping" if name == "object" else name for name in names)
-    if key.items is not None:
-        text += " of " + type_text(Key("", key.items, None))
+    inner = key.items if key.items is not None else key.values
+    if inner is not None:
+        text += " of " + type_text(Key("", inner, None))
     return text
 
 
@@ -223,7 +231,8 @@ def _row(key: Key) -> str:
     shown = _value(example(key)) if has_example(key) else "—"
     limits = range_text(node, key.pointer)
     each = "" if key.items is None else range_text(key.items, f"{key.pointer}/items")
-    limits = "; ".join(filter(None, [limits, each and f"each: {each}"]))
+    value = "" if key.values is None else range_text(key.values, f"{key.pointer}/additionalProperties")
+    limits = "; ".join(filter(None, [limits, each and f"each: {each}", value and f"each value: {value}"]))
     prose = " ".join(filter(None, [PLANNED if key.planned else "", _prose(node, key.pointer)]))
     cells = [_code(key.path), type_text(key), default, limits or "—", shown, prose or "—"]
     return "| " + " | ".join(cells) + " |\n"

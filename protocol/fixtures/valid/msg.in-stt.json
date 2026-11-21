@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "msg.in",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "text": "what is on my calendar today",
+    "origin": "ptt",
+    "langHint": "en",
+    "stt": {
+      "sessionId": "01JXYZ0123456789ABCDEFGHJK",
+      "provider": "soniox",
+      "audioMs": 4200
+    }
+  }
+}

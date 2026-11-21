@@ -152,11 +152,32 @@ class RevocationSequenceOrderingTest {
             }
         }
         sequence.register(RevocationStep.STOP_TRAFFIC) { trace += Thread.currentThread().name }
+        // Handshake instead of a timed wait: run-b is released only once it is seen contending for the sequence lock
+        // (BLOCKED), or has already got through it (TERMINATED, which the trace assertion then reports); run-b
+        // records its result only after run-a recorded its own, so the list shows the run numbers in run order.
+        val secondStarted = CountDownLatch(1)
+        val firstRecorded = CountDownLatch(1)
         try {
-            val first = thread(name = "run-a") { finished += sequence.run().run }
+            val first =
+                thread(name = "run-a") {
+                    finished += sequence.run().run
+                    firstRecorded.countDown()
+                }
             assertTrue(inside.await(WAIT_SECONDS, TimeUnit.SECONDS), "the first run never reached its hook")
-            val second = thread(name = "run-b") { finished += sequence.run().run }
-            Thread.sleep(SETTLE_MILLIS)
+            val second =
+                thread(name = "run-b") {
+                    secondStarted.countDown()
+                    val result = sequence.run().run
+                    firstRecorded.await(WAIT_SECONDS, TimeUnit.SECONDS)
+                    finished += result
+                }
+            assertTrue(secondStarted.await(WAIT_SECONDS, TimeUnit.SECONDS), "the second run never started")
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(WAIT_SECONDS)
+            while (second.state != Thread.State.BLOCKED && second.state != Thread.State.TERMINATED &&
+                System.nanoTime() < deadline
+            ) {
+                Thread.yield()
+            }
             release.countDown()
             first.join(JOIN_MILLIS)
             second.join(JOIN_MILLIS)
@@ -198,7 +219,6 @@ class RevocationSequenceOrderingTest {
         const val MANY = 50
         const val THREE = 3
         const val WAIT_SECONDS = 10L
-        const val SETTLE_MILLIS = 300L
         const val JOIN_MILLIS = 10_000L
     }
 }

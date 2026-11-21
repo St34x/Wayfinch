@@ -22,6 +22,9 @@ name = Pure core imports no adapter, framework, Hermes package or stdlib I/O
 type = forbidden
 source_modules =
     glasses.admin_protocol
+    glasses.agent_status
+    glasses.approval_cards
+    glasses.approval_request
     glasses.config_access
     glasses.config_core
     glasses.config_values
@@ -30,19 +33,29 @@ source_modules =
     glasses.envelope_rules
     glasses.envelope_scan
     glasses.envelope_text
+    glasses.handoff_policy
+    glasses.handoff_relay
     glasses.hermes_merge
     glasses.inbound
+    glasses.inbound_parts
+    glasses.lane_agents
     glasses.outbound
+    glasses.provider_errors
     glasses.signer_protocol
+    glasses.weather
 forbidden_modules =
     # plugin adapters (listed before they exist, so a new adapter is covered when it is created)
     glasses.adapter
     glasses.adapter_router
+    glasses.approval_profile
     glasses.admin
     glasses.admin_common
     glasses.admin_crl
     glasses.admin_devices
+    glasses.admin_list
     glasses.admin_names
+    glasses.admin_socket
+    glasses.config_read
     glasses.connections
     glasses.crl_check
     glasses.edge_auth
@@ -50,12 +63,18 @@ forbidden_modules =
     glasses.edge_listener
     glasses.enroll
     glasses.gate
+    glasses.handoff_guard
+    glasses.handoff_scope
     glasses.hermes_env
     glasses.hermes_facts
+    glasses.hermes_read
+    glasses.lane_routes
     glasses.outbox
+    glasses.profile_config_guard
     glasses.registry
     glasses.registry_parse
     glasses.registry_signer_file
+    glasses.revoke
     glasses.revoked_ids
     glasses.server
     glasses.server_auth
@@ -63,6 +82,8 @@ forbidden_modules =
     glasses.server_session
     glasses.signer_client
     glasses.telegram
+    glasses.weather_answer
+    glasses.weather_fetch
     # frameworks and Hermes packages (Hermes ships a top-level `tools` package; ours is not a package)
     aiohttp
     agent

@@ -185,7 +185,8 @@ def test_adapter_carries_the_gateway_caps(adapter_module):
 
 def test_registered_factory_builds_the_adapter(adapter_module):
     calls = []
-    glasses.register(SimpleNamespace(register_platform=lambda **kwargs: calls.append(kwargs)))
+    ctx = SimpleNamespace(register_platform=lambda **kwargs: calls.append(kwargs), register_hook=lambda *a: None)
+    glasses.register(ctx)
     (call,) = calls
     adapter = call["adapter_factory"](platform_config({"bridge_port": 9101}))
     assert isinstance(adapter, adapter_module.GlassesAdapter)

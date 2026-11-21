@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- M45: the app's one theme. The platform DayNight theme gives readable text in light and dark mode (before it, no
+     theme was set and the default took over); no action bar, each screen shows its own title and pads itself for the
+     system bars (shell/SystemBarInsets.kt), because a targetSdk 37 window is drawn edge to edge. Light mode: dark
+     status and navigation bar icons on the light background (values-night turns them light again).
+     T1.378: window = `background`, text = `on_surface`, secondary text = `muted`, accent = `accent`, all from the
+     colour tokens (colors_tokens.xml, light; values-night/colors_tokens.xml, dark). Cards and bars are `surface`; the
+     component kit (T1.379a) draws them from the Kotlin constants. -->
+<resources>
+    <style name="Theme.Wayfinch" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/token_background</item>
+        <item name="android:colorBackground">@color/token_background</item>
+        <item name="android:textColorPrimary">@color/token_on_surface</item>
+        <item name="android:textColorSecondary">@color/token_muted</item>
+        <item name="android:colorAccent">@color/token_accent</item>
+        <item name="android:textViewStyle">@style/Widget.Wayfinch.TextView</item>
+    </style>
+    <!-- T1.378: on API 36 the DeviceDefault TextView style names its own text appearance, which does not read
+         `textColorPrimary`, so a bare TextView drew a platform grey. This style uses the theme's text appearance
+         (colour = textColorPrimary = on_surface). Both themes point `textViewStyle` here. -->
+    <style name="Widget.Wayfinch.TextView" parent="@android:style/Widget.DeviceDefault.TextView">
+        <item name="android:textAppearance">?android:attr/textAppearance</item>
+    </style>
+</resources>

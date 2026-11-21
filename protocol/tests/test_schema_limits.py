@@ -53,6 +53,10 @@ AUDIO_FRAME_CAP = 32768
 AUDIO_TYPES = {"audio.chunk", "meeting.audio"}
 OPEN_FIELD_TYPES = {"skill.call", "skill.result", "skill.manifest"}  # open objects: bounded by the codec frame cap
 WORST_BYTES_PER_FREE_CODE_POINT = 12  # astral code point escaped as a \uXXXX\uXXXX surrogate pair
+# README exception: the agent labels (`welcome.agents[].name` / `.about`, the only negated-class patterns) are counted
+# as the server sends them, raw UTF-8 (envelope_encode: ensure_ascii=False); escaped, 32 full items exceed the cap
+_UTF8_BYTES_PER_LABEL_CODE_POINT = 4
+NUMBER_MAX_CHARS = 24  # len("-2.2250738585072014e-308"): the longest shortest-round-trip form of a double
 
 
 def _resolve(schema, node):
@@ -102,6 +106,8 @@ def _worst_object(schema, node):
 
 def _worst_string(node):
     n = node["maxLength"]
+    if "pattern" in node and node["pattern"].startswith("^[^"):  # agent labels: README exception, raw UTF-8
+        return n * _UTF8_BYTES_PER_LABEL_CODE_POINT + 2
     if "pattern" in node:
         assert node["pattern"].isascii()
         return n + 2  # restricted printable ASCII, never escaped
@@ -120,6 +126,10 @@ def _worst(schema, node):
         return _worst_string(node)
     if t == "integer":
         return max(len(str(node["maximum"])), len(str(node.get("minimum", 0))))
+    if t == "number":
+        # a double in its shortest round-trip form (how json.dumps and the Kotlin encoder write one) is at most 24
+        # characters (-2.2250738585072014e-308); a longer hand-written literal is bounded by the codec's frame cap
+        return NUMBER_MAX_CHARS
     if t == "boolean":
         return 5
     if t == "array":

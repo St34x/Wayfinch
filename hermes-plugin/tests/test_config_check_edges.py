@@ -34,7 +34,7 @@ GOOD = admin.ProfileFacts(
     stt_provider="local",
     stt_language="",
     glasses_tools=frozenset({"web"}),
-    telegram_tools=frozenset({"web"}),
+    api_server_tools=frozenset({"web"}),
     clarify_timeout=0,
     approvals_timeout=300,
 )
@@ -282,8 +282,8 @@ def _live_scratch(root: Path, stt_provider=True) -> Path:
     profile = {
         "stt": stt,
         "agent": {"clarify_timeout": 0},
-        "approvals": {"timeout": 60},
-        "platform_toolsets": {"glasses": ["web"], "telegram": ["web"]},
+        "approvals": {"timeout": 300},  # at least approval_ttl_s (120 by default): no warning
+        "platform_toolsets": {"glasses": ["web"], "api_server": ["web"]},
     }
     (home / "profiles" / "work").mkdir(parents=True)
     (home / "config.yaml").write_text(

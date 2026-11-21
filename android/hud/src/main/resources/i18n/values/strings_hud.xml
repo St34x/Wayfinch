@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- HUD chrome strings, English: the source and the fallback of every HUD catalog. Format: Android resources. -->
+<resources>
+    <string name="weekday_mon">Mon</string>
+    <string name="weekday_tue">Tue</string>
+    <string name="weekday_wed">Wed</string>
+    <string name="weekday_thu">Thu</string>
+    <string name="weekday_fri">Fri</string>
+    <string name="weekday_sat">Sat</string>
+    <string name="weekday_sun">Sun</string>
+    <string name="no_tasks">No tasks</string>
+    <string name="add_tasks_in_app">Add tasks in the phone app</string>
+    <string name="alarm">Alarm %1$s</string>
+    <string name="due_tomorrow">Tmr, %1$s</string>
+    <string name="no_value">--</string>
+    <plurals name="seconds">
+        <item quantity="one">%1$d s</item>
+        <item quantity="other">%1$d s</item>
+    </plurals>
+</resources>

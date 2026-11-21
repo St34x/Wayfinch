@@ -110,5 +110,18 @@ def test_an_answers_corr_goes_only_to_the_device_that_sent_the_msg_in(adapter_mo
     adapter.router.bind(SimpleNamespace(send=lambda *_a: True), SCHEMA)
     asker, other = "0123456789abcdef", "fedcba9876543210"
     assert adapter.router.text.dedupe.first(asker, MSG_IN["id"]) is True
-    build = adapter.router.answer("glasses:work", "t", MSG_IN["id"])
+    (build,) = adapter.router.answer("glasses:work", "t", MSG_IN["id"])
     assert json.loads(build(asker, 1))["corr"] == MSG_IN["id"] and "corr" not in json.loads(build(other, 1))
+
+
+def test_every_part_of_a_long_answer_carries_corr_only_for_the_device_that_sent_the_msg_in(adapter_module):
+    adapter = test_adapter.new_adapter(adapter_module, EXTRA)
+    adapter.router.bind(SimpleNamespace(send=lambda *_a: True), SCHEMA)
+    asker, other = "0123456789abcdef", "fedcba9876543210"
+    assert adapter.router.text.dedupe.first(asker, MSG_IN["id"]) is True
+    builds = adapter.router.answer("glasses:work", "word " * 1500, MSG_IN["id"])  # 7500 bytes: several parts
+    mine = [json.loads(b(asker, i)) for i, b in enumerate(builds, 1)]
+    theirs = [json.loads(b(other, i)) for i, b in enumerate(builds, 1)]
+    assert len(builds) > 1 and all(f["corr"] == MSG_IN["id"] for f in mine)
+    assert not any("corr" in f for f in theirs)
+    assert [f["body"]["final"] for f in mine] == [False] * (len(builds) - 1) + [True]

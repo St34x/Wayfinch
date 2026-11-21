@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Gradle root of the Android app. The six pure JVM modules are always included; -PjvmOnly=true includes nothing else
-// and keeps the Android Gradle plugin off the classpath (build.gradle.kts). Otherwise the eight Android modules are
+// and keeps the Android Gradle plugin off the classpath (build.gradle.kts). Otherwise the nine Android modules are
 // included, and every folder android/modules/<id>/ that holds a build.gradle.kts becomes :modules:<id>; an empty
 // folder is allowed.
 pluginManagement {
@@ -31,7 +31,8 @@ include(":protocol", ":hud", ":input", ":module-api", ":ui-tokens", ":core")
 
 if (providers.gradleProperty("jvmOnly").orNull != "true") {
     include(":app", ":hermeslink", ":glasses", ":confirm", ":skills", ":status", ":shell", ":audio")
-    include(":third_party:g2-driver") // vendored driver, registered but not compiled yet (no plugin applied)
+    include(":notifications") // core notification listener and filter (app core, not a module)
+    include(":third_party:g2-driver") // vendored G2 driver: an Android library (UPSTREAM.md)
     file("modules").listFiles()?.filter { File(it, "build.gradle.kts").isFile }?.sortedBy { it.name }?.forEach {
         include(":modules:${it.name}")
     }

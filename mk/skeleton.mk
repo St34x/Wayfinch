@@ -13,7 +13,10 @@ TEST_TARGETS += test-secret-scan test-make-wiring
 test-secret-scan:
 	sh tools/secret-scan.sh --version >/dev/null
 	sh tools/tests/test_secret_scan.sh
+	sh tools/tests/test_secret_scan_ignore.sh
+	sh tools/tests/test_secret_scan_entries.sh
 	sh tools/tests/test_secret_scan_edges.sh
+	sh tools/tests/test_secret_scan_refusals.sh
 
 #: test-make-wiring — edge cases of the `mk/*.mk` fragment wiring on throwaway Makefile copies
 test-make-wiring:

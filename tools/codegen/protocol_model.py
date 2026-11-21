@@ -2,10 +2,10 @@
 """Language-neutral type model of a JSON Schema 2020-12 subset for the code emitters (ENGINEERING.md section 4). Stdlib.
 
 Every keyword is either type-shaping (turned into the model: type, properties, required, items, enum, const, local
-$ref) or narrowing-only: bounds, patterns and the conditional applicators (if/then/else/allOf/oneOf/not). Narrowing
-keywords only remove instances, so the generated types are a sound superset; the schema validator and the codec
-enforce the rest. Conditional subschemas are still checked: known keywords, declared property names only. Anything
-else raises CodegenError naming the JSON pointer of the offending keyword.
+$ref) or narrowing-only: bounds, patterns and the conditional applicators (if/then/else/allOf/oneOf/not/contains).
+Narrowing keywords only remove instances, so the generated types are a sound superset; the schema validator and the
+codec enforce the rest. Conditional subschemas are still checked: known keywords, declared property names only.
+Anything else raises CodegenError naming the JSON pointer of the offending keyword.
 """
 
 from __future__ import annotations  # ListOf refers to TypeExpr; keeps the tool runnable on Python 3.11-3.13
@@ -18,9 +18,10 @@ from typing import Literal
 ANNOTATIONS = frozenset({"description", "$comment", "title", "default", "pattern", "dependentRequired"})
 _BOUNDS = frozenset({"minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems", "uniqueItems"})
 NARROWING = ANNOTATIONS | _BOUNDS | frozenset({"minProperties", "maxProperties"})
-CONDITIONAL = frozenset({"if", "then", "else", "allOf", "oneOf", "not"})
+CONDITIONAL = frozenset({"if", "then", "else", "allOf", "oneOf", "not", "contains"})
 SHAPING = frozenset({"type", "properties", "required", "additionalProperties", "items", "enum", "const", "$ref"})
-SCALARS = {"string": "str", "integer": "int", "boolean": "bool"}
+REDACT_KEYWORD = "x-secret"  # `true` on a string: the value is a secret, a generated text form must not show it
+SCALARS = {"string": "str", "integer": "int", "number": "float", "boolean": "bool"}
 DEF_REF = re.compile(r"#/\$defs/(?P<name>[^/]+)")
 IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
@@ -36,9 +37,10 @@ class CodegenError(Exception):
 
 @dataclass(frozen=True)
 class Scalar:
-    name: str  # "str" | "int" | "bool"
+    name: str  # "str" | "int" | "float" (JSON `number`; its bounds are narrowing only) | "bool"
     minimum: int | None = None  # inclusive schema bounds of an "int"; only the Kotlin emitter reads them
     maximum: int | None = None
+    secret: bool = False  # a "str" marked `x-secret`; only the Kotlin emitter reads it (redacted toString)
 
 
 @dataclass(frozen=True)
@@ -144,6 +146,15 @@ def _bound(node: Json, key: str, path: str) -> int | None:
     return value
 
 
+def _secret(node: Json, path: str) -> Scalar:
+    """A secret string: `x-secret` must be `true` on a plain `type: string` (no $ref, const or enum)."""
+    if node[REDACT_KEYWORD] is not True:
+        raise CodegenError(f"{path}/{REDACT_KEYWORD}: only the value true is supported")
+    if node.get("type") != "string" or node.keys() & {"$ref", "const", "enum"}:
+        raise CodegenError(f"{path}/{REDACT_KEYWORD}: only a plain string can be marked secret")
+    return Scalar("str", secret=True)
+
+
 def _declared(names: list[str], path: str, declared: frozenset[str]) -> None:
     for name in names:
         if name not in declared:
@@ -156,10 +167,12 @@ class TypeBuilder:
         self.structs: list[Struct] = []
 
     def type_of(self, node: Json, path: str, hint: str) -> TypeExpr:
-        only_keys(node, path, SHAPING | NARROWING | CONDITIONAL)
+        only_keys(node, path, SHAPING | NARROWING | CONDITIONAL | {REDACT_KEYWORD})
         kind = node.get("type")
         if kind != "object":
             self.check_narrowing(node, path, frozenset())
+        if REDACT_KEYWORD in node:
+            return _secret(node, path)
         if "$ref" in node:
             return self._ref(node["$ref"], f"{path}/$ref")
         if "const" in node:

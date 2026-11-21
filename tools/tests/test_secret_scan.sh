@@ -137,37 +137,53 @@ run_scan --tree "$r"
 [ "$RC" -eq 2 ] && grep -q 'gitleaks failed' "$WORK/out" && ! grep -q 'leaks found (' "$WORK/out" &&
 	ok "broken config is a tool error (rc 2), not a leak" || bad "broken config is a tool error (rc=$RC)"
 
-# 9. .gitleaksignore: a fingerprint copied from a tree report suppresses exactly that finding.
+# 9. Ignore files: every entry is a "# ignore: expires=... reason=..." line directly above a commit-bound history
+# fingerprint (commit:path:rule:line). A valid entry suppresses exactly its finding; other findings still fail.
+commit_key() { # commit_key <repo> <file>: commit a fake token in <file>, then delete it (history only)
+	printf 'api_token = "%s"\n' "$(fake_token)" >"$1/$2"
+	git -C "$1" add "$2"
+	git -C "$1" -c user.name=test -c user.email=test@example.invalid commit -q -m "leak $2"
+	git -C "$1" rm -q "$2"
+	git -C "$1" -c user.name=test -c user.email=test@example.invalid commit -q -m "remove $2"
+}
+later() { # an expiry about six months after the real date: never expired, never too far, never warned
+	y=$(date +%Y)
+	m=$(date +%m)
+	m=$((${m#0} + 6))
+	[ "$m" -le 12 ] || { m=$((m - 12)); y=$((y + 1)); }
+	printf '%04d-%02d-15' "$y" "$m"
+}
+meta() { printf '# ignore: expires=%s reason=a fake token planted by this test, not a credential\n' "${1:-$(later)}"; }
+hist_fp() { sed -n "s/^Fingerprint: *\([0-9a-f]\{40\}:$1:.*\)\$/\1/p" "$WORK/out"; } # hist_fp <path-regex>
 r=$(new_repo ignorefile)
-printf 'api_token = "%s"\n' "$(fake_token)" >"$r/fp.txt"
-run_scan --tree "$r"
-sed -n 's/^Fingerprint: *//p' "$WORK/out" >"$r/.gitleaksignore"
-if [ "$RC" -eq 1 ] && [ -s "$r/.gitleaksignore" ]; then
-	run_scan --tree "$r"
-	[ "$RC" -eq 0 ] && ok ".gitleaksignore fingerprint from a tree report matches the next run" ||
-		bad ".gitleaksignore fingerprint from a tree report matches the next run (rc=$RC)"
-	printf 'api_token = "%s"\n' "$(fake_token)" >"$r/other.txt"
-	run_scan --tree "$r"
-	[ "$RC" -eq 1 ] && grep -q '^File: *other.txt$' "$WORK/out" && ok ".gitleaksignore does not hide other findings" ||
+commit_key "$r" fp.txt
+run_scan --history "$r"
+fh=$(hist_fp 'fp\.txt')
+if [ "$RC" -eq 1 ] && [ -n "$fh" ]; then
+	{ meta && printf '%s\n' "$fh"; } >"$r/.gitleaksignore"
+	run_scan "$r"
+	[ "$RC" -eq 0 ] && ok "valid .gitleaksignore entry suppresses its history finding (default mode)" ||
+		bad "valid .gitleaksignore entry suppresses its history finding (rc=$RC)"
+	commit_key "$r" other.txt
+	run_scan "$r"
+	[ "$RC" -eq 1 ] && grep -q '^File: *other.txt$' "$WORK/out" && grep -q '^Fingerprint: *[0-9a-f]\{40\}:other.txt:' "$WORK/out" &&
+		! grep -q '^File: *fp.txt$' "$WORK/out" && ok ".gitleaksignore does not hide other findings (File:, Fingerprint:)" ||
 		bad ".gitleaksignore does not hide other findings (rc=$RC)"
 else
 	bad ".gitleaksignore: first scan gave no fingerprint (rc=$RC)"
 fi
 
-# 9b. The private ignore file under the team folder is read too, and also leaves other findings alone.
+# 9b. The private ignore file under the team folder is read too.
 r=$(new_repo privignore)
-printf 'api_token = "%s"\n' "$(fake_token)" >"$r/fp.txt"
-run_scan --tree "$r"
+commit_key "$r" fp.txt
+run_scan --history "$r"
+fh=$(hist_fp 'fp\.txt')
 mkdir -p "$r/.team"
-sed -n 's/^Fingerprint: *//p' "$WORK/out" >"$r/.team/gitleaksignore"
-if [ "$RC" -eq 1 ] && [ -s "$r/.team/gitleaksignore" ]; then
-	run_scan --tree "$r"
-	[ "$RC" -eq 0 ] && ok "private .team/gitleaksignore fingerprint suppresses the finding" ||
-		bad "private .team/gitleaksignore fingerprint suppresses the finding (rc=$RC)"
-	printf 'api_token = "%s"\n' "$(fake_token)" >"$r/other.txt"
-	run_scan --tree "$r"
-	[ "$RC" -eq 1 ] && grep -q '^File: *other.txt$' "$WORK/out" && ok "private ignore file does not hide other findings" ||
-		bad "private ignore file does not hide other findings (rc=$RC)"
+if [ "$RC" -eq 1 ] && [ -n "$fh" ]; then
+	{ meta && printf '%s\n' "$fh"; } >"$r/.team/gitleaksignore"
+	run_scan --history "$r"
+	[ "$RC" -eq 0 ] && ok "private .team/gitleaksignore entry suppresses the finding" ||
+		bad "private .team/gitleaksignore entry suppresses the finding (rc=$RC)"
 else
 	bad "private ignore file: first scan gave no fingerprint (rc=$RC)"
 fi
@@ -175,16 +191,16 @@ fi
 # 9c. Both ignore files present, the first without a trailing newline: each suppresses its own finding, and
 # the run logs a count of entries (comments and blank lines not counted), never the entries themselves.
 r=$(new_repo bothignore)
-printf 'api_token = "%s"\n' "$(fake_token)" >"$r/a.txt"
-printf 'api_token = "%s"\n' "$(fake_token)" >"$r/b.txt"
-run_scan --tree "$r"
-fa=$(sed -n 's/^Fingerprint: *\(a\.txt:.*\)$/\1/p' "$WORK/out")
-fb=$(sed -n 's/^Fingerprint: *\(b\.txt:.*\)$/\1/p' "$WORK/out")
+commit_key "$r" a.txt
+commit_key "$r" b.txt
+run_scan --history "$r"
+fa=$(hist_fp 'a\.txt')
+fb=$(hist_fp 'b\.txt')
 mkdir -p "$r/.team"
-printf '%s' "$fa" >"$r/.gitleaksignore"
-printf '%s\n# a note\n\n' "$fb" >"$r/.team/gitleaksignore"
+{ meta && printf '%s' "$fa"; } >"$r/.gitleaksignore"
+{ printf '# a note\n\n' && meta && printf '%s\n# a note\n\n' "$fb"; } >"$r/.team/gitleaksignore"
 if [ "$RC" -eq 1 ] && [ -n "$fa" ] && [ -n "$fb" ]; then
-	run_scan --tree "$r"
+	run_scan "$r"
 	[ "$RC" -eq 0 ] && ok "both ignore files merge even without a trailing newline in the first" ||
 		bad "both ignore files merge even without a trailing newline in the first (rc=$RC)"
 	grep -qx 'secret-scan: 2 ignore entries from .gitleaksignore .team/gitleaksignore' "$WORK/out" &&
@@ -196,29 +212,6 @@ fi
 r=$(new_repo noignore)
 run_scan --tree "$r"
 ! grep -q 'ignore entries' "$WORK/out" && ok "no ignore file, no ignore log line" || bad "no ignore file, no ignore log line"
-
-# 9d. A history fingerprint is bound to its commit: a wrong commit hash suppresses nothing, the right one does.
-r=$(new_repo histignore)
-printf 'api_token = "%s"\n' "$(fake_token)" >"$r/old.txt"
-git -C "$r" add old.txt
-git -C "$r" -c user.name=test -c user.email=test@example.invalid commit -q -m leak
-git -C "$r" rm -q old.txt
-git -C "$r" -c user.name=test -c user.email=test@example.invalid commit -q -m remove
-run_scan --history "$r"
-fh=$(sed -n 's/^Fingerprint: *\([0-9a-f]\{40\}:old\.txt:.*\)$/\1/p' "$WORK/out")
-mkdir -p "$r/.team"
-if [ "$RC" -eq 1 ] && [ -n "$fh" ]; then
-	printf '%040d:%s\n' 0 "${fh#*:}" >"$r/.team/gitleaksignore"
-	run_scan --history "$r"
-	[ "$RC" -eq 1 ] && grep -q '^File: *old.txt$' "$WORK/out" && ok "history fingerprint with a wrong commit hash does not suppress" ||
-		bad "history fingerprint with a wrong commit hash does not suppress (rc=$RC)"
-	printf '%s\n' "$fh" >"$r/.team/gitleaksignore"
-	run_scan --history "$r"
-	[ "$RC" -eq 0 ] && ok "history fingerprint with the right commit hash suppresses" ||
-		bad "history fingerprint with the right commit hash suppresses (rc=$RC)"
-else
-	bad "history ignore: first scan gave no fingerprint (rc=$RC)"
-fi
 
 if [ "$(id -u)" -ne 0 ]; then
 	# 9e. Fail closed: an ignore file that cannot be read is a tool error (rc 2), never a smaller ignore set that

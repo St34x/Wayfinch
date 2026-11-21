@@ -5,7 +5,8 @@ The envelope's `allOf` holds two kinds of `if`/`then` blocks keyed on `type`: th
 $ref `#/$defs/body.X`, exactly one per type, every body.* def bound) and the `seq` rule (required / forbidden for an
 enum of types). The direction of each type comes from the "Message types" table of protocol/README.md (the schema
 cannot see it) and must agree with the seq rule: S→D types require seq, D→S types forbid it, except the S→D types in
-`UNNUMBERED_S2D` (`welcome`: outside the outbox numbering), which forbid it.
+`UNNUMBERED_S2D` (`welcome`: outside the outbox numbering; `agent.status`: ephemeral; `voice.token`: a one-capture
+secret; `weather.current` / `weather.unavailable`: live answers to one request), which forbid it.
 """
 
 import re
@@ -35,7 +36,8 @@ ROOT_KEYS = ANNOTATIONS | {"$schema", "$id", "type", "properties", "required", "
 DIRECTION_ROW = re.compile(r"\|\s*`(?P<type>[^`]+)`\s*\|\s*(?P<dir>D→S|S→D|both)\s*\|")
 DIRECTIONS: dict[str, Direction] = {"D→S": "D→S", "S→D": "S→D", "both": "both"}
 TYPES_SECTION = "## Message types"
-UNNUMBERED_S2D = frozenset({"welcome"})  # S→D types outside the outbox numbering: the schema forbids their `seq`
+# S→D types outside the outbox numbering: the schema forbids their `seq`
+UNNUMBERED_S2D = frozenset({"welcome", "agent.status", "voice.token", "weather.current", "weather.unavailable"})
 
 
 def parse_directions(readme: str, frame_types: tuple[str, ...]) -> dict[str, Direction]:

@@ -38,12 +38,15 @@ def test_allow_all_env_is_not_registered():
         def register_platform(self, **kw):
             calls.update(kw)
 
+        def register_hook(self, *args):
+            pass
+
     glasses.register(Ctx())
     assert "allow_all_env" not in calls
     assert calls["allowed_users_env"] == "GLASSES_ALLOWED_USERS"
 
 
-@pytest.mark.parametrize("value", ["*", " * ", "dev_1,*", "*,dev_1", '["*"]', '["dev_1", " * "]', "dev*", "**"])
+@pytest.mark.parametrize("value", ["*", " * ", "dev_1,*", "*,dev_1", '["*"]', '["dev_1", " * "]', "work*", "**"])
 @pytest.mark.parametrize("name", ["GLASSES_ALLOWED_USERS", "GATEWAY_ALLOWED_USERS"])
 def test_wildcard_allowlist_is_a_violation(name, value):
     problems = gcfg.gate_violations(reader(**{name: value}))
@@ -56,7 +59,7 @@ def test_explicit_allowlist_is_fine(value):
 
 
 def test_parse_allowlist_matches_hermes_coerce_allow_set():
-    # gateway/authz_mixin.py:71-78 + gateway/platforms/_shared.py:89-103
+    # gateway/authz_mixin.py:76-83 + gateway/platforms/_shared.py:89-103
     assert gcfg.parse_allowlist(" a , b ,, ") == {"a", "b"}
     assert gcfg.parse_allowlist('["a", " b ", ""]') == {"a", "b"}
     assert gcfg.parse_allowlist("[not json") == {"[not json"}
@@ -67,7 +70,7 @@ def test_parse_allowlist_matches_hermes_coerce_allow_set():
 def test_gateway_allow_all_with_empty_glasses_allowlist_is_a_violation(value):
     problems = gcfg.gate_violations(reader(GATEWAY_ALLOW_ALL_USERS=value))
     assert any(p.startswith("GATEWAY_ALLOW_ALL_USERS") for p in problems), problems
-    # Not consulted for glasses once an allowlist exists (gateway/authz_mixin.py:667-676).
+    # Not consulted for glasses once an allowlist exists (gateway/authz_mixin.py:685-694).
     assert gcfg.gate_violations(reader(GATEWAY_ALLOW_ALL_USERS=value, GLASSES_ALLOWED_USERS="dev_1")) == []
     assert gcfg.gate_violations(reader(GATEWAY_ALLOW_ALL_USERS=value, GATEWAY_ALLOWED_USERS="dev_1")) == []
 
@@ -140,10 +143,10 @@ def use(monkeypatch, fake):
 
 def test_profile_env_allow_all_refuses_the_platform(monkeypatch, caplog):
     # GLASSES_ALLOW_ALL_USERS only in a routed profile's .env, not in os.environ.
-    use(monkeypatch, FakeHermes({"default": {}, "dev": {"GLASSES_ALLOW_ALL_USERS": "true"}}))
+    use(monkeypatch, FakeHermes({"default": {}, "work": {"GLASSES_ALLOW_ALL_USERS": "true"}}))
     with caplog.at_level("WARNING"):
         assert glasses.validate_config(pc({})) is False
-    assert "profile dev: GLASSES_ALLOW_ALL_USERS is set" in caplog.text
+    assert "profile work: GLASSES_ALLOW_ALL_USERS is set" in caplog.text
     assert "profile default" not in caplog.text
 
 
@@ -160,10 +163,10 @@ def test_active_scope_is_read_with_hermes_reader(monkeypatch):
 
 
 def test_clean_profiles_pass_and_every_served_profile_is_read(monkeypatch):
-    fake = FakeHermes({"default": {"GLASSES_ALLOWED_USERS": "dev_1"}, "dev": {}, "support": {"X": "1"}})
+    fake = FakeHermes({"default": {"GLASSES_ALLOWED_USERS": "dev_1"}, "work": {}, "support": {"X": "1"}})
     use(monkeypatch, fake)
     assert gate.violations() == []
-    assert fake.built == ["default", "dev", "support"]
+    assert fake.built == ["default", "work", "support"]
     assert glasses.validate_config(pc({})) is True
 
 
@@ -177,15 +180,15 @@ def test_unreadable_profiles_fail_closed(monkeypatch):
 def test_gate_is_re_read_on_every_call(monkeypatch):
     # Runtime re-check: a value added after the adapter was built is seen by the next check
     # (the adapter's cached check, test_gate.py, calls it again once its verdict has expired).
-    scopes = {"default": {}, "dev": {}}
+    scopes = {"default": {}, "work": {}}
     use(monkeypatch, FakeHermes(scopes))
     assert glasses.validate_config(pc({})) is True
-    scopes["dev"]["GLASSES_ALLOW_ALL_USERS"] = "1"
+    scopes["work"]["GLASSES_ALLOW_ALL_USERS"] = "1"
     assert gate.violations() == [
-        "profile dev: GLASSES_ALLOW_ALL_USERS is set; it must never be set "
+        "profile work: GLASSES_ALLOW_ALL_USERS is set; it must never be set "
         "(list device ids in GLASSES_ALLOWED_USERS instead); or remove the switch from that profile"
     ]
-    del scopes["dev"]["GLASSES_ALLOW_ALL_USERS"]
+    del scopes["work"]["GLASSES_ALLOW_ALL_USERS"]
     assert gate.violations() == []
 
 
@@ -197,7 +200,7 @@ def test_hermes_api_uses_hermes_names_when_hermes_is_loaded(monkeypatch):
 
     def profiles_to_serve(multiplex, *, include_standalone=False, include_parked=False):
         calls.append((multiplex, include_standalone, include_parked))
-        return [("dev", "/fake/dev")]
+        return [("work", "/fake/work")]
 
     # A local context (not the fixture's teardown) so the fakes are gone before conftest's leak check.
     with monkeypatch.context() as mp:
@@ -206,9 +209,9 @@ def test_hermes_api_uses_hermes_names_when_hermes_is_loaded(monkeypatch):
         mp.setitem(sys.modules, "hermes_cli.profiles", SimpleNamespace(profiles_to_serve=profiles_to_serve))
         for parent in ("gateway", "gateway.platforms", "agent", "hermes_cli"):
             mp.setitem(sys.modules, parent, sys.modules.get(parent) or SimpleNamespace())
-        assert [label for label, _ in gate.sources()] == ["process environment", "active scope", "profile dev"]
+        assert [label for label, _ in gate.sources()] == ["process environment", "active scope", "profile work"]
         assert calls == [(True, False, False)]  # the served profiles only (test_gate.py)
-        assert gate.violations()[0].startswith("profile dev: GLASSES_ALLOW_ALL_USERS is set")
+        assert gate.violations()[0].startswith("profile work: GLASSES_ALLOW_ALL_USERS is set")
 
 
 def _adapter_class() -> ast.ClassDef:
@@ -290,6 +293,6 @@ def test_open_access_keys_in_extra_are_refused():
 
 
 def test_enabled_explicit_injected_by_hermes_is_silent():
-    # gateway/config_loader.py:162,375 put _enabled_explicit into extra.
+    # gateway/config_loader.py:162,380 put _enabled_explicit into extra.
     result = gcfg.check({"_enabled_explicit": True})
     assert result.errors == [] and result.warnings == []

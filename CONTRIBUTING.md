@@ -12,12 +12,14 @@ Everyone taking part in the project follows the [Code of Conduct](CODE_OF_CONDUC
 typing, tests, error handling, dependencies and documentation. Reviews use it as the checklist. Please read it once.
 The gates enforce most of it. [AGENTS.md](AGENTS.md) is the short form (also for coding agents): only a blocking
 finding holds a pull request (access that must not exist, a leaked secret or data, destroyed data, a broken feature,
-a dependency-direction violation, a red gate); everything else is a follow-up.
+a red gate); everything else is a follow-up.
 
 ## Before you open a pull request
 
 1. Build the test venv once with `make venv` (Python 3.14; see the [README](README.md#quick-start-for-contributors)).
-2. **`make test` must pass.** It runs the secret scan and every gate and test suite. Every commit should pass it,
+2. **`make test` must pass.** It runs the secret scan and every gate and test suite, including `make security`
+   (opengrep SAST and an offline OSV-Scanner audit). Run `make security-fetch` once first (Linux only; it downloads
+   the pinned scanners and the OSV database). Every commit should pass `make test`,
    not only the last one.
 3. Write a failing test first, then the change. Keep one behaviour per change (roughly ≤300 changed lines of non-test,
    non-generated code).
@@ -26,10 +28,16 @@ a dependency-direction violation, a red gate); everything else is a follow-up.
    hit, add an entry to [docs/troubleshooting/](docs/troubleshooting/INDEX.md).
 5. Generated files are never edited by hand. After a schema change, regenerate and commit:
    `sh tools/codegen/regenerate.sh .local/venv-dev/bin/python` (protocol schema: the Python types and the Kotlin
-   `Envelope.kt`) or `.local/venv-dev/bin/python tools/codegen/gen_config_docs.py` (plugin config schema).
+   `Envelope.kt`) or `.local/venv-dev/bin/python tools/codegen/gen_config_docs.py` (plugin config schema), or
+   `.local/venv-dev/bin/python tools/codegen/gen_tokens.py` (after editing `android/ui-tokens/tokens.json`).
 6. A new direct dependency needs a `# direct: <name> (<scope>)` line and hash pins in `requirements-dev.txt`, a
    `## Python` row in [docs/dependencies.md](docs/dependencies.md) and the "all N pins" sentence there updated;
    `make check-ledger` checks it.
+7. A feature that needs host configuration (a profile prompt, a scheduled job, a profile or lane list, a channel, an
+   outside service) ships a neutral example under `deploy/examples/<feature>/` with a "What a fresh install needs"
+   paragraph, carries no owner-specific value, and works by default with no chat platform besides the app. It is
+   done only when a fresh install can enable it from the README and `deploy/examples/` alone
+   ([ENGINEERING.md §11](ENGINEERING.md#11-reuse-on-a-fresh-install)).
 
 Also:
 

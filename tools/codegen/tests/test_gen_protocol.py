@@ -106,7 +106,8 @@ def test_generated_module_imports_and_matches_schema() -> None:
     assert {"hello", "ping", "error"} <= module.DEVICE_TO_SERVER
     assert {"welcome", "ping", "error"} <= module.SERVER_TO_DEVICE
     assert "welcome" not in module.DEVICE_TO_SERVER and "hello" not in module.SERVER_TO_DEVICE
-    assert module.MsgOutBody.__optional_keys__ == frozenset({"notice", "longRef"})
+    assert module.MsgOutBody.__optional_keys__ == frozenset({"notice", "longRef", "agent"})
+    assert module.WelcomeBody.__optional_keys__ == frozenset({"agents"})
     assert "seq" not in module.WelcomeFrame.__annotations__ and "seq" in module.MsgOutFrame.__required_keys__
     assert "seq" in module.ErrorFrame.__optional_keys__
     assert "seq" not in module.HelloFrame.__annotations__
@@ -183,7 +184,7 @@ def _set_prop(name: str, prop: str, key: str, value: object) -> Mutation:
     ("mutate", "expected"),
     [
         (_set("ping", "anyOf", []), "#/$defs/body.ping/anyOf: unsupported keyword 'anyOf'"),
-        (_set_prop("msg.in", "text", "type", "number"), "#/$defs/body.msg.in/properties/text/type: unsupported"),
+        (_set_prop("msg.in", "text", "type", "null"), "#/$defs/body.msg.in/properties/text/type: unsupported"),
         (
             _set_prop("hello", "glasses", "patternProperties", {}),
             "#/$defs/body.hello/properties/glasses/patternProperties",
@@ -208,6 +209,10 @@ def _set_prop(name: str, prop: str, key: str, value: object) -> Mutation:
         ),
         (lambda s: _body(s, "ping").__setitem__("type", "string"), "#/$defs/body.ping: a body must be an object"),
         (lambda s: s.__setitem__("anyOf", []), "#/anyOf: unsupported keyword"),
+        (
+            _set_prop("approval.request", "choices", "contains", {"const": "deny", "prefixItems": []}),
+            "#/$defs/body.approval.request/properties/choices/contains/prefixItems: unsupported keyword",
+        ),
     ],
 )
 def test_unsupported_schema_feature_names_its_path(mutate: Mutation, expected: str) -> None:

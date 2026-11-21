@@ -95,6 +95,8 @@ def _outside_code(lines: list[str]) -> Iterator[tuple[int, str]]:
 
 
 def _title(line: str, previous: str) -> str | None:
+    if "#" not in line and not (previous and ("=" in line or "-" in line)):
+        return None  # fast path: a heading needs `#`, a setext underline needs `=` or `-` under a text line
     heading = _HEADING.fullmatch(line)
     if heading:
         return heading[2] or ""
@@ -103,6 +105,8 @@ def _title(line: str, previous: str) -> str | None:
 
 
 def _line_links(text: str) -> list[str]:
+    if "[" not in text and "<" not in text:
+        return []  # fast path: every link form needs `[` or `<`, and the steps below only ever delete characters
     plain = _ESCAPE.sub("", _CODE_SPAN.sub("", text))
     found = [match[1] for match in _INLINE.finditer(plain)]
     definition = _REFDEF.match(plain)
@@ -133,6 +137,6 @@ def parse(text: str) -> Doc:
         if title is not None:
             titles.append(title)
         links += [Link(number, target) for target in _line_links(line)]
-        ids += _ID.findall(_CODE_SPAN.sub("", line))
+        ids += _ID.findall(_CODE_SPAN.sub("", line)) if "<" in line else []
         previous = "" if title is not None else line.strip()
     return Doc(tuple(links), _anchors(titles, ids))

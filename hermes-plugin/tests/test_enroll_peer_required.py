@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import inspect
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -40,12 +39,9 @@ def test_the_plugin_builds_exactly_one_runner() -> None:
     assert found == [] and runners == ["server_runner.py"]
 
 
-def test_git_grep_finds_no_loopback_helper_in_the_plugin() -> None:
-    out = subprocess.run(
-        ["git", "grep", "-n", "is_loopback_peer", "--", "glasses"],
-        cwd=PLUGIN.parent,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert out.returncode in (0, 1) and out.stdout == ""
+def test_no_plugin_file_names_the_loopback_helper() -> None:
+    """Walks every file under ``glasses/`` (subdirectories too); needs no ``.git`` and no cwd."""
+    files = [p for p in sorted(PLUGIN.rglob("*")) if p.is_file() and "__pycache__" not in p.parts]
+    assert files, "the walk found no plugin file"
+    named = [str(p.relative_to(PLUGIN)) for p in files if b"is_loopback_peer" in p.read_bytes()]
+    assert named == []

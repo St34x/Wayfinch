@@ -23,8 +23,8 @@ def pc(extra=None, enabled=True):
 # importing the package never imports Hermes (fresh interpreter, import blocker)
 # --------------------------------------------------------------------------------------------
 
-# Top-level modules/packages of the pinned Hermes tree (hermes-agent @ d923a5eb48): anything named here or
-# starting with "hermes" is Hermes.
+# Top-level modules/packages of the pinned Hermes tree (hermes-agent @ bf0203a794; ``mcp_serve`` is kept from
+# 0.22.2): anything named here or starting with "hermes" is Hermes.
 HERMES_TOP_LEVEL = (
     "acp_adapter",
     "agent",
@@ -67,6 +67,9 @@ _PROBE = textwrap.dedent("""
     class Ctx:
         def register_platform(self, **kw):
             self.kw = kw
+
+        def register_hook(self, *args):
+            pass
 
     ctx = Ctx()
     glasses.register(ctx)
@@ -113,6 +116,9 @@ def test_adapter_factory_imports_lazily():
     class Ctx:
         def register_platform(self, **kw):
             call.update(kw)
+
+        def register_hook(self, *args):
+            pass
 
     sys.modules.pop("glasses.adapter", None)
     glasses.register(Ctx())

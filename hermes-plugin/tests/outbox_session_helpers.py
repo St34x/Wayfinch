@@ -78,7 +78,7 @@ async def served(r: Rig, revoked: RevokedIds | None = None, **changes: Any) -> A
     if revoked is not None:
         await revoked.load()
     app = build_app(r.w.deps(on_hello=r.box.hello, **changes))
-    r.adapter.router.bind(app[CONNECTIONS], SCHEMA, r.box)
+    r.adapter.router.bind(app[CONNECTIONS], SCHEMA, r.box, changes["is_revoked"])  # as connect(): voice.session on
     if revoked is not None:
         revoked.bind(app[CONNECTIONS].close_device, r.box.purge_soon)
     try:

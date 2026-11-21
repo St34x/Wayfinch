@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+# Triage of security findings: every suppression of an opengrep or osv finding lives in this file. It names rule or
+# advisory ids, repo-relative paths and package pins, never secrets. An entry without a reason, or with an expiry
+# past its horizon, fails the gate; so does an entry that matches nothing (stale) or has expired (its finding is
+# active again). "fixed" is not a verdict: a fixed finding has no entry. The runners print a paste-ready stanza for
+# every untriaged finding; add the three lines below to it.
+#
+# [[triage]]
+# tool    = "opengrep"                    # "opengrep" | "osv"
+# id      = "wayfinch.some-rule"          # rule id | advisory id or any alias (GHSA-..., CVE-..., PYSEC-...)
+# path    = "hermes-plugin/glasses/x.py"  # opengrep: repo-relative file; osv: the requirements file
+# snippet = "9f2c41a7b0de"                # opengrep only: first 12 hex of SHA-256 of the whitespace-normalised matched lines
+# package = "pyyaml==5.3.1"               # osv only: name==version (forbidden for opengrep)
+# verdict = "false-positive"              # "false-positive" (expires at most 365 days out) | "accepted" (at most 90)
+# reason  = "the matched line only reads a constant"  # mandatory, 20 to 400 characters
+# expires = 2027-01-15                    # mandatory TOML date, after today; the key is (tool, id, path, snippet|package)
+
+[[triage]]
+tool = "opengrep"
+id = "wayfinch.secret-compare-not-constant-time"
+path = "hermes-plugin/glasses/server_runner.py"
+snippet = "3cda88539655"
+verdict = "false-positive"
+reason = "compares two lists of parameter names from inspect.signature, not a secret; the name only contains 'signature'"
+expires = 2027-10-01
+
+[[triage]]
+tool = "opengrep"
+id = "wayfinch.secret-compare-not-constant-time"
+path = "tools/quality/check_ledger.py"
+snippet = "0b371b1d2ec3"
+verdict = "false-positive"
+reason = "compares the public SHA-256 of a release archive with its pinned value in the repo; nothing secret, no timing oracle"
+expires = 2027-10-01

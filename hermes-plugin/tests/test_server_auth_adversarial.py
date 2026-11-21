@@ -258,7 +258,8 @@ def test_the_revocation_check_failing_or_answering_oddly_never_admits(tmp_path):
 
 
 def test_a_registry_failure_of_any_type_never_admits(tmp_path):
-    """Any exception type of the registry is the fixed 401: it never opens the upgrade, never leaks."""
+    """A registry exception other than a read error (not a ``RegistryError`` or ``OSError``, which are the 503) is the
+    fixed 401: it never opens the upgrade, never leaks."""
     for error in (ValueError("x"), UnicodeEncodeError("utf-8", "s", 0, 1, "surrogates"), KeyError("k"), MemoryError()):
         handled: list[str] = []
         reply = get(make_app(deps_for(SpyRegistry(error=error)), handled), creds("t" * 43))
@@ -267,13 +268,13 @@ def test_a_registry_failure_of_any_type_never_admits(tmp_path):
         assert b"Traceback" not in reply.body
 
 
-def test_a_registry_lookup_failing_with_a_disk_error_is_401(tmp_path):
+def test_a_registry_lookup_failing_with_a_disk_error_is_503(tmp_path):
     class Broken:
         def lookup(self, token, fingerprint):
             raise OSError("disk")
 
     reply = get(make_app(deps_for(Broken()), []), creds("t" * 43))
-    assert refusal(reply, *UNAUTHORIZED)
+    assert refusal(reply, 503, "unavailable")  # a file that cannot be read: back off, never re-enrol (T1.63c)
 
 
 def test_revocation_without_credentials_is_not_revealed():

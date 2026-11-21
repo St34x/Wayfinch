@@ -1,0 +1,4 @@
+from aiohttp import web
+
+app = web.Application(client_max_size=1024)
+other = web.Application(middlewares=[], client_max_size=2048)

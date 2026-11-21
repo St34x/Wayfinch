@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.264b (REV R8): the `todo` module icon (manifest iconKey `ic_module_todo`): a round marker and two lines, at the 24 dp icon size. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="@dimen/icon_notification"
+    android:height="@dimen/icon_notification"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M6,5.5A2,2 0,1 1,6,9.5A2,2 0,1 1,6,5.5ZM6,14.5A2,2 0,1 1,6,18.5A2,2 0,1 1,6,14.5ZM10,6.5H20V8.5H10ZM10,15.5H20V17.5H10Z"
+        android:fillColor="@color/icon_monochrome" />
+</vector>

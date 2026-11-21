@@ -1,0 +1,998 @@
+M xl 30 49
+T xl 30 161 81 centre ok 4b74ffb88472ec26806eeb6eabb9fa29
+T xl 30 200 100 left ok 1e3eeabdd5f828b5a4f7412b0c383fe9
+T xl 30 49 71 centre ok f41a94a7a1f8c908c5baf046faef2cd6
+T xl 30 50 71 centre ok 2a9a693c2fdc0a75495474c9dbe35473
+T xl 30 48 71 centre wide 49 48
+T xl 30 49 70 centre tall 71 70
+M xl 31 39
+T xl 31 161 81 centre ok 7aac23902204785fae8e7820e36aad13
+T xl 31 200 100 left ok cf878c459769a795409c22c69834e40f
+T xl 31 39 71 centre ok 63980e381d68d5d57d2508d18d270e71
+T xl 31 40 71 centre ok 9ae7dc811374d07724b6e54e83b041f9
+T xl 31 38 71 centre wide 39 38
+T xl 31 39 70 centre tall 71 70
+M xl 32 49
+T xl 32 161 81 centre ok d59ed40a566aa8f0e6c80ac128e9c8ab
+T xl 32 200 100 left ok 8c5b88f5174992d300f72479271f4d44
+T xl 32 49 71 centre ok 698df726827fc01ec04a005f31bbf62d
+T xl 32 50 71 centre ok e4f218ddb600290882f915c50bc06f35
+T xl 32 48 71 centre wide 49 48
+T xl 32 49 70 centre tall 71 70
+M xl 33 49
+T xl 33 161 81 centre ok c69f46e1e49d3cf8d9406f8f7b6cc534
+T xl 33 200 100 left ok fcbb711936b833255abc5be04a46a20c
+T xl 33 49 71 centre ok 591f2d239907869c5916f578d15624c1
+T xl 33 50 71 centre ok e7941a85fdd4dab27e27bf7cf0729e1c
+T xl 33 48 71 centre wide 49 48
+T xl 33 49 70 centre tall 71 70
+M xl 34 49
+T xl 34 161 81 centre ok 9a01ef9bb9fc0415dffa3965a05771bd
+T xl 34 200 100 left ok 84d54d6bf246b6c828910cd1bada0849
+T xl 34 49 71 centre ok ad3a0dc9ebf88f91063222d7d5270443
+T xl 34 50 71 centre ok 72ec4cbf0352f02114a7d74507c16c6e
+T xl 34 48 71 centre wide 49 48
+T xl 34 49 70 centre tall 71 70
+M xl 35 49
+T xl 35 161 81 centre ok 659d99eb225f9dd4b6f55c805dbd2e5a
+T xl 35 200 100 left ok 70d37c63fa9ea095b79794ffbf8e5092
+T xl 35 49 71 centre ok f5dbbf80803084174aac2024549d8653
+T xl 35 50 71 centre ok 80e5996de6e99f4decb088201c1bd7ec
+T xl 35 48 71 centre wide 49 48
+T xl 35 49 70 centre tall 71 70
+M xl 36 49
+T xl 36 161 81 centre ok 004e795b1ebc3f0233007cde4a704fbd
+T xl 36 200 100 left ok dd455acc91297535d84fd78539e1400c
+T xl 36 49 71 centre ok 2bc5d914f304f483fbf204a7c1f7ee61
+T xl 36 50 71 centre ok 4f5a66cfcab4ac11b544a6c303a84a25
+T xl 36 48 71 centre wide 49 48
+T xl 36 49 70 centre tall 71 70
+M xl 37 49
+T xl 37 161 81 centre ok 12e01551d05b4136e61415d6f9800768
+T xl 37 200 100 left ok 7519bd1aeb036f512f3eccc549155eaa
+T xl 37 49 71 centre ok 3bb790d0a6a9b308125add3413782341
+T xl 37 50 71 centre ok f0be30eb2a39c280e9a292f541bbf8ec
+T xl 37 48 71 centre wide 49 48
+T xl 37 49 70 centre tall 71 70
+M xl 38 49
+T xl 38 161 81 centre ok 8e04b32249801de6d95f404cdecca0e4
+T xl 38 200 100 left ok 26ae96fa017a6a28711c4fbf5e0c2a3e
+T xl 38 49 71 centre ok 46f92a919024bb03148f7044db83cd83
+T xl 38 50 71 centre ok b737f775c81997b31a9a29da2b1d6f68
+T xl 38 48 71 centre wide 49 48
+T xl 38 49 70 centre tall 71 70
+M xl 39 49
+T xl 39 161 81 centre ok f3fea9feae0ec8f7c52497f6f9eb28a1
+T xl 39 200 100 left ok 6a4b7a1ae5b90cf1c92b666f9c469e79
+T xl 39 49 71 centre ok b7bfc0e5f5b74d85b8798f766681c593
+T xl 39 50 71 centre ok 53d23f2cef65e3f52f0318620586056e
+T xl 39 48 71 centre wide 49 48
+T xl 39 49 70 centre tall 71 70
+M xl 3a 9
+T xl 3a 161 81 centre ok 258d63dac521e65471e64bbae1a4e82b
+T xl 3a 200 100 left ok b22ecb4ddcb063327135691c159b6bc2
+T xl 3a 9 71 centre ok 584444b8fb5f3f3d1b4ede9ed04034f0
+T xl 3a 10 71 centre ok 5b5205030ecfb4282669924a451237f2
+T xl 3a 8 71 centre wide 9 8
+T xl 3a 9 70 centre tall 71 70
+M xl 2d 29
+T xl 2d 161 81 centre ok 69135005d46d52c3b6ff5f72fd0b4b70
+T xl 2d 200 100 left ok 26d7067367efb6c3f5249785e1cbbc76
+T xl 2d 29 71 centre ok 429e31e1fd976d2e088e575569b75480
+T xl 2d 30 71 centre ok a34b2db1419bdebe49f4a869b4c3196c
+T xl 2d 28 71 centre wide 29 28
+T xl 2d 29 70 centre tall 71 70
+M xl 3230 109
+T xl 3230 161 81 centre ok d77fdfd3390bf918890f4a163c696206
+T xl 3230 200 100 left ok 330742f76521891667ea31533d2c36fc
+T xl 3230 109 71 centre ok f33f5e210472054a21e42e5b5295f2ac
+T xl 3230 110 71 centre ok fb12a33c1d1597dd046d7edcb13accf9
+T xl 3230 108 71 centre wide 109 108
+T xl 3230 109 70 centre tall 71 70
+M xl 3433 109
+T xl 3433 161 81 centre ok b8a7201e741d9e14b88c42165d94c7a6
+T xl 3433 200 100 left ok 8c507f79d5acf8ae98bdf540677867e7
+T xl 3433 109 71 centre ok da9c9ab025e419d1f8e6597c0401f2ec
+T xl 3433 110 71 centre ok e3a3633ca8766229641441eadb7b6c6c
+T xl 3433 108 71 centre wide 109 108
+T xl 3433 109 70 centre tall 71 70
+M xl 31323a33 189
+T xl 31323a33 200 100 left ok 72ed1b5cdb7a69d5dd8bbbdc551c699a
+T xl 31323a33 189 71 centre ok db116bc7162dbd69a29fec082ad0a646
+T xl 31323a33 190 71 centre ok e902f84e9a5cf579ee93d5913447d98a
+T xl 31323a33 188 71 centre wide 189 188
+T xl 31323a33 189 70 centre tall 71 70
+M xl 312d31 159
+T xl 312d31 161 81 centre ok db2af061ac0a71a576c0b0668d2dc331
+T xl 312d31 200 100 left ok 0af45b401929937d0f06c567a0768f38
+T xl 312d31 159 71 centre ok 9a1fb69e85cf19b0eee46daef1e3b91c
+T xl 312d31 160 71 centre ok 7529aa8ac6cdce58d478fc8e7af7741d
+T xl 312d31 158 71 centre wide 159 158
+T xl 312d31 159 70 centre tall 71 70
+M xl 2d2d 89
+T xl 2d2d 161 81 centre ok f236b38196fcbfbbaf8b91e336dbd09f
+T xl 2d2d 200 100 left ok 5b9717ec909ec0b4467fad64ceb7f413
+T xl 2d2d 89 71 centre ok ae33df77d0eb55e7948ced3503292abf
+T xl 2d2d 90 71 centre ok 79c44a284e698bf6c3aace75b41cefa2
+T xl 2d2d 88 71 centre wide 89 88
+T xl 2d2d 89 70 centre tall 71 70
+M xl 3a3a 29
+T xl 3a3a 161 81 centre ok 78586e671aa74bc629734beece95712e
+T xl 3a3a 200 100 left ok 9e202c7d7d16620ace6bdc4c0ab49f42
+T xl 3a3a 29 71 centre ok 7676763d8485fd6f17c4e44a6a159c1f
+T xl 3a3a 30 71 centre ok 848dd72bf5f931444d7755f03bd269cd
+T xl 3a3a 28 71 centre wide 29 28
+T xl 3a3a 29 70 centre tall 71 70
+M xl 313131 159
+T xl 313131 161 81 centre ok 5da349894e5559545b14df37f7ef91c1
+T xl 313131 200 100 left ok 096fb0da7a3b863141ece0449c0a8b51
+T xl 313131 159 71 centre ok 6f19524d590da50c4e38f02812541655
+T xl 313131 160 71 centre ok 639c9e113e8b5cf0d6642423a95ef1f8
+T xl 313131 158 71 centre wide 159 158
+T xl 313131 159 70 centre tall 71 70
+M xl 303030 169
+T xl 303030 200 100 left ok 01d21db2417e4f6297da8ce0b167564b
+T xl 303030 169 71 centre ok 8bf6e283c7a0457a67062281bf8de4fd
+T xl 303030 170 71 centre ok d35abaaff1d2f6c95a956593b6186f09
+T xl 303030 168 71 centre wide 169 168
+T xl 303030 169 70 centre tall 71 70
+M xl 3838 109
+T xl 3838 161 81 centre ok 77e58589ecc7ea7ebc3b27c59a2f79f0
+T xl 3838 200 100 left ok 50b45e8e4ea0f0d5e44071b5b5134cc0
+T xl 3838 109 71 centre ok 35863af2111827eb96714d44d00fa8cf
+T xl 3838 110 71 centre ok 2f9fcd311a5b9b2f6f65ecabaa57edbf
+T xl 3838 108 71 centre wide 109 108
+T xl 3838 109 70 centre tall 71 70
+M xl 373a37 129
+T xl 373a37 161 81 centre ok 480179fe12343e409c9ab3e23e68e83a
+T xl 373a37 200 100 left ok c5914fa6a7c35260ab491c8e12ce922b
+T xl 373a37 129 71 centre ok 4d07f33bf1fd544145b13c1941d5f0cc
+T xl 373a37 130 71 centre ok 9875d9dbc8e1a63ed6eecfe19a0732ba
+T xl 373a37 128 71 centre wide 129 128
+T xl 373a37 129 70 centre tall 71 70
+M xl 2032 79
+T xl 2032 161 81 centre ok 1745f50852a824393eb68ec5e9ddc582
+T xl 2032 200 100 left ok 56b707bc146b019044cb4a8272903763
+T xl 2032 79 71 centre ok b8b9f04dfb3fc2c349c30bcdf302d6cf
+T xl 2032 80 71 centre ok 378fdba3e1db9e6d445f18080bb023c2
+T xl 2032 78 71 centre wide 79 78
+T xl 2032 79 70 centre tall 71 70
+M xl 3220 49
+T xl 3220 161 81 centre ok d59ed40a566aa8f0e6c80ac128e9c8ab
+T xl 3220 200 100 left ok 8c5b88f5174992d300f72479271f4d44
+T xl 3220 49 71 centre ok 698df726827fc01ec04a005f31bbf62d
+T xl 3220 50 71 centre ok e4f218ddb600290882f915c50bc06f35
+T xl 3220 48 71 centre wide 49 48
+T xl 3220 49 70 centre tall 71 70
+M xl 312031 129
+T xl 312031 161 81 centre ok d63bb33922800b30feac49cb243995ad
+T xl 312031 200 100 left ok 389c08939f06689b4466e17328ea7b19
+T xl 312031 129 71 centre ok 4b3d5764c5e55b717c097a266844027f
+T xl 312031 130 71 centre ok c4288b2a7b454cc2d17a06ce0d62c69d
+T xl 312031 128 71 centre wide 129 128
+T xl 312031 129 70 centre tall 71 70
+M xl 20202039 139
+T xl 20202039 161 81 centre ok 6495154b767d03e57480157c0a98204f
+T xl 20202039 200 100 left ok 9c24e5ec597fa849ad97a2878f51403e
+T xl 20202039 139 71 centre ok 252b0fb16e4c5aecacf8f03343683e45
+T xl 20202039 140 71 centre ok 27c68f885cd19925d42d8681264b3e57
+T xl 20202039 138 71 centre wide 139 138
+T xl 20202039 139 70 centre tall 71 70
+M xl 3130 109
+T xl 3130 161 81 centre ok 7a1eaddec31d94d174c82ebcb75d442d
+T xl 3130 200 100 left ok f7b8ab797f5ad731d1d5e813ead46346
+T xl 3130 109 71 centre ok 29928cdb96afc2e14977e140cec47bea
+T xl 3130 110 71 centre ok 9613c9df42d0ad02c40a9440b64f7676
+T xl 3130 108 71 centre wide 109 108
+T xl 3130 109 70 centre tall 71 70
+M xl 3031 99
+T xl 3031 161 81 centre ok d2f32b0eecf176fe0da5416c544758fe
+T xl 3031 200 100 left ok cfd2e04bf9b44e37ea08a63b83b84e57
+T xl 3031 99 71 centre ok 6314f262e27a7534597d14168066f923
+T xl 3031 100 71 centre ok e67d71811c8f166f281c9f289b839a3e
+T xl 3031 98 71 centre wide 99 98
+T xl 3031 99 70 centre tall 71 70
+M s 30 10
+T s 30 161 81 centre ok d4cf60628965d5238c76db66181653be
+T s 30 200 100 left ok a4b04e33ab14a8800190c7acc31ad780
+T s 30 10 21 centre ok 757b14dbe8a9e42423f70f5412cbfb34
+T s 30 11 21 centre ok e1d0a6193785a11831043238d022299f
+T s 30 9 21 centre wide 10 9
+T s 30 10 20 centre tall 21 20
+M s 31 8
+T s 31 161 81 centre ok 3b8dd7d9a04f90b696383081c31f9352
+T s 31 200 100 left ok e0d71be0d89cd7e18af09bd8cd469a07
+T s 31 8 21 centre ok 7b45b2262a24f7572f850a8035260872
+T s 31 9 21 centre ok 0668645cc009a0113383d22e8114ccd8
+T s 31 7 21 centre wide 8 7
+T s 31 8 20 centre tall 21 20
+M s 32 10
+T s 32 161 81 centre ok 8a224e74a7b90e98cbdd5cb4c5ace2ee
+T s 32 200 100 left ok 19eb75666afedae9529ab9c3e111c40b
+T s 32 10 21 centre ok f1b739f7ac63459376e60c298024a660
+T s 32 11 21 centre ok 9edfbafaf6c285a41c40f4b238c7a2a2
+T s 32 9 21 centre wide 10 9
+T s 32 10 20 centre tall 21 20
+M s 33 10
+T s 33 161 81 centre ok ec5baa772fca6fa027a4c7e8b1103649
+T s 33 200 100 left ok a3eeb876e872359953106512dc1ac880
+T s 33 10 21 centre ok fb55aa6ee7d106bb2189066ad4033ca2
+T s 33 11 21 centre ok 39a42a383e8d4e7a922dfdd1d774d850
+T s 33 9 21 centre wide 10 9
+T s 33 10 20 centre tall 21 20
+M s 34 10
+T s 34 161 81 centre ok 864eaaa5bee52c12a3eda2c7bbeeb41c
+T s 34 200 100 left ok 31bd792b00f72fc6a4b54f80857f9a62
+T s 34 10 21 centre ok 13071bd7d92a72d0c43639643e28b170
+T s 34 11 21 centre ok 363427073bdf0415ec30464bebae0453
+T s 34 9 21 centre wide 10 9
+T s 34 10 20 centre tall 21 20
+M s 35 10
+T s 35 161 81 centre ok 78c11dee81b8e19b3612f16c6770b265
+T s 35 200 100 left ok 260a428f93d2ab41b815bf6d28ad680f
+T s 35 10 21 centre ok fd3bd5d5bf48500ce379798deec15f50
+T s 35 11 21 centre ok 24c644986710fe594d9ca2694f5c58dc
+T s 35 9 21 centre wide 10 9
+T s 35 10 20 centre tall 21 20
+M s 36 10
+T s 36 161 81 centre ok 0e4176cce57e3275d4ed8c008cfde936
+T s 36 200 100 left ok f5ee34f626b26858be223481e6a3bcfb
+T s 36 10 21 centre ok dffce65e47212da00c266789978da94f
+T s 36 11 21 centre ok 164e2fdd4317f2bff79824270eafb3d0
+T s 36 9 21 centre wide 10 9
+T s 36 10 20 centre tall 21 20
+M s 37 10
+T s 37 161 81 centre ok aed5ad5b5bd7cf8cf8cf6b77be5b25f3
+T s 37 200 100 left ok 191678bafe2eb527c2f3386774b43e09
+T s 37 10 21 centre ok 9af979bb8b0e68b1f390048bf3450319
+T s 37 11 21 centre ok 942b4fc4a443d1f06a2bf2b3bad02ae1
+T s 37 9 21 centre wide 10 9
+T s 37 10 20 centre tall 21 20
+M s 38 10
+T s 38 161 81 centre ok fd81cf8a8be4582a28d0f385615e141d
+T s 38 200 100 left ok 68aa385c595ec4f06e7b5bb54b702145
+T s 38 10 21 centre ok b829a264d2a199cd3300dc34617b6db8
+T s 38 11 21 centre ok 7172317980b312a86bfc7b0210c76d79
+T s 38 9 21 centre wide 10 9
+T s 38 10 20 centre tall 21 20
+M s 39 10
+T s 39 161 81 centre ok 368a38b4181388b2fdc549adcfe2947b
+T s 39 200 100 left ok 22d733ce96119656a84f0204b35094d1
+T s 39 10 21 centre ok f671c4a5f3d27aa5796df8801a5fa4e5
+T s 39 11 21 centre ok af4082c50caba6d2590c5cddb0979776
+T s 39 9 21 centre wide 10 9
+T s 39 10 20 centre tall 21 20
+M s 3a 2
+T s 3a 161 81 centre ok c5850256d6eb33438400be11681d6e50
+T s 3a 200 100 left ok 40a47b331f33f22ef6d9342bd581404b
+T s 3a 2 21 centre ok 064f373bd9d9f813936ec10e53c9a9bc
+T s 3a 3 21 centre ok 1fa1229e248f434dd4f655eda2e3ec2b
+T s 3a 1 21 centre wide 2 1
+T s 3a 2 20 centre tall 21 20
+M s 2d 6
+T s 2d 161 81 centre ok 942ca31d79e08317220fa87b6beb1659
+T s 2d 200 100 left ok c7019c76b021bba57e7a216c9ddffa69
+T s 2d 6 21 centre ok 74ac903aea4334a267b37147e62d0bf1
+T s 2d 7 21 centre ok 409ce738c924e6c1991c02eaf75b01bf
+T s 2d 5 21 centre wide 6 5
+T s 2d 6 20 centre tall 21 20
+M s 2b 10
+T s 2b 161 81 centre ok 2b3970a10599ebd466371a2a2b96c85b
+T s 2b 200 100 left ok 513a4ae69f7f37903994208fd03cf419
+T s 2b 10 21 centre ok b4be058fdc4eacbbc9ef8f067518b2b0
+T s 2b 11 21 centre ok 09e68c03ae28a925cdf5cd03170c569d
+T s 2b 9 21 centre wide 10 9
+T s 2b 10 20 centre tall 21 20
+M s 25 10
+T s 25 161 81 centre ok 014724c7bd2629cd118637294d0e2038
+T s 25 200 100 left ok 3de8518d7b63a43c439b4d63405f6677
+T s 25 10 21 centre ok 16afeb6b47737daa010481448a0312be
+T s 25 11 21 centre ok 493c653f7d347ceff3f3255e7827ec2f
+T s 25 9 21 centre wide 10 9
+T s 25 10 20 centre tall 21 20
+M s 21 2
+T s 21 161 81 centre ok bd5b8d4b36b4804d9baa5db8882aba2c
+T s 21 200 100 left ok a5b04b5072b5705b0a48f6efdfe01f6d
+T s 21 2 21 centre ok 5a7705f3f7eb0ca94ffacf18e0e422f2
+T s 21 3 21 centre ok 9a34a8df85c5804ce7d64090a9de0c07
+T s 21 1 21 centre wide 2 1
+T s 21 2 20 centre tall 21 20
+M s 3f 10
+T s 3f 161 81 centre ok a0b7e101f9c8d02574daa5f23f43ba40
+T s 3f 200 100 left ok 468f52ddd2860e2e87c3e88d743120a5
+T s 3f 10 21 centre ok 0b833349246e9778d9ab14fbe1a4dcf0
+T s 3f 11 21 centre ok e53faed896f8918b65d21d23566aefbd
+T s 3f 9 21 centre wide 10 9
+T s 3f 10 20 centre tall 21 20
+M s 2e 2
+T s 2e 161 81 centre ok 5d6df92005e844909df263d9f9e447e3
+T s 2e 200 100 left ok c3163d367043abd4ff0e35c929ffdf75
+T s 2e 2 21 centre ok 45dba86e16f5e78b60b2f5fa919e8bd4
+T s 2e 3 21 centre ok ce51d833c326385349d231faa5d77439
+T s 2e 1 21 centre wide 2 1
+T s 2e 2 20 centre tall 21 20
+M s 41 10
+T s 41 161 81 centre ok 4709cf3b7c411ded78bbe11bce4c15fa
+T s 41 200 100 left ok a371cd6654addd4517b535ce3bbdb587
+T s 41 10 21 centre ok 2f17d9f8bc6bde19809517a2ed22b766
+T s 41 11 21 centre ok dadf5dcda57506ac9625759233e06082
+T s 41 9 21 centre wide 10 9
+T s 41 10 20 centre tall 21 20
+M s 42 10
+T s 42 161 81 centre ok 87a8879f04a6e5e637f81232d6efe5a9
+T s 42 200 100 left ok 38e5084d87713c7d430fa6b0aa538f6a
+T s 42 10 21 centre ok 868a3a3d17cb343da2643bd7fb8ed2af
+T s 42 11 21 centre ok f9db6edcd7a8426583e7218f0452a513
+T s 42 9 21 centre wide 10 9
+T s 42 10 20 centre tall 21 20
+M s 43 10
+T s 43 161 81 centre ok 8df3b24fbd9337b18667998cd59abc41
+T s 43 200 100 left ok 1068afff9d4a29c7f02e2f55bb0140c5
+T s 43 10 21 centre ok 6720a1171ca7c0b769b423fec3bd9ca0
+T s 43 11 21 centre ok c2e6b372e04ba08f795213cd7b0b987b
+T s 43 9 21 centre wide 10 9
+T s 43 10 20 centre tall 21 20
+M s 44 10
+T s 44 161 81 centre ok 4063194f4365dbb0f80899de098d2d33
+T s 44 200 100 left ok 9e73e88f57be9b6d09fcabb7f4407390
+T s 44 10 21 centre ok 85ebb1760111b68d7d4c02986b7c831c
+T s 44 11 21 centre ok d0e5f47f19bfea5f5c93de4c0bfb53f2
+T s 44 9 21 centre wide 10 9
+T s 44 10 20 centre tall 21 20
+M s 45 10
+T s 45 161 81 centre ok 3c0b41c51ebfbc99a704210e22afd239
+T s 45 200 100 left ok 34dc42b405406b3d765b9392f7b22489
+T s 45 10 21 centre ok f7f114b44c966fa6780c03fa101f6193
+T s 45 11 21 centre ok 2b1e5cdb42ec2b8a1ca27f6ccff0e0f0
+T s 45 9 21 centre wide 10 9
+T s 45 10 20 centre tall 21 20
+M s 46 10
+T s 46 161 81 centre ok 24bc9498cb7c268ddd0f138fbf959f49
+T s 46 200 100 left ok 86ce8958cb57c9aa79ef77189df42afa
+T s 46 10 21 centre ok 9df9ac54be76895f66e68db4b3192414
+T s 46 11 21 centre ok 7c81c2a5d7a1f66945d8d203c6b61da1
+T s 46 9 21 centre wide 10 9
+T s 46 10 20 centre tall 21 20
+M s 47 10
+T s 47 161 81 centre ok 1446552622a33ef49ee09e3bda97e15d
+T s 47 200 100 left ok de529d00436ae7ddbac44603abcd4256
+T s 47 10 21 centre ok 11ace7113a73c89cac1b67f872265d30
+T s 47 11 21 centre ok 4f5d3e52b354d55cf838b41e4c2061aa
+T s 47 9 21 centre wide 10 9
+T s 47 10 20 centre tall 21 20
+M s 48 10
+T s 48 161 81 centre ok 80e0a46042163b2d4d10b3fa1acd1c69
+T s 48 200 100 left ok 719069e68dc2875f59df60c81d9e92a6
+T s 48 10 21 centre ok 79fa9504151ab14a74479f5f42f53917
+T s 48 11 21 centre ok 4032942e6151f9c1ccf3a7a1027394d0
+T s 48 9 21 centre wide 10 9
+T s 48 10 20 centre tall 21 20
+M s 49 8
+T s 49 161 81 centre ok 0048581eaeec6895de92fa3557a063c7
+T s 49 200 100 left ok 7df8947518ba8d4c7e1486fbc79777e4
+T s 49 8 21 centre ok f7c1f9752eecc7275ad0e8497b0cbf58
+T s 49 9 21 centre ok 26ff0366e301d62670eb984ae2ec2c0a
+T s 49 7 21 centre wide 8 7
+T s 49 8 20 centre tall 21 20
+M s 4a 10
+T s 4a 161 81 centre ok a9c2ef396d0cd2793068464cedf17f50
+T s 4a 200 100 left ok b788ff36a40ec1714f4fe92ccea2230c
+T s 4a 10 21 centre ok ce33e658d5229d79f4f7582d03a4daf0
+T s 4a 11 21 centre ok ffaa824c2970fdaa3b3bbd47bd4cd334
+T s 4a 9 21 centre wide 10 9
+T s 4a 10 20 centre tall 21 20
+M s 4b 10
+T s 4b 161 81 centre ok ae104ef845cf569613eca7c763613ed4
+T s 4b 200 100 left ok c1cce06151ca4cfd4a1e3207b6e95bed
+T s 4b 10 21 centre ok ba07668ef4589f428ae54a5b26699713
+T s 4b 11 21 centre ok ca025969e8dd4d59bd85333b96ba9a67
+T s 4b 9 21 centre wide 10 9
+T s 4b 10 20 centre tall 21 20
+M s 4c 10
+T s 4c 161 81 centre ok 05885946bf6ae3c0bd2d4a0d17e73cea
+T s 4c 200 100 left ok a12b275cc773749b85e94d7f3bbc7df0
+T s 4c 10 21 centre ok f74cb73989cb481d297d4faa608a6556
+T s 4c 11 21 centre ok fdeb108a43cc17a1a0678c479b16db17
+T s 4c 9 21 centre wide 10 9
+T s 4c 10 20 centre tall 21 20
+M s 4d 10
+T s 4d 161 81 centre ok 5c63faf13aa80723a446e940849e0cfe
+T s 4d 200 100 left ok 233055b748ba72237decc798f90a3aaa
+T s 4d 10 21 centre ok afc7eb61ae698105ff708dc0bca4c975
+T s 4d 11 21 centre ok 3429065b4aadbec24b2d2b72a64239d9
+T s 4d 9 21 centre wide 10 9
+T s 4d 10 20 centre tall 21 20
+M s 4e 10
+T s 4e 161 81 centre ok 0916f8aaf8162617a66d451f1e6e1fe9
+T s 4e 200 100 left ok 67c66584f009ba91720f6b1fbc81098f
+T s 4e 10 21 centre ok 5c6eb8064adb6441a87a8b9db16ffe66
+T s 4e 11 21 centre ok 4a36afc3177d40f6b1c87c4e07d5d3d5
+T s 4e 9 21 centre wide 10 9
+T s 4e 10 20 centre tall 21 20
+M s 4f 10
+T s 4f 161 81 centre ok d4cf60628965d5238c76db66181653be
+T s 4f 200 100 left ok a4b04e33ab14a8800190c7acc31ad780
+T s 4f 10 21 centre ok 757b14dbe8a9e42423f70f5412cbfb34
+T s 4f 11 21 centre ok e1d0a6193785a11831043238d022299f
+T s 4f 9 21 centre wide 10 9
+T s 4f 10 20 centre tall 21 20
+M s 50 10
+T s 50 161 81 centre ok 3a959ccdca4c5ca1886ef1dc78986b08
+T s 50 200 100 left ok 995164e4ae3008251be819d26c8ae120
+T s 50 10 21 centre ok 6bf16efd91122e79e214cc49f5fb0aec
+T s 50 11 21 centre ok 6cb2a5a9c80db7cdf2e818452227eb67
+T s 50 9 21 centre wide 10 9
+T s 50 10 20 centre tall 21 20
+M s 51 10
+T s 51 161 81 centre ok e5557982d3693447bfdb234b77cd6f3c
+T s 51 200 100 left ok c9e38d36446192bcdb7dce4503eba041
+T s 51 10 21 centre ok 35783bd47e4c47ff894d5984be5d5921
+T s 51 11 21 centre ok 13e202619f4d128e626e9edf8c9285b2
+T s 51 9 21 centre wide 10 9
+T s 51 10 20 centre tall 21 20
+M s 52 10
+T s 52 161 81 centre ok 629f7efbb76d3e525c6935a5f6dedec3
+T s 52 200 100 left ok 52d478b9c8505e25feeb730941228528
+T s 52 10 21 centre ok 88a1515b95c78df437d4573c47bef031
+T s 52 11 21 centre ok bccf10df865b719ab291dfdac73e6d01
+T s 52 9 21 centre wide 10 9
+T s 52 10 20 centre tall 21 20
+M s 53 10
+T s 53 161 81 centre ok 78fc9c351cb5c0f36865319b2c5675bb
+T s 53 200 100 left ok 304729d82fe2fbf24f1e76062d41ed68
+T s 53 10 21 centre ok 101fc6b2d85fe3ff3bf5770639359f61
+T s 53 11 21 centre ok 962c949817e50035017134e84668c4dd
+T s 53 9 21 centre wide 10 9
+T s 53 10 20 centre tall 21 20
+M s 54 10
+T s 54 161 81 centre ok 1e6d1e162e767cfbcb9e91fb52441995
+T s 54 200 100 left ok 4b724db368b1e2df8745a40fd3dda000
+T s 54 10 21 centre ok 3d7439960825a6a8e85e421b3155e43e
+T s 54 11 21 centre ok 75b8bff0a32132e3f62f3f48111debd7
+T s 54 9 21 centre wide 10 9
+T s 54 10 20 centre tall 21 20
+M s 55 10
+T s 55 161 81 centre ok d616e8c18ffb423365057515a5265b02
+T s 55 200 100 left ok 733c4b5e8623211e9c341d7771ac3a94
+T s 55 10 21 centre ok c9f838ddadefdc9fd55b989bc426b7ad
+T s 55 11 21 centre ok 93bdf3e70e3c95e253f2c1d234a072ff
+T s 55 9 21 centre wide 10 9
+T s 55 10 20 centre tall 21 20
+M s 56 10
+T s 56 161 81 centre ok e880af9427afbd27387e0730a383f404
+T s 56 200 100 left ok 5e1bed732cd2f2b5c19dd279d8d8b73a
+T s 56 10 21 centre ok 21b9ecf00bc10d7b588a47bd37cfc0c3
+T s 56 11 21 centre ok e42d9934d4424c2317a262908ca373f8
+T s 56 9 21 centre wide 10 9
+T s 56 10 20 centre tall 21 20
+M s 57 10
+T s 57 161 81 centre ok 89cf540dadb6e4fb34d421a456419ae8
+T s 57 200 100 left ok 62d37f16f265d3ea84fefc7d69cd0040
+T s 57 10 21 centre ok 26b72c485f38565b93caf966b34616ce
+T s 57 11 21 centre ok 10979b76dbc59d3e3d87a8d77f7b2d3e
+T s 57 9 21 centre wide 10 9
+T s 57 10 20 centre tall 21 20
+M s 58 10
+T s 58 161 81 centre ok f742e3725afc8567ab7da1ef72bf8a97
+T s 58 200 100 left ok 9145199abcdc7b92622f40a901547625
+T s 58 10 21 centre ok ab3bd00fd787fd4683cc5f1cc2deb7a8
+T s 58 11 21 centre ok 311dcbf8b1b7d01d9bfb061d5bd129d5
+T s 58 9 21 centre wide 10 9
+T s 58 10 20 centre tall 21 20
+M s 59 10
+T s 59 161 81 centre ok 958275f1666fcc1a7b529bd792fe73f2
+T s 59 200 100 left ok fdbd50198454d2f5c94702113fec67b6
+T s 59 10 21 centre ok 5c0d3c7543edc7b9ffd9e9595e2853f7
+T s 59 11 21 centre ok 397e07c4c8c0603ed66eba812cbaecbc
+T s 59 9 21 centre wide 10 9
+T s 59 10 20 centre tall 21 20
+M s 5a 10
+T s 5a 161 81 centre ok fd1a4a290efaebdbc9ded62cac2e5155
+T s 5a 200 100 left ok 9e067d69a0c290555447694a532cf537
+T s 5a 10 21 centre ok 4f49eb983740b8f14a9ce0bf2e6e3a45
+T s 5a 11 21 centre ok 02fc45a05764a8351f8397532da9301e
+T s 5a 9 21 centre wide 10 9
+T s 5a 10 20 centre tall 21 20
+M s 61 10
+T s 61 161 81 centre ok 3679913af716c1b30975342795209e23
+T s 61 200 100 left ok fb97c858b40922dfcd1875cf8fff861f
+T s 61 10 21 centre ok 3384a252b15016385280d72f4bb81dea
+T s 61 11 21 centre ok 56bb71caa400eb2d92be15d3afc4b755
+T s 61 9 21 centre wide 10 9
+T s 61 10 20 centre tall 21 20
+M s 62 10
+T s 62 161 81 centre ok 39574310062949a0e46903b64ccb4865
+T s 62 200 100 left ok 7c1ab2fc6ff8b3d6fa80b462d60ee2d3
+T s 62 10 21 centre ok 226df493a87b132ed79b0cc79629aa9b
+T s 62 11 21 centre ok 62560debfb641df8a8a2b1ea0975bcf8
+T s 62 9 21 centre wide 10 9
+T s 62 10 20 centre tall 21 20
+M s 63 10
+T s 63 161 81 centre ok 8735296add3d36b7e3018a2288c9a414
+T s 63 200 100 left ok e16b097985c21c6c1d6fcbbf9efc00e8
+T s 63 10 21 centre ok 9d5c49b2f262b18b2fe593d0e0dda42b
+T s 63 11 21 centre ok 82ca58a34a51e7fc174cfa772d09e2cf
+T s 63 9 21 centre wide 10 9
+T s 63 10 20 centre tall 21 20
+M s 64 10
+T s 64 161 81 centre ok cf78fc6ea9e9cec480d12db2186048fe
+T s 64 200 100 left ok a76696ad753e90eef87e272648e701c1
+T s 64 10 21 centre ok 50ab166986ad3cfb71b3719f1cd3a952
+T s 64 11 21 centre ok 88aa14c5df2b5b878232ae829caa3cb5
+T s 64 9 21 centre wide 10 9
+T s 64 10 20 centre tall 21 20
+M s 65 10
+T s 65 161 81 centre ok 7dc6e927fd314ad414786157be0441ce
+T s 65 200 100 left ok 27840a22e747a4626d40b888d3e240e2
+T s 65 10 21 centre ok 0b0523e89afefc41298d4fe175620838
+T s 65 11 21 centre ok a1a7d5710301ba19bf10917db1f385e0
+T s 65 9 21 centre wide 10 9
+T s 65 10 20 centre tall 21 20
+M s 66 10
+T s 66 161 81 centre ok a44d9545ace8f25b0e5c47e759167ee1
+T s 66 200 100 left ok a7206d2fd381400ce2c5d23684bd37af
+T s 66 10 21 centre ok 4fc80cc22bc3dfb0a277c488a0287f3c
+T s 66 11 21 centre ok 2cd04266fdfabaf9b2586b60552fdca6
+T s 66 9 21 centre wide 10 9
+T s 66 10 20 centre tall 21 20
+M s 67 10
+T s 67 161 81 centre ok 94506befc7c562f51cbe75781ff088b7
+T s 67 200 100 left ok ed3e025b1f934f14b45bb53b676e0b3e
+T s 67 10 21 centre ok 641e463c818e980b382dee2c9265a6e6
+T s 67 11 21 centre ok ff779db458912e40bf03061e89f2b865
+T s 67 9 21 centre wide 10 9
+T s 67 10 20 centre tall 21 20
+M s 68 10
+T s 68 161 81 centre ok 6a971310d99ae95a86d3cef795385410
+T s 68 200 100 left ok a3ae2e27ee02c969c5b4295c024ffc88
+T s 68 10 21 centre ok fc0fedc3d51269d7f29af4a7125ae588
+T s 68 11 21 centre ok eb3aaa9f4342e73b8d14df518541365f
+T s 68 9 21 centre wide 10 9
+T s 68 10 20 centre tall 21 20
+M s 69 8
+T s 69 161 81 centre ok 95dafc818e3c813d511faf75b12e47d4
+T s 69 200 100 left ok a84c5dab0526bf32bbcdfbbaf1b66b5f
+T s 69 8 21 centre ok 45802597bd95d6e828af1bec15f78c47
+T s 69 9 21 centre ok f8ff25f9abb8800e69a649c8a9d0f07c
+T s 69 7 21 centre wide 8 7
+T s 69 8 20 centre tall 21 20
+M s 6a 8
+T s 6a 161 81 centre ok 9cf3c02c2a7599f0c2bac2f968ff07d4
+T s 6a 200 100 left ok e69cbb6b8bcd2c4d3e268cdca6e754a7
+T s 6a 8 21 centre ok ebcc48bed27cc018dc2b107e1478992f
+T s 6a 9 21 centre ok 99d5f6dd17d0d307309f116f317b4a6f
+T s 6a 7 21 centre wide 8 7
+T s 6a 8 20 centre tall 21 20
+M s 6b 8
+T s 6b 161 81 centre ok 25447294352709349754943dd4f58574
+T s 6b 200 100 left ok 41bb3a09a98ac8e7abedc8baf69f178f
+T s 6b 8 21 centre ok c1797251611d5a947426fc691c237ec9
+T s 6b 9 21 centre ok 2d1795e00b742b9ff7b071a16284845a
+T s 6b 7 21 centre wide 8 7
+T s 6b 8 20 centre tall 21 20
+M s 6c 8
+T s 6c 161 81 centre ok f7fe3b4b5bc07aa6f82004dd37e75875
+T s 6c 200 100 left ok 3dfa1eac5d7223784be5daecc3f77fdc
+T s 6c 8 21 centre ok c1e79053b0a5287ff303dc705edd6ead
+T s 6c 9 21 centre ok e65c53bd09572c39f1a581e797db15cd
+T s 6c 7 21 centre wide 8 7
+T s 6c 8 20 centre tall 21 20
+M s 6d 10
+T s 6d 161 81 centre ok 94a703c9d15aa497cebef8698edbc28a
+T s 6d 200 100 left ok adb7645f7fba3b544c35ddc8d8861dd6
+T s 6d 10 21 centre ok 45bbd6b297bd01bd52c4421ec9e98949
+T s 6d 11 21 centre ok e7c9dd0fb292f939031f38dc4d87c2a1
+T s 6d 9 21 centre wide 10 9
+T s 6d 10 20 centre tall 21 20
+M s 6e 10
+T s 6e 161 81 centre ok f497af92c93cdcc0cc72674ed72949b4
+T s 6e 200 100 left ok d13b6524a80b86d6f3734b59d1704291
+T s 6e 10 21 centre ok dab17d75b11a6d9bde537c8ad7fae44e
+T s 6e 11 21 centre ok 917547dd70ae7da13f7392937db26a20
+T s 6e 9 21 centre wide 10 9
+T s 6e 10 20 centre tall 21 20
+M s 6f 10
+T s 6f 161 81 centre ok c17842709acceca3cc545ecb1afe7447
+T s 6f 200 100 left ok 1447c77120b91661bf2eccc6f46ee747
+T s 6f 10 21 centre ok bd8cebf1480ee39a68d29f1a0fb88674
+T s 6f 11 21 centre ok d3b020b841ee22ac08c38418f3f2306e
+T s 6f 9 21 centre wide 10 9
+T s 6f 10 20 centre tall 21 20
+M s 70 10
+T s 70 161 81 centre ok ad64c6c73884673a9e5085ddd2077c2b
+T s 70 200 100 left ok 8f613efd59012cfed06c671bcaf3f926
+T s 70 10 21 centre ok 692dbaa18e638026914d088b97921227
+T s 70 11 21 centre ok 3d86a68cfdf2831c384b504bc5a2f1c3
+T s 70 9 21 centre wide 10 9
+T s 70 10 20 centre tall 21 20
+M s 71 10
+T s 71 161 81 centre ok e21525ff8bf2f1426de779c2437620bc
+T s 71 200 100 left ok 55ff16ea68c271c7721745e0504ed5e8
+T s 71 10 21 centre ok 3297d62b1627a3a0550f013f0b1c7b32
+T s 71 11 21 centre ok 7645eaa29dcc308e2f5a559721f58b96
+T s 71 9 21 centre wide 10 9
+T s 71 10 20 centre tall 21 20
+M s 72 10
+T s 72 161 81 centre ok 119a62e7a22311cc56eeb53b04603f8e
+T s 72 200 100 left ok 0ee33236c32e88c5e0ac5434674d6915
+T s 72 10 21 centre ok b009afcf354e6964a96e275c8a188a94
+T s 72 11 21 centre ok ce647101ea1047677d7d88f11a220c22
+T s 72 9 21 centre wide 10 9
+T s 72 10 20 centre tall 21 20
+M s 73 10
+T s 73 161 81 centre ok 35215c66d08b413377d8a9f715ff83ca
+T s 73 200 100 left ok 42bea327c9fe7367376be3f90b5fb2ff
+T s 73 10 21 centre ok cc89ceee44ee655dbf6cf40c137b0392
+T s 73 11 21 centre ok 82a4ef2cab01fdda88e8ccf1f80f3f79
+T s 73 9 21 centre wide 10 9
+T s 73 10 20 centre tall 21 20
+M s 74 10
+T s 74 161 81 centre ok 8172196a15a042946b474eea107f924d
+T s 74 200 100 left ok 21294d836b8df503a1a5b366b0a7a26a
+T s 74 10 21 centre ok 9e8ad3bf056a28f7a60ee847239b9ef3
+T s 74 11 21 centre ok 9b4c2f88bbdae13b2f72f75408c9dcef
+T s 74 9 21 centre wide 10 9
+T s 74 10 20 centre tall 21 20
+M s 75 10
+T s 75 161 81 centre ok 1b408c89c7ef9ee5e29a5edbf0e7e9cc
+T s 75 200 100 left ok 73196ad2877ff9c79afcf7b4b5665ae4
+T s 75 10 21 centre ok 4b508b38dbb25154699be5a531ffdf6e
+T s 75 11 21 centre ok 57fc682fe9f2cb4c05600b82c1fc9bbf
+T s 75 9 21 centre wide 10 9
+T s 75 10 20 centre tall 21 20
+M s 76 10
+T s 76 161 81 centre ok 673b6acceac93d38c6357f69f81a6afc
+T s 76 200 100 left ok 5b603b734e017cf2a9a16123b818ead8
+T s 76 10 21 centre ok 32b58cbfb414167f17d0a3110b6a149f
+T s 76 11 21 centre ok dca1c08c9c3c263ae00c856b5c711dd2
+T s 76 9 21 centre wide 10 9
+T s 76 10 20 centre tall 21 20
+M s 77 10
+T s 77 161 81 centre ok 74cacbb944891aca7f8c6fb98c34b4b0
+T s 77 200 100 left ok b5cd9450641f3f7c46cca70d40b961bd
+T s 77 10 21 centre ok e14307d8a8503af60bbe7d8d8058db30
+T s 77 11 21 centre ok d02c7dfefb28199c3c94c22fdb5c5499
+T s 77 9 21 centre wide 10 9
+T s 77 10 20 centre tall 21 20
+M s 78 10
+T s 78 161 81 centre ok 090807de4058e668600a1ba99401bab7
+T s 78 200 100 left ok 9834d9bee598d35dc5008dfa2c6b7a41
+T s 78 10 21 centre ok 2d33f12ebfbf3b4f8f87021e7cb728f9
+T s 78 11 21 centre ok 4fdf3cf0fa1eb21d437fae4eb243d6f9
+T s 78 9 21 centre wide 10 9
+T s 78 10 20 centre tall 21 20
+M s 79 10
+T s 79 161 81 centre ok 73b5d8e479565d06ad6fc4e0dc5ea784
+T s 79 200 100 left ok 2fbcda8066d9aa698cb51f824d244013
+T s 79 10 21 centre ok 8807dfae3e1c5e7b654a676b28d21f79
+T s 79 11 21 centre ok 4145dc39bcff8cdef9b00f7515245a99
+T s 79 9 21 centre wide 10 9
+T s 79 10 20 centre tall 21 20
+M s 7a 10
+T s 7a 161 81 centre ok 4b6809721ee3ce72ebe6603817672982
+T s 7a 200 100 left ok 79d457c624a73855d76a3c6ec8083225
+T s 7a 10 21 centre ok f36a8544e9ac4034c9b37e2e069b0261
+T s 7a 11 21 centre ok 83eccddb9a27a17694fa4929e28e4e8f
+T s 7a 9 21 centre wide 10 9
+T s 7a 10 20 centre tall 21 20
+M s 547565203230 64
+T s 547565203230 161 81 centre ok ae72caaec13f1776e7eecc3a16ae485a
+T s 547565203230 200 100 left ok cb15a2253ecc59785efbeffd4f0c8eb5
+T s 547565203230 64 21 centre ok 662e14bd7deb644e97314a9838bfd957
+T s 547565203230 65 21 centre ok 4fa2624919980a9cdb4e77a07135c969
+T s 547565203230 63 21 centre wide 64 63
+T s 547565203230 64 20 centre tall 21 20
+M s 576564203331 62
+T s 576564203331 161 81 centre ok 6dc79f617cfc915cfd966dd3821cd04f
+T s 576564203331 200 100 left ok e1c40706e13aa210c5f508aa9d0b0516
+T s 576564203331 62 21 centre ok eec2703781636c620f96167b4ec4f581
+T s 576564203331 63 21 centre ok 3cfe01968b65ed7d957da344fc4d1fdb
+T s 576564203331 61 21 centre wide 62 61
+T s 576564203331 62 20 centre tall 21 20
+M s 313263 34
+T s 313263 161 81 centre ok 75a4cf02e01ec6f7ec8f8dcc55781229
+T s 313263 200 100 left ok 11a36e1844251e4193a6cdf46d637735
+T s 313263 34 21 centre ok a3f35d71400e33353aae5fe814a4491d
+T s 313263 35 21 centre ok ea2e0957a07534f9b539b7a6a724ce39
+T s 313263 33 21 centre wide 34 33
+T s 313263 34 20 centre tall 21 20
+M s 2d2d63 34
+T s 2d2d63 161 81 centre ok c39ac28a6ce7e6e8a43e773ce4ce36c6
+T s 2d2d63 200 100 left ok 30bf34db57e910c81d2f4d3d44d592da
+T s 2d2d63 34 21 centre ok ac6fd19d36c6d46fbd10a4aa89ac8fcb
+T s 2d2d63 35 21 centre ok 451bac34cfe53335a790cac3bdbf0f6e
+T s 2d2d63 33 21 centre wide 34 33
+T s 2d2d63 34 20 centre tall 21 20
+M s 31303025 46
+T s 31303025 161 81 centre ok 5ec185c25ec7db94476f7192e9587a66
+T s 31303025 200 100 left ok 5fd551db50835cb8361930fa2d9afa34
+T s 31303025 46 21 centre ok 55c9e25e747b6bb240d82de52f15a49a
+T s 31303025 47 21 centre ok 1ba054fa0931eabab449ba5bf2b37bd0
+T s 31303025 45 21 centre wide 46 45
+T s 31303025 46 20 centre tall 21 20
+M s 612e6221633f 54
+T s 612e6221633f 161 81 centre ok 8b51fa6507b688c6516606546bf10efb
+T s 612e6221633f 200 100 left ok 3c64f07620ecb7401621d77a925d36f1
+T s 612e6221633f 54 21 centre ok b877aa01cbccd7818884915e0dc2cef3
+T s 612e6221633f 55 21 centre ok 0ebe4598d27f157bc69aeb88056e90da
+T s 612e6221633f 53 21 centre wide 54 53
+T s 612e6221633f 54 20 centre tall 21 20
+M s 20202078 28
+T s 20202078 161 81 centre ok 832d863a5937cdbf90d79f7c9bd1350c
+T s 20202078 200 100 left ok b3304ab9942e357fdaebfc23a661898b
+T s 20202078 28 21 centre ok 1481e681cde301b5b187724f310e0ede
+T s 20202078 29 21 centre ok c4b6915181d2a8881861e5f5ff7a9bef
+T s 20202078 27 21 centre wide 28 27
+T s 20202078 28 20 centre tall 21 20
+M s 7820 10
+T s 7820 161 81 centre ok 090807de4058e668600a1ba99401bab7
+T s 7820 200 100 left ok 9834d9bee598d35dc5008dfa2c6b7a41
+T s 7820 10 21 centre ok 2d33f12ebfbf3b4f8f87021e7cb728f9
+T s 7820 11 21 centre ok 4fdf3cf0fa1eb21d437fae4eb243d6f9
+T s 7820 9 21 centre wide 10 9
+T s 7820 10 20 centre tall 21 20
+M s 207820 16
+T s 207820 161 81 centre ok f70a220c297261f4372c48e97227e3be
+T s 207820 200 100 left ok a8a93ff9d210ce1f25a8624b85cc4d36
+T s 207820 16 21 centre ok 923b48b82c84d29cf02a52b59d0b6dcb
+T s 207820 17 21 centre ok b550ba79cc64374829146fb391cc0ab0
+T s 207820 15 21 centre wide 16 15
+T s 207820 16 20 centre tall 21 20
+M s 2b3525 34
+T s 2b3525 161 81 centre ok c1249ce24b4b32099139c7725e4d81ba
+T s 2b3525 200 100 left ok 1b25a81ffe31df5fc4f5436ed1a0482f
+T s 2b3525 34 21 centre ok ecb37b16bfe286965aaefc01f0e566be
+T s 2b3525 35 21 centre ok b9a5fc0404c8e2e5cb924863934d0544
+T s 2b3525 33 21 centre wide 34 33
+T s 2b3525 34 20 centre tall 21 20
+M s 48656c6c6f20576f726c6421 128
+T s 48656c6c6f20576f726c6421 161 81 centre ok baeb5bc7c0a5832bd84065b2191ebca6
+T s 48656c6c6f20576f726c6421 200 100 left ok 64812c457a8d0146b76a2dbfef103b00
+T s 48656c6c6f20576f726c6421 128 21 centre ok d2f5b98bdeae94a0b8b980834c8c5ef6
+T s 48656c6c6f20576f726c6421 129 21 centre ok 0b0aba808784eaa75704b21fed63039d
+T s 48656c6c6f20576f726c6421 127 21 centre wide 128 127
+T s 48656c6c6f20576f726c6421 128 20 centre tall 21 20
+M s 6a71797067 58
+T s 6a71797067 161 81 centre ok 8184c8a34c758f8a6cbe6a24cc3538df
+T s 6a71797067 200 100 left ok b372021b0e864137b4c4976e9cfcbea5
+T s 6a71797067 58 21 centre ok 3191fd19e6a9541014c1930c210b8d5f
+T s 6a71797067 59 21 centre ok 6dc174e5a26c3fc5dc27762cb969a716
+T s 6a71797067 57 21 centre wide 58 57
+T s 6a71797067 58 20 centre tall 21 20
+M s 4d4d4d4d4d4d4d4d4d4d 118
+T s 4d4d4d4d4d4d4d4d4d4d 161 81 centre ok 76b7c9ee9c17a40460a774d5746874b6
+T s 4d4d4d4d4d4d4d4d4d4d 200 100 left ok e2dd5d5007253d2932f9db3d80e810d0
+T s 4d4d4d4d4d4d4d4d4d4d 118 21 centre ok e42810eb8aecfe1be8918bc269fa89d9
+T s 4d4d4d4d4d4d4d4d4d4d 119 21 centre ok 8ae0346d0d1555fb228b52819aeaef56
+T s 4d4d4d4d4d4d4d4d4d4d 117 21 centre wide 118 117
+T s 4d4d4d4d4d4d4d4d4d4d 118 20 centre tall 21 20
+M s 575757575757575757575757575757 178
+T s 575757575757575757575757575757 200 100 left ok d0cc0ee8671189d104aa38e40aea5c7e
+T s 575757575757575757575757575757 178 21 centre ok 9affb6837fc76ea7aef53440b838f037
+T s 575757575757575757575757575757 179 21 centre ok 7c2d849ca61189de72261ecef280a0f4
+T s 575757575757575757575757575757 177 21 centre wide 178 177
+T s 575757575757575757575757575757 178 20 centre tall 21 20
+M s 4142434445464748494a4b4c4d4e4f 178
+T s 4142434445464748494a4b4c4d4e4f 200 100 left ok 8580d0064032b41f6e1c96b5e6cfbc5f
+T s 4142434445464748494a4b4c4d4e4f 178 21 centre ok 7261c6eb3aac8e3a386b3b1f873dc8f9
+T s 4142434445464748494a4b4c4d4e4f 179 21 centre ok e05b6db15883bba4e315b5b166f2e2e0
+T s 4142434445464748494a4b4c4d4e4f 177 21 centre wide 178 177
+T s 4142434445464748494a4b4c4d4e4f 178 20 centre tall 21 20
+M s 505152535455565758595a 130
+T s 505152535455565758595a 161 81 centre ok e7e98f8b0c63f05ec59782193958c8f1
+T s 505152535455565758595a 200 100 left ok f1559d018e10954a1b5dae7c81194990
+T s 505152535455565758595a 130 21 centre ok 25777ca4096297b9fcef1888f1fa9fe8
+T s 505152535455565758595a 131 21 centre ok c7e6b049d18a2e7b18efb2433648c101
+T s 505152535455565758595a 129 21 centre wide 130 129
+T s 505152535455565758595a 130 20 centre tall 21 20
+M s 6162636465666768696a6b6c6d6e6f 178
+T s 6162636465666768696a6b6c6d6e6f 200 100 left ok 852fcad0b206d895b6cd2b2861041e19
+T s 6162636465666768696a6b6c6d6e6f 178 21 centre ok 2a82dcd5585788d5ce8d371409262777
+T s 6162636465666768696a6b6c6d6e6f 179 21 centre ok 008730f30f217f0e5ff824f8e3707669
+T s 6162636465666768696a6b6c6d6e6f 177 21 centre wide 178 177
+T s 6162636465666768696a6b6c6d6e6f 178 20 centre tall 21 20
+M s 707172737475767778797a 130
+T s 707172737475767778797a 161 81 centre ok 98f2304ae6488f6ed55e90e0db50a987
+T s 707172737475767778797a 200 100 left ok 7e640e3b7751875564eddc01d2ccd684
+T s 707172737475767778797a 130 21 centre ok 8f0c5f53db6c447cad87d659d47f6f9c
+T s 707172737475767778797a 131 21 centre ok a99c7e0513493d114ddce4618c0cf3f8
+T s 707172737475767778797a 129 21 centre wide 130 129
+T s 707172737475767778797a 130 20 centre tall 21 20
+M s 30313233343536373839 118
+T s 30313233343536373839 161 81 centre ok 197d880dfe49f75b3326ad729ce95ea4
+T s 30313233343536373839 200 100 left ok f99c4ee54d08c09b6721d66fab425602
+T s 30313233343536373839 118 21 centre ok c0ef2e59d5b944c660f6d5e4a2b7b0f2
+T s 30313233343536373839 119 21 centre ok e4419be459ad766d8dc30d1c47d27108
+T s 30313233343536373839 117 21 centre wide 118 117
+T s 30313233343536373839 118 20 centre tall 21 20
+M s 3a2d2b25213f2e 58
+T s 3a2d2b25213f2e 161 81 centre ok 39ee7fd48e1ff468dc827702439b6b5f
+T s 3a2d2b25213f2e 200 100 left ok 4e7cc9603efe1a011a0da5bdb1aa04b4
+T s 3a2d2b25213f2e 58 21 centre ok 950d892f223fd5388de01e52f0621cbc
+T s 3a2d2b25213f2e 59 21 centre ok 53eb73afa30f5083214433f7a0cfbe8e
+T s 3a2d2b25213f2e 57 21 centre wide 58 57
+T s 3a2d2b25213f2e 58 20 centre tall 21 20
+M s 69206c204931 56
+T s 69206c204931 161 81 centre ok d225611a1eaf4d78dac90984652a2eed
+T s 69206c204931 200 100 left ok 269c84412ec0f8242aae080bfc4572d8
+T s 69206c204931 56 21 centre ok d375d4dbbb849bac517ed55467f465ff
+T s 69206c204931 57 21 centre ok 8504b8895aa9536f99d38ecfdbcf29b3
+T s 69206c204931 55 21 centre wide 56 55
+T s 69206c204931 56 20 centre tall 21 20
+M s 4d6f6e2031 50
+T s 4d6f6e2031 161 81 centre ok 6aca3782b350886a01f756a9d3b2aebd
+T s 4d6f6e2031 200 100 left ok 09f8f1a746f72db90482ba65a6cb0fa3
+T s 4d6f6e2031 50 21 centre ok 5cec18a875c1de696d0e81cdca27b603
+T s 4d6f6e2031 51 21 centre ok a507a92aed79764c0e79be79784a8dad
+T s 4d6f6e2031 49 21 centre wide 50 49
+T s 4d6f6e2031 50 20 centre tall 21 20
+M s 546875203032204a616e 106
+T s 546875203032204a616e 161 81 centre ok 4aaad50c2263cca74e5a6f8769a83a54
+T s 546875203032204a616e 200 100 left ok e5777cbeca7d4117cc0059013ea7f9fe
+T s 546875203032204a616e 106 21 centre ok 5e0fa2b1b3050af34fb2c71c6f58e2bb
+T s 546875203032204a616e 107 21 centre ok d45c8adb05fe320a5251a3b0c9c3e618
+T s 546875203032204a616e 105 21 centre wide 106 105
+T s 546875203032204a616e 106 20 centre tall 21 20
+M s 61202062 34
+T s 61202062 161 81 centre ok 04da3a78ee91979eae284b8243b48a35
+T s 61202062 200 100 left ok 162f4b9786607cf8eebf2b900eb6568e
+T s 61202062 34 21 centre ok 74dd4ce74555480a2e347ece01664861
+T s 61202062 35 21 centre ok 6e0ac5242d184e53c416c0f77e500bd7
+T s 61202062 33 21 centre wide 34 33
+T s 61202062 34 20 centre tall 21 20
+I link-on 161 81 centre ok 662a794db2963d1f462ef6db83185b12
+I link-on 200 100 left ok 7497d43504721dc5499b57ace4344a3a
+I link-on 22 14 centre ok 2d73ca6718ef52fac5856a9e2635c61d
+I link-on 23 14 centre ok 2e557e4569267d5bc1644912e878d1ec
+I link-on 21 14 centre wide 22 21
+I link-on 22 13 centre tall 14 13
+I link-wait 161 81 centre ok 9e104be9f981ad51cdd6f990bd6f8fa4
+I link-wait 200 100 left ok 1b23a058a4a69fe8ce4372587b8dcd6d
+I link-wait 22 14 centre ok 2d9a6eef85c5eb0f91e3ed5f1ff7bda0
+I link-wait 23 14 centre ok 84b6698753a09a2747b7ed3690736598
+I link-wait 21 14 centre wide 22 21
+I link-wait 22 13 centre tall 14 13
+I link-off 161 81 centre ok 33316c018ea064651537f386c0a10692
+I link-off 200 100 left ok ccba62dfd9f2fe7e1ebd94059cccc10e
+I link-off 22 14 centre ok 5bc857012e329e2e8e45800c56a7016b
+I link-off 23 14 centre ok 1dc5ad147afab193f2fcec43911c4dcf
+I link-off 21 14 centre wide 22 21
+I link-off 22 13 centre tall 14 13
+I battery-0 161 81 centre ok 732dc756ae42263a0dd89070e20c1838
+I battery-0 200 100 left ok 28f906887e219afe78c3a1fee095236f
+I battery-0 26 14 centre ok 7783340f2a7220bc6ca475cd097f4e59
+I battery-0 27 14 centre ok 5348606367c2d1030f4afd08f23cb0f9
+I battery-0 25 14 centre wide 26 25
+I battery-0 26 13 centre tall 14 13
+I battery-1 161 81 centre ok 00bf6a99612948d1428ea7103bd23ee5
+I battery-1 200 100 left ok 2043d3733584d7ea126fbe255f2f334d
+I battery-1 26 14 centre ok 17c26a92e7c22249c7320eb0c3ae2174
+I battery-1 27 14 centre ok 4d14f9b184ab77f602b5d18ab8e10257
+I battery-1 25 14 centre wide 26 25
+I battery-1 26 13 centre tall 14 13
+I battery-2 161 81 centre ok 7a40a8cae842b2d949751466c88a99b3
+I battery-2 200 100 left ok 55d7df5abcd69e038c96750ffbe1c46f
+I battery-2 26 14 centre ok 4b2f77f72be5d2573e524bc1d9302b4a
+I battery-2 27 14 centre ok 73cb89ca5868f8719638a0a5c8d194b4
+I battery-2 25 14 centre wide 26 25
+I battery-2 26 13 centre tall 14 13
+I battery-3 161 81 centre ok e5cbab16ffb680f4c7d9e73bf6675101
+I battery-3 200 100 left ok 66cfbd83e8623c0cc8cc774f4fb600d7
+I battery-3 26 14 centre ok 858da81ebf63103bb50e20dd695fa3eb
+I battery-3 27 14 centre ok 46c5c9423f2651ec571f32fe7e86f949
+I battery-3 25 14 centre wide 26 25
+I battery-3 26 13 centre tall 14 13
+I battery-4 161 81 centre ok db34f1dc9e921ae5126564861ef00ebd
+I battery-4 200 100 left ok c06500baee5e70f05357dc39beb8eb37
+I battery-4 26 14 centre ok 9c6486fe48b09ecb81db424ebd98b0ed
+I battery-4 27 14 centre ok 60c071b60cff85d6e26425de9f408659
+I battery-4 25 14 centre wide 26 25
+I battery-4 26 13 centre tall 14 13
+I charging 161 81 centre ok 35e55cd74ca8076908cb38f1089c90b0
+I charging 200 100 left ok 77024b698b35b66a95cdd4931d3cab48
+I charging 26 14 centre ok 6f1195fbe623c06d78dc4852ac57acc4
+I charging 27 14 centre ok 3184506211ba68e187415e9dad2dd51a
+I charging 25 14 centre wide 26 25
+I charging 26 13 centre tall 14 13
+I phone 161 81 centre ok 33d32bd98477f854b5a940ae8881ce42
+I phone 200 100 left ok 1c34c434a268dbdf18bd466f3eec7d51
+I phone 14 18 centre ok 46e5367f8d3e8bca2e47e78010407e04
+I phone 15 18 centre ok 67eb7f92975e49bbf0ba440bd50be80e
+I phone 13 18 centre wide 14 13
+I phone 14 17 centre tall 18 17
+I bell 161 81 centre ok 3966aba75d92f34224b94e69a21cffee
+I bell 200 100 left ok 93e5d4af71f69f76bff35cd67597f689
+I bell 18 18 centre ok ea214f4fb49a2dd63bdf4423bb7db517
+I bell 19 18 centre ok 7aa0f8a9e96c5d637901aa20dee97c4b
+I bell 17 18 centre wide 18 17
+I bell 18 17 centre tall 18 17
+I alarm 161 81 centre ok df62ba49573447516ab6d71e7bc18241
+I alarm 200 100 left ok e3e8143be28f155004972889d1f8361f
+I alarm 18 18 centre ok a10d957483193a422a6cf3be0e29e8cb
+I alarm 19 18 centre ok e47204167cf286ff1707378549a55d33
+I alarm 17 18 centre wide 18 17
+I alarm 18 17 centre tall 18 17
+I list 161 81 centre ok f38578e4c53b5db4d392facde9623861
+I list 200 100 left ok 24c6fac2fad7d0a41de183c1a2fbab09
+I list 18 10 centre ok 2b8157c6568fbf38cddfbd0fe2805a8a
+I list 19 10 centre ok e77e968e29dc2d24f36e388480141067
+I list 17 10 centre wide 18 17
+I list 18 9 centre tall 10 9
+I cloud 161 81 centre ok ba89fced49236768dddbba9130d4a561
+I cloud 200 100 left ok a0223e504c3bab114051e0aa727586c8
+I cloud 22 10 centre ok 8d8ed5e6b9df22360aaf26cb7b4f5b09
+I cloud 23 10 centre ok 728c220e1cbca4f4d749d4ee748d913e
+I cloud 21 10 centre wide 22 21
+I cloud 22 9 centre tall 10 9
+I sun 161 81 centre ok 266657b59cda1bd51ddf235967365a00
+I sun 200 100 left ok 0d5d1d508b8c3836a47e5727587b48b5
+I sun 18 18 centre ok e8804a5a2b92d8e56ecadc89ddd3438d
+I sun 19 18 centre ok 42d9fa54c19ce55e278fe412f6605d26
+I sun 17 18 centre wide 18 17
+I sun 18 17 centre tall 18 17
+I rain 161 81 centre ok 09d34eac31e400979030982189fce501
+I rain 200 100 left ok 8af3cc36390d321cffc969bb6635c217
+I rain 22 16 centre ok 542a061992f3a3d469a9c6a7f8f7abed
+I rain 23 16 centre ok c24c866a778b3552d6a7d5bac1ab76ae
+I rain 21 16 centre wide 22 21
+I rain 22 15 centre tall 16 15
+I snow 161 81 centre ok 7c9fb260e1f416df4f6e6efe24deacaa
+I snow 200 100 left ok 741b33914095d042906afb664fbcf86a
+I snow 22 16 centre ok b8c8fca0248eb6b18e2ff80fa5d6a222
+I snow 23 16 centre ok d793d9be3991f7e04f7de8a2e92bbe22
+I snow 21 16 centre wide 22 21
+I snow 22 15 centre tall 16 15
+I fog 161 81 centre ok b9c9912368026a98401bd01a4237e3ce
+I fog 200 100 left ok b9fd9ad18fa98daecc8fb9487d7adfff
+I fog 22 10 centre ok e0f942c8501aaf63d872b0778f99a256
+I fog 23 10 centre ok 35316a19386e0e566e2ac7147a35e725
+I fog 21 10 centre wide 22 21
+I fog 22 9 centre tall 10 9
+I storm 161 81 centre ok 6f97dcda3ee94cfc9eb05df3727a429a
+I storm 200 100 left ok 7fdd5abfcb90dadc9b43a38380ab4851
+I storm 22 16 centre ok 184a109cab4ae726dabc86c3315dcba8
+I storm 23 16 centre ok 10dfb95dde5e99063dee0d062b640e9b
+I storm 21 16 centre wide 22 21
+I storm 22 15 centre tall 16 15
+I moon 161 81 centre ok 16d045de53ee21d092af2b52f0c57097
+I moon 200 100 left ok 9f07b66406a33bb2c40c34d435a9416e
+I moon 14 16 centre ok ce4cec0127a6b855cc1a4d8a55200427
+I moon 15 16 centre ok 94f03676ab81c12733781c1611d88a31
+I moon 13 16 centre wide 14 13
+I moon 14 15 centre tall 16 15
+I mic 161 81 centre ok 36d1962a579ca5ad8cdcbbea6eba3e04
+I mic 200 100 left ok a2d3db4f5205c5dfafc8bac525fb48b7
+I mic 18 22 centre ok ac7c28b060be5e921dbf50cb9ffb06dd
+I mic 19 22 centre ok 8df9a158d0660c905da1829887cd383b
+I mic 17 22 centre wide 18 17
+I mic 18 21 centre tall 22 21
+I listening 161 81 centre ok 3872b5c5e88d91ee3e074b5ed6263934
+I listening 200 100 left ok 56d8ff6291cb1cd842fc14046138f6d9
+I listening 30 22 centre ok 9d736b9ffa8b8eec47895468d0bb88e0
+I listening 31 22 centre ok d569c3e189fccca22f6a8b0aa02093a9
+I listening 29 22 centre wide 30 29
+I listening 30 21 centre tall 22 21
+I error 161 81 centre ok 3f231ace36cf0b469e9493030918ebb5
+I error 200 100 left ok 8df3ac4b14be8eb1aef47bcc7087bb8f
+I error 18 16 centre ok b9797db2d95e2878d04498ea53307e93
+I error 19 16 centre ok 6632abc038618e3ae6f814fc1be207f8
+I error 17 16 centre wide 18 17
+I error 18 15 centre tall 16 15
+I todo-open 161 81 centre ok 040a814108addbfe19405e446df0c39a
+I todo-open 200 100 left ok 4ff4e9a12d24cae1766722d7f6023e5f
+I todo-open 14 14 centre ok ba710c15443b07318990da70d01c5ff3
+I todo-open 15 14 centre ok 8fcd1dd0a929f2ce8961c259a313ea56
+I todo-open 13 14 centre wide 14 13
+I todo-open 14 13 centre tall 14 13
+I todo-done 161 81 centre ok 6f78a81529cb6e6c993532103161e8fe
+I todo-done 200 100 left ok 600a964bea777ecd5275562420c179b0
+I todo-done 14 14 centre ok 262f9ef8e459eaa4cd20d4766df59459
+I todo-done 15 14 centre ok fc8496729225b863cd1a73eb75136396
+I todo-done 13 14 centre wide 14 13
+I todo-done 14 13 centre tall 14 13
+I todo-focus 161 81 centre ok 447ce2cca4dda3c62e5bc93a11dd1987
+I todo-focus 200 100 left ok 42219092656b45d8201f009010b1569e
+I todo-focus 14 14 centre ok d8fbef3d869febd465ab7f63e808271c
+I todo-focus 15 14 centre ok 5aa84855d13ff1590bff20567ae96eb0
+I todo-focus 13 14 centre wide 14 13
+I todo-focus 14 13 centre tall 14 13

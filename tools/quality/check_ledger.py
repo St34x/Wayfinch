@@ -12,6 +12,7 @@ What must agree (names compared PEP 503-normalised: PyYAML = pyyaml, mypy_extens
   tools/secret-scan.sh  GITLEAKS_VERSION=<version>; pinned_sha256()'s `case "$1" in` holds only `<platform>) echo
                         <sha256> ;;` arms and a final `*) return 1 ;;`; every other line is a finding unless it is
                         blank or a comment as sh sees it (lines split on LF only; blanks are space and tab only).
+tools/security/pins.txt the "## Security scanners" section equals it (ledger_security.py; only when the file exists).
 Limits: whether a pin is direct is declared by people (the `# direct:` lines) and checked in review, not derived from
 the pin graph. Only the first `pinned_sha256() {` case table is read, not how the script uses it: a second definition,
 the table in a heredoc, `WANT=` reassigned after the call or a shadowed `echo` are not detected (code review).
@@ -28,6 +29,7 @@ import sys
 from pathlib import Path
 from typing import NamedTuple
 
+import ledger_security
 from ledger_tables import LEDGER, CannotCheckError, Table, read, table, tables
 
 REQS = "requirements-dev.txt"
@@ -268,10 +270,12 @@ def check(root: Path) -> tuple[list[Finding], str]:
     exceptions = table(all_tables, "Licence exceptions", ("Licence", "Name"))
     found += check_python(python, direct, pins) + check_tools(tools, version, scan, digests)
     found += check_ledger_text(text, exceptions, pins)
+    security = ledger_security.check(root, text)  # only a tree with tools/security/pins.txt
+    found += [Finding(*f) for f in security[0]] if security else []
     summary = (
         f"{len(direct)} direct requirements = {len(python.rows)} rows at their pins, {len(pins)} pins, "
         f"gitleaks {version.value} + {len(scan)} digests, {len(exceptions.rows)} licence exceptions pinned"
-    )
+    ) + (f", {security[1]}" if security else "")
     return found, summary
 
 

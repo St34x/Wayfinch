@@ -56,8 +56,10 @@ class EnvelopeFixturesTest {
         for (file in files) {
             val original = Json.parseToJsonElement(file.readText())
             val frame = decode(file)
-            assertEquals(original, envelopeJson.encodeToJsonElement(Envelope.serializer(), frame), file.name)
-            assertEquals(original, Json.parseToJsonElement(encodeEnvelope(frame)), file.name)
+            val typed = envelopeJson.encodeToJsonElement(Envelope.serializer(), frame)
+            assertTrue(sameJson(original, typed), "${file.name}: $original vs $typed")
+            val text = Json.parseToJsonElement(encodeEnvelope(frame))
+            assertTrue(sameJson(original, text), "${file.name}: $original vs $text")
         }
     }
 
@@ -65,7 +67,7 @@ class EnvelopeFixturesTest {
     fun `the valid fixtures cover every frame type of the contract`() {
         val seen = frames("valid").map { decode(it).body.frameType }.toSet()
         assertEquals(deviceToServerTypes + serverToDeviceTypes, seen)
-        assertEquals(27, seen.size)
+        assertEquals(33, seen.size)
     }
 
     @Test

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The enrolment screen (T1.23d parts; the app_enrol_ keys of the phone UX spec where it names one). No text carries a
+     value read from the payload except the host of "Enrol at", and none carries an exception message. -->
+<resources>
+    <string name="app_enrol_title">Enrol this phone</string>
+    <string name="app_enrol_at">Enrol at %1$s</string>
+    <string name="app_enrol_not_usable">This enrolment link is not usable. Ask the operator for a new enrolment link.</string>
+    <string name="app_enrol_in_progress">An enrolment is already in progress.</string>
+    <string name="app_enrol_storage_error">Enrolment cannot start: this phone\'s secure storage is not available.</string>
+    <!-- T1.23l: the waiting and result states. The fingerprint is the T1.23c fingerprint of the attempt's key, the key
+         the issued certificate binds. -->
+    <string name="app_enrol_waiting">Waiting for confirmation — compare with the root-side confirmation card</string>
+    <string name="app_enrol_key_fingerprint">Key fingerprint: %1$s</string>
+    <string name="app_enrol_success">Enrolled as device %1$s. Key fingerprint: %2$s</string>
+    <!-- T1.376a: the one "Continue" of the app (spec key app_action_continue; was app_enrol_continue): the enrolment
+         success screen and the RE-1 step-1 dialog of Settings. -->
+    <string name="app_action_continue">Continue</string>
+    <string name="app_enrol_failed">Enrolment failed. Tell the operator.</string>
+    <string name="app_enrol_ask_new_link">No answer from the server, and the enrolment code may have been used. Ask the operator for a new enrolment link.</string>
+    <!-- T1.23m: the re-enrol confirm of an enrolled phone (SAT-PL-4A); nothing is sent before its tap. -->
+    <string name="app_enrol_reenrol_confirm">Your current enrolment keeps working until the new one succeeds.</string>
+    <string name="app_enrol_reenrol_at">Re-enrol at %1$s</string>
+    <!-- T1.376a RE-1 step 2: the paste input of an enrolled phone (mode from the stored identity, never an extra). -->
+    <string name="app_reenrol_title">Enrol again</string>
+    <string name="app_reenrol_notice">Your current enrolment stays until the new one finishes.</string>
+    <!-- T1.23n: the paste input (PH11 keys of the UX string table) and the start-up check result shown on the screen. -->
+    <string name="app_enrol_hint">Open the enrolment link you were sent, or paste it here.</string>
+    <string name="app_enrol_field">Enrolment code or link</string>
+    <string name="app_enrol_paste">Paste</string>
+    <!-- M45: the refusal of a paste in plain words; no text read from the input, no parser name. -->
+    <string name="app_enrol_refused_no_link">No enrolment link found. Copy the whole root-side message and tap Paste again.</string>
+    <string name="app_enrol_refused_two_links">More than one enrolment link found. Copy only the newest root-side message.</string>
+    <string name="app_enrol_refused_too_large">The pasted text is too long. Copy only the newest root-side message.</string>
+    <string name="app_enrol_refused_damaged">This link is damaged or expired. Ask the root side for a new one.</string>
+    <string name="app_enrol_enrolled">This phone is enrolled.</string>
+    <!-- M45c: the server may have issued this phone a device before the app was closed; the answer is lost, so the
+         operator revokes that listed device and sends a new link. Nothing is sent again. -->
+    <string name="app_enrol_startup_failed">The last enrolment did not finish, and the server may already list this phone. Ask the operator to revoke the listed device and send a new enrolment link.</string>
+    <!-- M45c: the foreground-service notification while an attempt waits (LinkService): fixed text, no host, code,
+         fingerprint or device id. The channel name shows in the system's notification settings. -->
+    <string name="app_link_channel">Link</string>
+    <string name="app_link_waiting">Waiting for confirmation</string>
+    <!-- T1.382a: PS-17 F6, shown when the launch router cannot read the enrolment stores (body: app_enrol_storage_error). -->
+    <string name="app_enrol_storage_title">Secure storage not available</string>
+    <string name="app_enrol_try_again">Try again</string>
+    <string name="app_enrol_close">Close</string>
+</resources>

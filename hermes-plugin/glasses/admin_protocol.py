@@ -7,7 +7,9 @@ JSON object (first byte ``{``, last byte before the newline ``}``) followed by a
 leading or trailing whitespace, no ``\\r``. Success is exactly
 ``{"v":1,"ok":true,"deviceId":"<echo>","counts":{"<name>":<int>}}`` (1..16 counts), an error exactly
 ``{"v":1,"ok":false,"error":"<code>"}``. The client is ``glasses.admin_devices`` (T1.15e); the server half
-(T1.63a, planned) answers exactly this. Errors carry a fixed ``message`` per kind, never input text.
+(``decode_request`` and the answer builders, served by ``glasses.admin_socket``, T1.63a) answers exactly this, and
+``{"op":"status","v":1}`` with ``{"v":1,"ok":true,"counts":{...}}``. Errors carry a fixed ``message`` per kind, never
+input text.
 """
 
 from __future__ import annotations
@@ -22,7 +24,8 @@ ANSWER_CAP = 65_536  # bytes, newline included
 CONNECT_TIMEOUT_S = 2.0
 CALL_TIMEOUT_S = 10.0  # one deadline from connect to EOF
 OPS = frozenset({"revoke", "status"})
-ERROR_CODES = frozenset({"bad_request", "unknown_op", "internal"})
+ERROR_CODES = frozenset({"bad_request", "unknown_op", "internal", "not_persisted"})
+OVERLAY_FAILED = "overlay_failed"  # a revoke whose deny record was not written: the server answers not_persisted
 MAX_COUNTS = 16
 MAX_COUNT = 2**31 - 1
 VERSION = 1
@@ -124,3 +127,53 @@ def decode_revoke_answer(device_id: str, data: bytes) -> dict[str, int]:
     if not _valid_counts(message["counts"]):
         raise AdminAnswerRejected
     return dict(message["counts"])
+
+
+# --- server half (T1.63a): the request the plugin accepts and the answers it writes ---------------------------------
+
+_REVOKE_KEYS = frozenset({"deviceId", "op", "v"})
+_STATUS_KEYS = frozenset({"op", "v"})
+
+
+def decode_request(line: bytes) -> tuple[str, str | None]:
+    """``(op, deviceId)`` of one request line (``deviceId`` None for ``status``); ``AdminRefusal("unknown_op")`` for a
+    well-formed request of another op, ``AdminRequestRefused`` for anything else."""
+    message = _parse(line) if len(line) <= REQUEST_CAP else None
+    if message is None or type(message.get("v")) is not int or message["v"] != VERSION:
+        raise AdminRequestRefused
+    op = message.get("op")
+    if type(op) is not str:
+        raise AdminRequestRefused
+    if op not in OPS:
+        raise AdminRefusal("unknown_op")
+    if op == "status" and set(message) == _STATUS_KEYS:
+        return op, None
+    if op == "revoke" and set(message) == _REVOKE_KEYS and is_device_id(message["deviceId"]):
+        return op, message["deviceId"]
+    raise AdminRequestRefused
+
+
+def _line(body: dict[str, Any]) -> bytes:
+    return (json.dumps(body, separators=(",", ":"), ensure_ascii=True) + "\n").encode("ascii")
+
+
+def revoke_answer(device_id: str, counts: dict[str, int]) -> bytes:
+    """The success line ``{"v":1,"ok":true,"deviceId":...,"counts":{...}}``; ``ValueError`` for counts out of the
+    format (never written: the server answers ``internal``)."""
+    if not is_device_id(device_id) or not _valid_counts(counts):
+        raise ValueError("revoke answer out of the wire format")
+    return _line({"v": VERSION, "ok": True, "deviceId": device_id, "counts": counts})
+
+
+def status_answer(counts: dict[str, int]) -> bytes:
+    """The ``status`` line ``{"v":1,"ok":true,"counts":{...}}``."""
+    if not _valid_counts(counts):
+        raise ValueError("status answer out of the wire format")
+    return _line({"v": VERSION, "ok": True, "counts": counts})
+
+
+def error_answer(code: str) -> bytes:
+    """The error line ``{"v":1,"ok":false,"error":"<code>"}`` (*code* in ``ERROR_CODES``)."""
+    if code not in ERROR_CODES:
+        raise ValueError("unknown error code")
+    return _line({"v": VERSION, "ok": False, "error": code})

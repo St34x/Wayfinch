@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- WEATHER-PHONE (2026-11-16): the weather corner of the Home mirror (R45 `27c`; Fahrenheit in the same form), the
+     Settings row that asks for the coarse location in context, and the attribution line of the About page (Open-Meteo
+     data is CC BY 4.0: "Weather data by Open-Meteo.com" with a link). -->
+<resources>
+    <string name="app_home_copy_temperature_f" translatable="false">%1$df</string>
+    <string name="app_settings_weather_location">Weather location</string>
+    <string name="app_settings_weather_location_summary">For the weather on Home and on the glasses, the app sends your approximate place (about 1 km) to your Hermes server, which asks Open-Meteo. Only while the app or the link runs, no background location.</string>
+    <string name="app_settings_weather_allowed">Allowed</string>
+    <string name="app_settings_weather_not_allowed">Not allowed</string>
+    <string name="app_about_weather">Weather data by Open-Meteo.com</string>
+    <string name="app_about_weather_licence">Licence CC BY 4.0</string>
+    <string name="app_about_weather_url" translatable="false">https://open-meteo.com/</string>
+</resources>

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- Strings of the shell (the phone screens). One file per feature; T1.37a fills it. -->
+<!-- Strings of the shell library. The app's pages and tab names live in the app's resources (T1.382b). -->
 <resources>
-    <string name="shell_tab_home">Home</string>
+    <!-- The class the launcher opens (StartScreen.kt). Empty here: the app's main source set names its router. -->
+    <string name="shell_start_screen" translatable="false" />
 </resources>

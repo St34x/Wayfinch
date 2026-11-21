@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The glasses platform block of a Hermes config as the pinned gateway merges it (pure, no Hermes import).
 
-``config check`` must validate what the gateway validates. At the pinned Hermes (d923a5eb48) the gateway
+``config check`` must validate what the gateway validates. At the pinned Hermes (bf0203a794) the gateway
 does not read only ``gateway.platforms.glasses.extra``:
 
 * ``gateway/config_loader.py:139-173`` ``merge_platform_sections``: the blocks ``gateway.platforms.glasses``
@@ -10,7 +10,7 @@ does not read only ``gateway.platforms.glasses.extra``:
 * ``gateway/config.py:445-452`` ``PlatformConfig.from_dict``: every key of the merged block that is not a
   typed ``PlatformConfig`` field (``_TYPED_KEYS``) is promoted into ``extra``; an explicit ``extra`` value
   wins on a clash -- so ``gateway.platforms.glasses.bridge_port`` or ``.allow_from`` count like ``extra.bridge_port``;
-* ``gateway/config_loader.py:184-193, 228-244, 335-376``: a top-level ``glasses:`` block wins as the
+* ``gateway/config_loader.py:184-193, 228-244, 340-381``: a top-level ``glasses:`` block wins as the
   platform section; its non-typed keys and its own ``extra`` are bridged into ``extra`` (authored
   ``extra`` from the merged blocks wins), and its ``enabled`` is used.
 

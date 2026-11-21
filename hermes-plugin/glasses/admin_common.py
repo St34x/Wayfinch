@@ -6,19 +6,43 @@ and paths safe to print."""
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import NoReturn
 
-from .config import PLATFORM_NAME, DependencyMissing, GlassesConfig, check, may_hold_credentials
+from .config import PLATFORM_NAME, DependencyMissing, GlassesConfig, check
+from .config_read import CONFIG_CAP as CONFIG_CAP  # re-exported: the CLI modules and their tests import these here
+from .config_read import ConfigFileError as ConfigFileError
+from .config_read import escape_code_point as escape_code_point  # re-exported: tests import it here
+from .config_read import read_config_text
+from .config_read import shown_path as shown_path
 from .hermes_merge import LOCATIONS, PlatformView, platform_view
 
 SECTION = ("gateway", "platforms", PLATFORM_NAME)
 EXIT_OK, EXIT_FAILED, EXIT_UNREADABLE = 0, 1, 2
 
 
-class ConfigFileError(Exception):
-    """The Hermes config file cannot be read or has no glasses section (message names no value)."""
+class SafeArgumentParser(argparse.ArgumentParser):
+    """``ArgumentParser`` whose error text goes through ``shown_path`` (T1.331): argparse echoes the arguments it
+    does not know (``unrecognized arguments: ...``) raw, and a shell glob can make one of them hold control bytes.
+    Each space-separated token is escaped, or masked when it holds ``@`` or ``://`` (word by word: a part before a space
+    of one argument is judged alone). Sub-parsers use this class too.
+    The usage line, the exit code ``2`` and every other message are argparse's own."""
+
+    def error(self, message: str) -> NoReturn:
+        self.print_usage(sys.stderr)
+        self.exit(2, f"{self.prog}: error: {' '.join(shown_path(token) for token in message.split(' '))}\n")
+
+
+def backslash_streams() -> None:
+    """stdout and stderr replace a character their encoding lacks with a backslash escape (``\\xNN`` up to U+00FF,
+    ``\\uNNNN`` / ``\\UNNNNNNNN`` above; ``PYTHONIOENCODING=ascii``, a
+    C locale): an error message never turns into a ``UnicodeEncodeError`` traceback."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(errors="backslashreplace")
 
 
 class ConfigHasErrors(Exception):
@@ -59,11 +83,6 @@ def glasses_config(args: argparse.Namespace, env: Mapping[str, str]) -> tuple[Gl
     return cfg, home
 
 
-def shown_path(path: Any) -> str:
-    """*path* for a message, unless it contains ``@`` or ``://`` (it could carry credentials)."""
-    return "<path not shown: it contains '@' or '://'>" if may_hold_credentials(str(path)) else str(path)
-
-
 def read_platform_section(path: Path) -> PlatformView:
     """The glasses platform of a Hermes config file as the gateway merges it (``hermes_merge``);
     ``ConfigFileError`` otherwise.
@@ -76,10 +95,7 @@ def read_platform_section(path: Path) -> PlatformView:
         raise DependencyMissing("PyYAML") from None
 
     where = shown_path(path)
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        raise ConfigFileError(f"{where}: cannot read ({type(exc).__name__})") from None
+    text = read_config_text(path, where)
     try:
         data = yaml.safe_load(text)
     except (yaml.YAMLError, RecursionError) as exc:  # a deeply nested file overflows the parser's stack

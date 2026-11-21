@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "voice.session",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "sessionId": "01jxyz0123456789abcdefghjk",
+    "origin": "ptt"
+  }
+}

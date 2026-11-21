@@ -24,7 +24,8 @@ ULID = "01JABCDEFGHJKMNPQRSTVWXYZ0"
 ULID2 = "01JXYZ0123456789ABCDEFGHJK"
 TS = "2026-10-03T18:00:00Z"
 
-UNNUMBERED = {"welcome"}  # S→D types outside the outbox numbering: no seq (T1.09a)
+# S→D types outside the outbox numbering: no seq (T1.09a, T1.351a, T1.164; the weather answers)
+UNNUMBERED = {"welcome", "agent.status", "voice.token", "weather.current", "weather.unavailable"}
 
 # type -> direction (D→S = device to server, S→D = server to device, both)
 DESIGN_TYPES = {
@@ -37,6 +38,11 @@ DESIGN_TYPES = {
     "audio.start": "D→S",
     "audio.chunk": "D→S",
     "audio.end": "D→S",
+    "voice.session": "D→S",
+    "voice.token": "S→D",
+    "weather.request": "D→S",
+    "weather.current": "S→D",
+    "weather.unavailable": "S→D",
     "msg.out": "S→D",
     "long.status": "S→D",
     "approval.request": "S→D",
@@ -45,6 +51,7 @@ DESIGN_TYPES = {
     "clarify.response": "D→S",
     "card.state": "S→D",
     "hud.state": "S→D",
+    "agent.status": "S→D",
     "skill.manifest": "D→S",
     "skill.call": "S→D",
     "skill.result": "D→S",
@@ -80,10 +87,16 @@ VALID_BODIES = {
     "audio.start": {"clipId": ULID, "mime": "audio/ogg;codecs=opus"},
     "audio.chunk": {"clipId": ULID, "chunk": "T2dnUwACAAAAAAAAAAA="},
     "audio.end": {"clipId": ULID, "durationMs": 4500},
+    "voice.session": {"sessionId": ULID2, "origin": "ptt"},
+    "voice.token": {"sessionId": ULID2, "refused": {"reason": "cap_reached"}},
+    "weather.request": {"lat": 48.86, "lon": 2.35},
+    "weather.current": {"temp_c": 7.4, "wmo_code": 3, "is_day": True, "fetched_at": TS},
+    "weather.unavailable": {"reason": "disabled"},
     "msg.out": {"kind": "answer", "text": "It is six.", "chatId": "glasses:assistant", "final": True},
     "long.status": {"id": ULID, "status": "sent"},
     "approval.request": {
         "approvalId": "appr-1",
+        "source": "hermes",
         "summary": "Run: ls -la",
         "choices": ["once", "deny"],
         "expiresAt": TS,
@@ -93,6 +106,7 @@ VALID_BODIES = {
     "clarify.response": {"clarifyId": "clr-1", "answer": "A"},
     "card.state": {"approvalId": "appr-1", "state": "answered"},
     "hud.state": {"hermes": "up", "pendingApprovals": 0, "unreadPushes": 2},
+    "agent.status": {"chatId": "glasses:assistant", "state": "thinking"},
     "skill.manifest": {"manifestVersion": 1, "skills": [{"name": "device.status"}]},
     "skill.call": {
         "callId": ULID,

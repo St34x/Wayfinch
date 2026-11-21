@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- The HeadUp display page (frame F3 of the settings sub-pages design, R18): texts of the design's section 6. The
+     switch summary takes the kit's On / Off words. -->
+<resources>
+    <string name="app_headup_title">HeadUp display</string>
+    <string name="app_headup_switch">HeadUp Dashboard</string>
+    <string name="app_headup_reset">Reset to default</string>
+    <string name="app_headup_hint">Try lifting your head up to open the dashboard while the display is off</string>
+    <string name="app_headup_zone">HeadUp display</string>
+    <string name="app_headup_angle_name">Head-up angle</string>
+    <string name="app_headup_angle_value">%1$d°</string>
+    <string name="app_headup_angle_state">%1$d degrees</string>
+</resources>

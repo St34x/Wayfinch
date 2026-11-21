@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: Apache-2.0
+# Taint: data a remote peer controls (aiohttp request parts, websocket frames) must not reach a file path or a command.
+# Sources, sinks and the false negatives (receiver and iterable names, slices, helper calls, `n / tainted` false
+# positive): the one list is the docstring of tools/security/sast.py; change it with the rules below.
+rules:
+  - id: wayfinch.taint-untrusted-to-path
+    languages: [python]
+    severity: ERROR
+    mode: taint
+    message: Request or websocket data reaches a file path; reduce it to one component (os.path.basename or Path(...).name) and refuse "..", "." and empty names first.
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $R.match_info[...]
+              - pattern: $R.match_info.get(...)
+              - pattern: $R.query[...]
+              - pattern: $R.query.get(...)
+              - pattern: $R.query.getone(...)
+              - pattern: $R.query.getall(...)
+              - pattern: $R.headers[...]
+              - pattern: $R.headers.get(...)
+              - pattern: $R.headers.getone(...)
+              - pattern: $R.headers.getall(...)
+              - pattern: $R.cookies[...]
+              - pattern: $R.cookies.get(...)
+              - pattern: $R.rel_url
+              - pattern: $R.path_qs
+              - pattern: $R.raw_path
+              - pattern: $R.path
+              - pattern: $R.query_string
+              - pattern: await $R.json(...)
+              - pattern: await $R.text()
+              - pattern: await $R.read()
+              - pattern: await $R.post()
+              - pattern: await $R.multipart()
+              - pattern: await $R.content.$READ(...)
+          - metavariable-regex:
+              metavariable: $R
+              regex: ^(request|req|self\.request)$
+      - pattern-either:
+          - pattern: await $WS.receive(...)
+          - pattern: await $WS.receive_str(...)
+          - pattern: await $WS.receive_json(...)
+          - pattern: await $WS.receive_bytes(...)
+      - patterns:
+          - pattern-either:  # a metavariable-regex on the iterable misses `conn.ws` (opengrep 1.31 probe)
+              - pattern-inside: "async for $M in ws:\n  ...\n"
+              - pattern-inside: "async for $M in websocket:\n  ...\n"
+              - pattern-inside: "async for $M in $O.ws:\n  ...\n"
+              - pattern-inside: "async for $M in $O._ws:\n  ...\n"
+              - pattern-inside: "async for $M in $O.websocket:\n  ...\n"
+          - pattern: $M
+    pattern-sanitizers:
+      - pattern: os.path.basename(...)
+      - pattern: Path(...).name
+      - pattern: PurePath(...).name
+      - pattern: pathlib.Path(...).name
+      - pattern: pathlib.PurePath(...).name
+    pattern-sinks:
+      - pattern: open(...)
+      - pattern: os.open(...)
+      - pattern: io.open(...)
+      - patterns:
+          - pattern: os.$F(...)
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(remove|unlink|rename|renames|replace|makedirs|mkdir|rmdir|removedirs)$
+      - pattern: Path(...)
+      - pattern: pathlib.Path(...)
+      - pattern: os.path.join(...)
+      - pattern: shutil.$F(...)
+      - pattern: $P.joinpath(...)
+      - patterns:
+          - pattern: $P / $X
+          - focus-metavariable: $X
+
+  - id: wayfinch.taint-untrusted-to-command
+    languages: [python]
+    severity: ERROR
+    mode: taint
+    message: Request or websocket data reaches a command or a code evaluator; pass fixed arguments and validate first.
+    pattern-sources:
+      - patterns:
+          - pattern-either:
+              - pattern: $R.match_info[...]
+              - pattern: $R.match_info.get(...)
+              - pattern: $R.query[...]
+              - pattern: $R.query.get(...)
+              - pattern: $R.query.getone(...)
+              - pattern: $R.query.getall(...)
+              - pattern: $R.headers[...]
+              - pattern: $R.headers.get(...)
+              - pattern: $R.headers.getone(...)
+              - pattern: $R.headers.getall(...)
+              - pattern: $R.cookies[...]
+              - pattern: $R.cookies.get(...)
+              - pattern: $R.rel_url
+              - pattern: $R.path_qs
+              - pattern: $R.raw_path
+              - pattern: $R.path
+              - pattern: $R.query_string
+              - pattern: await $R.json(...)
+              - pattern: await $R.text()
+              - pattern: await $R.read()
+              - pattern: await $R.post()
+              - pattern: await $R.multipart()
+              - pattern: await $R.content.$READ(...)
+          - metavariable-regex:
+              metavariable: $R
+              regex: ^(request|req|self\.request)$
+      - pattern-either:
+          - pattern: await $WS.receive(...)
+          - pattern: await $WS.receive_str(...)
+          - pattern: await $WS.receive_json(...)
+          - pattern: await $WS.receive_bytes(...)
+      - patterns:
+          - pattern-either:  # a metavariable-regex on the iterable misses `conn.ws` (opengrep 1.31 probe)
+              - pattern-inside: "async for $M in ws:\n  ...\n"
+              - pattern-inside: "async for $M in websocket:\n  ...\n"
+              - pattern-inside: "async for $M in $O.ws:\n  ...\n"
+              - pattern-inside: "async for $M in $O._ws:\n  ...\n"
+              - pattern-inside: "async for $M in $O.websocket:\n  ...\n"
+          - pattern: $M
+    pattern-sinks:
+      - pattern: subprocess.$F(...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+      - patterns:
+          - pattern: os.$F(...)
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(exec|spawn|posix_spawn)\w*$
+      - pattern: asyncio.create_subprocess_exec(...)
+      - pattern: asyncio.create_subprocess_shell(...)
+      - pattern: eval(...)
+      - pattern: exec(...)

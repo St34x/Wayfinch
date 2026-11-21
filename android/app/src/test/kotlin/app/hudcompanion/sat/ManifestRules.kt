@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package app.hudcompanion.sat
 
+import app.hudcompanion.notifications.PhoneNotificationListener
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -13,6 +14,10 @@ internal object ManifestRules {
     private val DECLARATIONS = listOf("permission", "permission-tree", "permission-group")
     private const val MAIN = "android.intent.action.MAIN"
     private const val LAUNCHER = "android.intent.category.LAUNCHER"
+    private const val LINK_SERVICE = "app.hudcompanion.service.LinkService"
+    private const val LISTENER = PhoneNotificationListener.NAME
+    private const val LISTENER_BIND = "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+    private const val LISTENER_ACTION = "android.service.notification.NotificationListenerService"
     private const val VIEW = "android.intent.action.VIEW"
     private val ENROLL_CATEGORIES = setOf("android.intent.category.DEFAULT", "android.intent.category.BROWSABLE")
 
@@ -32,6 +37,17 @@ internal object ManifestRules {
             "android.permission.REQUEST_INSTALL_PACKAGES",
             "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
             "android.permission.BIND_ACCESSIBILITY_SERVICE",
+            // M45c (SAT-PL-80): the link service is connectedDevice only. dataSync has the 6 h limit, the others are
+            // wrong for a companion link; the camera, location and media-projection types need denied data anyway.
+            "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+            "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+            "android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED",
+            "android.permission.FOREGROUND_SERVICE_LOCATION",
+            "android.permission.FOREGROUND_SERVICE_CAMERA",
+            "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+            "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
+            "android.permission.SCHEDULE_EXACT_ALARM",
+            "android.permission.USE_EXACT_ALARM",
         )
     private val DENIED_BINDS =
         setOf(
@@ -107,7 +123,11 @@ internal object ManifestRules {
         return filtered.map { "intent filter on ${it.name()}" } + doc.all("provider").map { "provider ${it.name()}" }
     }
 
-    /** SAT-PL-03: empty task affinity on the application; no task reparenting anywhere. */
+    /**
+     * SAT-PL-03: empty task affinity on the application and no other affinity on any activity (SEC T1.382a S-4); no
+     * task reparenting anywhere; no activity that opens or joins tasks by itself (`launchMode` singleTask,
+     * singleInstance or singleInstancePerTask, any `documentLaunchMode` but none).
+     */
     fun taskAffinity(doc: Document): List<String> {
         val app = doc.application()
         val affinity =
@@ -115,8 +135,19 @@ internal object ManifestRules {
                 "application taskAffinity is not \"\"".takeIf { app.android("taskAffinity") != "" },
             )
         val reparent = (listOf(app) + doc.components()).filter { it.android("allowTaskReparenting") == "true" }
-        return affinity + reparent.map { "allowTaskReparenting on ${it.name()}" }
+        val activities = doc.all("activity") + doc.all("activity-alias")
+        val own =
+            activities.filter { !it.android("taskAffinity").isNullOrEmpty() }.map { "taskAffinity on ${it.name()}" }
+        val modes =
+            activities.filter {
+                it.android("launchMode") in TASK_LAUNCH_MODES || it.android("documentLaunchMode") !in DOCUMENT_MODES_OK
+            }
+        return affinity + own + reparent.map { "allowTaskReparenting on ${it.name()}" } +
+            modes.map { "task launch mode on ${it.name()}" }
     }
+
+    private val TASK_LAUNCH_MODES = setOf("singleTask", "singleInstance", "singleInstancePerTask")
+    private val DOCUMENT_MODES_OK = setOf(null, "none")
 
     /** SAT-PL-04 (manifest part): the config is referenced; cleartext is never switched on. */
     fun networkConfig(doc: Document): List<String> {
@@ -164,6 +195,79 @@ internal object ManifestRules {
         listOf(doc.application()).mapNotNull { it.android("name") } +
             doc.components().filter { it.tagName != "activity-alias" }.map { it.name() }
 
+    /**
+     * SAT-PL-80 (manifest part, M45c): the one service besides the notification listener is `.service.LinkService`,
+     * declared `exported="false"`, with no intent filter and no own process, and of the type `connectedDevice` only
+     * (a CDM presence service, T1.268, comes with its own rule). The listener is checked by [notificationListener].
+     */
+    fun services(doc: Document): List<String> {
+        val services = doc.all("service").filterNot { it.name() == LISTENER }
+        val bad =
+            services.flatMap { s ->
+                listOfNotNull(
+                    "service ${s.name()} is not exported=\"false\"".takeIf { s.android("exported") != "false" },
+                    "intent filter on service ${s.name()}".takeIf { s.filters().isNotEmpty() },
+                    "own process for service ${s.name()}".takeIf { s.android("process") != null },
+                    "service ${s.name()} type is not connectedDevice only"
+                        .takeIf { s.android("foregroundServiceType") != "connectedDevice" },
+                    "other service ${s.name()}".takeIf { s.name() != LINK_SERVICE },
+                )
+            }
+        val once = services.count { it.name() == LINK_SERVICE } == 1
+        return bad + listOfNotNull("$LINK_SERVICE not declared exactly once".takeUnless { once }) +
+            notificationListener(doc)
+    }
+
+    /**
+     * The notification listener rule (spec notification-forwarding §3 L1): the class of `:notifications` is declared
+     * once, guarded by the bind permission, with exactly one intent filter holding only the listener action (no
+     * category, no data), no own process, no service type, `enabled="false"` (on at run time only while the master
+     * switch is on) and `exported="false"`; no other service carries the bind permission or the listener action.
+     */
+    fun notificationListener(doc: Document): List<String> {
+        val services = doc.all("service")
+        val listeners = services.filter { it.name() == LISTENER }
+        val others =
+            services
+                .filter { it.name() != LISTENER && it.isListenerLike() }
+                .map { "second notification listener ${it.name()}" }
+        val one = listeners.singleOrNull() ?: return others + "$LISTENER not declared exactly once"
+        return others + listenerProblems(one)
+    }
+
+    private fun Element.isListenerLike(): Boolean =
+        android("permission") == LISTENER_BIND || filters().any { LISTENER_ACTION in it.values("action") }
+
+    private fun listenerProblems(s: Element): List<String> {
+        val filter = s.filters().singleOrNull()
+        val filterOk =
+            filter != null && filter.values("action") == listOf(LISTENER_ACTION) && filter.children().size == 1
+        return listOfNotNull(
+            "listener permission is not the bind permission".takeIf { s.android("permission") != LISTENER_BIND },
+            "listener filter is not exactly the listener action".takeIf { !filterOk },
+            "own process for the listener".takeIf { s.android("process") != null },
+            "listener has a service type".takeIf { s.android("foregroundServiceType") != null },
+            "listener is not enabled=\"false\"".takeIf { s.android("enabled") != "false" },
+            "listener is not exported=\"false\"".takeIf { s.android("exported") != "false" },
+        )
+    }
+
+    /**
+     * `<queries>` (spec notification-forwarding §3 L2): exactly one `<intent>` with the action MAIN and the category
+     * LAUNCHER (the app list of the Notifications page), no `<package>`, no `<provider>`, nothing else.
+     */
+    fun queries(doc: Document): List<String> {
+        val entries = doc.all("queries").flatMap { it.children() }
+        val launcher =
+            entries.singleOrNull()?.takeIf { it.tagName == "intent" }?.let { intent ->
+                intent.values("action") == listOf(MAIN) && intent.values("category") == listOf(LAUNCHER) &&
+                    intent.children().size == 2
+            } == true
+        return listOfNotNull(
+            "queries is not exactly one MAIN/LAUNCHER intent: ${entries.map { it.tagName }}".takeUnless { launcher },
+        )
+    }
+
     /** SAT-PL-08: nothing runs before the first unlock or keeps data in device-protected storage. */
     fun directBoot(doc: Document): List<String> =
         (listOf(doc.application()) + doc.components()).flatMap { e ->
@@ -174,7 +278,9 @@ internal object ManifestRules {
 
     /**
      * SAT-PL-09: the requested permissions equal the allowlist; the app declares no permission of its own (a library
-     * that adds a `<permission>` fails); denied permissions, binds and services are absent.
+     * that adds a `<permission>` fails); denied permissions, binds and services are absent. The one exemption from the
+     * denied binds and actions is the notification listener of `:notifications`, and only while it passes
+     * [notificationListener].
      */
     fun permissions(
         doc: Document,
@@ -182,7 +288,8 @@ internal object ManifestRules {
     ): List<String> {
         val requested = (doc.all("uses-permission") + doc.all("uses-permission-sdk-23")).map { it.name() }.toSet()
         val declared = DECLARATIONS.flatMap { tag -> doc.all(tag).map { "declared $tag ${it.name()}" } }
-        val services = doc.all("service")
+        val exempt = notificationListener(doc).isEmpty()
+        val services = doc.all("service").filterNot { exempt && it.name() == LISTENER }
         return (requested - allowlist).map { "permission not on the allowlist: $it" } +
             (allowlist - requested).map { "allowlisted permission missing: $it" } + declared +
             (requested + allowlist).filter { it in DENIED_PERMISSIONS }.map { "denied permission: $it" } +

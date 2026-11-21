@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.383a (review B2), SET-1: Settings > About > Developer tools and the Debug page behind it; absent from release. -->
+<resources>
+    <string name="app_about_dev">Developer tools</string>
+    <string name="app_about_export_log">Export log</string>
+    <string name="app_settings_debug_section">Debug</string>
+    <string name="app_settings_debug_link">Link settings</string>
+    <string name="app_settings_debug_about">About this build</string>
+    <!-- WIDGET-HIDE-EMPTY: puts the widget test entry back into the app's entry list. -->
+    <string name="app_settings_debug_readd_widget">Re-add test widget</string>
+</resources>

@@ -1,61 +1,61 @@
 # SPDX-License-Identifier: Apache-2.0
 """``glasses-admin``: operator CLI of the glasses plugin. This module holds ``config check`` (T1.54);
 ``crl`` (through the signer) and ``crl --check`` live in ``glasses.admin_crl``, ``revoke`` (signer, then the
-plugin's admin socket) in ``glasses.admin_devices`` (shared CLI pieces in ``glasses.admin_common``); the plugin
-holds no CA key; ``list`` comes later (T1.15f).
+plugin's admin socket) in ``glasses.admin_devices``, ``list`` (published registry, read-only; T1.15f) in
+``glasses.admin_list`` (shared CLI pieces in ``glasses.admin_common``); the plugin holds no CA key.
 
     python -m glasses.admin config check [--config FILE] [--hermes-home DIR] [--live]
 
-Reads the glasses platform from FILE (default ``$HERMES_HOME/config.yaml``) merged the way the pinned
-gateway merges it (``gateway.platforms.glasses``, ``platforms.glasses``, ``gateway.glasses``, a top-level
-``glasses:`` block; platform-level keys promoted into ``extra`` -- ``glasses.hermes_merge``), runs the
-validation the gateway runs (``glasses.config.check``) plus the allow-all gate on the process
-environment, and prints one line per problem (``error: glasses.<path>: ...`` / ``warning: ...``)
-and a summary. Exit status: 0 = no errors (warnings allowed), 1 = errors, 2 = cannot check (FILE
-unreadable, a file too deeply nested to parse, or a required module such as ``jsonschema`` is missing: one line
-naming it, no traceback). A platform whose ``enabled`` the gateway does not read as true (``yes``/``on``/``1``
-count as true, as for the gateway; absent, ``false``/``no``/``off`` and unrecognised strings do not) gets a warning.
-Printed values are names, numbers and paths from the deployer's own config, never secrets, and never a
-value containing ``@`` or ``://`` (``glasses.config.may_hold_credentials``). The names Hermes returns are
-filtered harder, because a config file can put anything there (``${VAR}`` expands to a ``.env`` value): a tool
-name is shown only when it is in Hermes' toolset table (any other is only counted), a profile name only when it is
-a plain identifier (``glasses.config_core.is_key_like``), a gate line only in its known shape, and every value of
+Reads the glasses platform from FILE (default ``$HERMES_HOME/config.yaml``) merged the way the pinned gateway merges
+it (``gateway.platforms.glasses``, ``platforms.glasses``, ``gateway.glasses``, a top-level ``glasses:`` block;
+platform-level keys promoted into ``extra`` -- ``glasses.hermes_merge``), runs the validation the gateway runs
+(``glasses.config.check``) plus the allow-all gate on the process environment, and prints one line per problem
+(``error: glasses.<path>: ...`` / ``warning: ...``) and a summary. Exit status: 0 = no errors (warnings allowed),
+1 = errors, 2 = cannot check (FILE unreadable, a file too deeply nested to parse, or a required module such as
+``jsonschema`` is missing: one line naming it, no traceback). A platform whose ``enabled`` the gateway does not read
+as true (``yes``/``on``/``1`` count as true, as for the gateway; absent, ``false``/``no``/``off`` and unrecognised
+strings do not) gets a warning. Printed values are names, numbers and paths from the deployer's own config, never
+secrets, and never a value containing ``@`` or ``://`` (``glasses.config.may_hold_credentials``). The names Hermes
+returns are filtered harder, because a config file can put anything there (``${VAR}`` expands to a ``.env`` value): a
+tool name is shown only when it is in Hermes' toolset table (any other is only counted), a profile name only when it
+is a plain identifier (``glasses.config_core.is_key_like``), a gate line only in its known shape, and every value of
 the ``.env`` files read of four characters or more is masked (a shorter value would blank ordinary words; it is hidden
 only where it is the whole routed profile name, and a timeout is never printed as a number). A process-environment
-value, or a shorter ``.env`` value, inside a longer plain profile name can still be printed. A ``.env`` value
-padded with white space inside quotes (``NAME=" value "``) is not matched: Hermes strips and lower-cases a route
-profile name, the mask and the hiding compare the raw value, so such a value used as a whole route profile name is
-printed in its stripped, lower-cased form. A
-``--config``/``--hermes-home`` that is a URL (``://`` in the raw argument) is
-refused before it is converted to a path (exit 2, one line, the value not shown).
+value, or a shorter ``.env`` value, inside a longer plain profile name can still be printed. A ``.env`` value padded
+with white space inside quotes (``NAME=" value "``) is not matched: Hermes strips and lower-cases a route profile name,
+the mask and the hiding compare the raw value, so such a value used as a whole route profile name is printed in its
+stripped, lower-cased form. A ``--config``/``--hermes-home`` that is a URL (``://`` in the raw argument)
+is refused before it is converted to a path (exit 2, one line, the value not shown).
 
-``--live`` adds what needs this host and the Hermes install (``live_problems``): the state dir exists
-with mode 0700, ``bridge_port`` is free on 127.0.0.1, ``public_url`` is set and its host
-resolves, every lane is routed (``gateway.profile_routes``; no route = the default profile) to a
-profile this gateway serves, and for each routed profile: an ``stt.provider`` (unset = a warning: Hermes
-auto-detects one), ``stt.language`` not
-``en`` while ``meeting.language_hints`` has a non-English tag, the resolved ``glasses`` tool set equal
-to the ``telegram`` one, clarify timeout <= 0 (never expires) and ``approvals.timeout`` > 0 (expires,
-fail closed); plus the allow-all gate in every profile scope (``glasses.gate``). The Hermes facts come
-from ``glasses.hermes_facts``, which imports Hermes and must run with the Hermes venv's python; it starts
+``--live`` adds what needs this host and the Hermes install (``live_problems``): the state dir exists with mode 0700,
+``bridge_port`` is free on 127.0.0.1, ``public_url`` is set and its host resolves, every lane is routed
+(``gateway.profile_routes``; no route = the default profile) to a profile this gateway serves, and for each routed
+profile: an ``stt.provider`` (unset = a warning: Hermes auto-detects one), ``stt.language`` not ``en`` while
+``meeting.language_hints`` has a non-English tag, the resolved ``glasses`` tool set equal to the resolved
+``platform_toolsets.api_server`` one (the parity source, operator decision Q1 of 2026-10-25; never ``telegram``; an
+unset ``api_server`` list is an error that names it, any difference either way is an error) and ``approvals.timeout``
+> 0 (expires, fail closed; a warning, without the number, when ``glasses.approval_ttl_s`` is longer); a clarify
+timeout > 0 is only a warning (``agent.clarify_timeout`` is profile-wide, Hermes has no per-platform key; <= 0 never
+expires); plus the allow-all gate in every profile scope (``glasses.gate``). The Hermes facts come from
+``glasses.hermes_facts``, which imports Hermes and must run with the Hermes venv's python; it starts
 nothing and writes nothing into the Hermes home or a routed profile home (no skeleton, no ``SOUL.md``, no
 chmod, no ``config.yaml.good`` backup: Hermes is imported under a throwaway home and the configs are read
 without Hermes' loaders), so a snapshot of the home is identical before and after. Before it reads anything,
-``--live`` refuses (exit 2, one line) when the effective user does not own the Hermes home. ``--live`` checks
-the same Hermes home as the static check: ``HERMES_HOME`` is set to ``--hermes-home`` (else ``$HERMES_HOME``,
-else ``~/.hermes``) in this process before the first Hermes import, and a ``--config`` that is not
-``<home>/config.yaml`` is refused (exit 2). The env-dependent facts (``${VAR}`` in a config.yaml,
-``HERMES_LOCAL_STT_LANGUAGE``) are evaluated against the environment the gateway sees: the process environment
-overlaid with ``<home>/.env`` around the pure config reads only (a regular file of at most 1 MiB, read, never
-rewritten; names that load code, such as ``PATH`` or the plugin switches, are not taken from it; a ``.env`` that
-is not a regular file is an error line, the allow-all gate could not look; the process environment is restored
-afterwards) and the ``allow_all_users`` grant of ``config.yaml`` (top level or under ``gateway:``) reaches the
-allow-all gate the way Hermes' bridge delivers it to the gateway. Plugins installed under a profile's own home are
-not discovered (tool parity is computed from the configuration). Hermes' own log output is silenced. Tests inject
-fakes through ``Probes``.
+``--live`` refuses (exit 2, one line) when the home text ends in white space or holds ``$NAME`` / ``${...}``
+(Hermes strips and expands it; set or not) or the effective user does not own the Hermes home. ``--live`` checks
+the same Hermes home as the static check: ``HERMES_HOME`` is set to ``--hermes-home`` (else ``$HERMES_HOME``, else
+``~/.hermes``) in this process before the first Hermes import, and a ``--config`` that is not ``<home>/config.yaml`` is
+refused (exit 2). The env-dependent facts (``${VAR}`` in a config.yaml, ``HERMES_LOCAL_STT_LANGUAGE``) are evaluated
+against the environment the gateway sees: the process environment overlaid with ``<home>/.env`` around the pure config
+reads only (a regular file of at most 1 MiB, read, never rewritten; names that load code, such as ``PATH`` or the
+plugin switches, are not taken from it; a ``.env`` that is not a regular file is an error line, the allow-all gate
+could not look; the process environment is restored afterwards) and the ``allow_all_users`` grant of ``config.yaml``
+(top level or under ``gateway:``) reaches the allow-all gate the way Hermes' bridge delivers it to the gateway. Plugins
+installed under a profile's own home are not discovered (tool parity is computed from the configuration). Hermes' own
+log output is silenced. Tests inject fakes through ``Probes``.
 
-T1.45 contract-test list (private Hermes APIs and copied Hermes behaviour, pinned d923a5eb48): see the
-docstring of ``glasses.hermes_facts``.
+T1.45 contract-test list (private Hermes APIs and copied Hermes behaviour, pinned bf0203a794): see the docstring of
+``glasses.hermes_facts``.
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ from pathlib import Path
 from typing import TextIO
 from urllib.parse import urlsplit
 
-from . import admin_common, admin_crl, admin_devices
+from . import admin_common, admin_crl, admin_devices, admin_list
 from .admin_common import SECTION, ConfigFileError, hermes_home, read_platform_section, shown_path
 from .admin_names import mask_lines, names_shown, shown_name, shown_problem
 from .config import (
@@ -84,10 +84,10 @@ from .config import (
     may_hold_credentials,
     resolve_state_dir,
 )
-from .hermes_env import hermes_home_env
+from .config_core import approval_ttl_warning
+from .hermes_env import hermes_home_env, home_text_problem
 from .hermes_facts import (  # noqa: F401 - re-exported: tests and callers use admin.HermesFacts etc.
     DEFAULT_PROFILE,
-    HermesContractError,
     HermesFacts,
     ProfileFacts,
     gateway_enabled,
@@ -96,7 +96,8 @@ from .hermes_facts import (  # noqa: F401 - re-exported: tests and callers use a
     stt_language,
 )
 from .hermes_merge import PlatformView
-from .hermes_refs import not_checked
+from .hermes_read import HermesContractError
+from .hermes_refs import APPROVALS, not_checked
 
 EXIT_OK, EXIT_ERRORS, EXIT_UNREADABLE = 0, 1, 2
 STATE_DIR_MODE = 0o700
@@ -164,8 +165,8 @@ def resolves(hostname: str) -> bool:
         return False
 
 
-def _state_dir_problems(path: Path, report: Report) -> None:
-    shown = shown_path(path)
+def _state_dir_problems(path: Path, report: Report, raw: str | None = None) -> None:
+    shown = shown_path(raw or path)  # the raw config string: Path has collapsed the '//' of a URL (T1.331)
     where = f"{PLATFORM_NAME}.state_dir: {shown}"
     try:
         st = path.stat()
@@ -237,17 +238,25 @@ def profile_problems(
             f'{where}: stt.language is "en" but meeting.language_hints has {", ".join(foreign)} — set '
             f'stt.language: "" (auto-detect); "en" translates other languages into English'
         )
-    if facts.glasses_tools != facts.telegram_tools:
+    if facts.api_server_tools is None:
         out.append(
-            f"{where}: the glasses tool set differs from telegram (missing on glasses: "
-            f"{names_shown(facts.telegram_tools - facts.glasses_tools, known)}; only on glasses: "
-            f"{names_shown(facts.glasses_tools - facts.telegram_tools, known)}) — set platform_toolsets.glasses to "
-            f"the profile's telegram list"
+            f"{where}: platform_toolsets.api_server is not set (a YAML list) — it is the parity source of "
+            f"platform_toolsets.glasses, so the check cannot say what the glasses lane may use; set it to the "
+            f"tools the glasses lane should get (the check does not fall back to the telegram list)"
+        )
+    elif facts.glasses_tools != facts.api_server_tools:
+        out.append(
+            f"{where}: the glasses tool set differs from api_server (missing on glasses: "
+            f"{names_shown(facts.api_server_tools - facts.glasses_tools, known)}; only on glasses: "
+            f"{names_shown(facts.glasses_tools - facts.api_server_tools, known)}) — set platform_toolsets.glasses to "
+            f"the profile's api_server list"
         )
     if facts.clarify_timeout > 0:
-        out.append(
-            f"{where}: clarify timeout resolves to a positive number of seconds — set agent.clarify_timeout: 0 "
-            f"(clarifying questions on the glasses never expire)"
+        report.warnings.append(
+            f"{where}: clarify timeout resolves to a positive number of seconds — a clarifying question on the "
+            f"glasses expires when that time has passed and the agent goes on without an answer; "
+            f"agent.clarify_timeout is profile-wide (Hermes has no per-platform clarify timeout), so it also "
+            f"applies to the profile's other platforms; 0 or less never expires"
         )
     if facts.approvals_timeout <= 0:
         shown = "0" if facts.approvals_timeout == 0 else "a negative number"  # a ${VAR} value is never echoed
@@ -259,11 +268,13 @@ def profile_problems(
 
 
 def _hermes_error(exc: Exception) -> str:
+    if isinstance(exc, ConfigFileError):  # a refused config.yaml (not a regular file, over 1 MiB); names no value
+        return f"hermes: {exc}"
     if isinstance(exc, HermesContractError):
         return f"hermes: unexpected Hermes behaviour — {exc}; this glasses check needs an update (T1.45)"
     name = getattr(exc, "name", None) if isinstance(exc, (ImportError, AttributeError)) else None
     what = (
-        f"{type(exc).__name__}: {name}"
+        f"{type(exc).__name__}: {shown_path(name)}"
         if isinstance(name, str) and not may_hold_credentials(name)
         else type(exc).__name__
     )
@@ -272,7 +283,7 @@ def _hermes_error(exc: Exception) -> str:
 
 def live_problems(cfg: GlassesConfig, hermes_home: Path, probes: Probes) -> Report:
     report = Report()
-    _state_dir_problems(resolve_state_dir(cfg, hermes_home), report)
+    _state_dir_problems(resolve_state_dir(cfg, hermes_home), report, cfg.state_dir)
     _host_problems(cfg, probes, report)
     try:
         facts = probes.hermes(cfg)
@@ -285,7 +296,11 @@ def live_problems(cfg: GlassesConfig, hermes_home: Path, probes: Probes) -> Repo
     )
     report.warnings.extend(not_checked(field) for field in facts.unchecked)  # then no lane and no profile is checked
     for name in [] if facts.unchecked else _routed_profiles(cfg, facts, report):
-        report.extend(profile_problems(name, facts.profiles[name], cfg.language_hints, facts.known_toolsets))
+        profile = facts.profiles[name]
+        report.extend(profile_problems(name, profile, cfg.language_hints, facts.known_toolsets))
+        timeout = 0 if APPROVALS in profile.unchecked else profile.approvals_timeout  # not checked: no warning
+        if (ttl := approval_ttl_warning(cfg.approval_ttl_s, timeout)) is not None:
+            report.warnings.append(f"profile {shown_name(name)}: {ttl}")
     return Report(mask_lines(report.errors, facts.env_values), mask_lines(report.warnings, facts.env_values))
 
 
@@ -305,6 +320,8 @@ def print_report(report: Report, out: TextIO) -> int:
 def _live_home_mismatch(args: argparse.Namespace, home: Path, probes: Probes) -> str | None:
     """Why --live cannot check *home*: another user owns it, or Hermes reads ``<home>/config.yaml``, never
     another --config file."""
+    if text_problem := home_text_problem(home):  # before anything is read or imported
+        return text_problem
     if not probes.owns_home(home):
         return (
             f"--live: the Hermes home {shown_path(home)} is owned by another user — run glasses-admin as "
@@ -345,7 +362,7 @@ def config_check(args: argparse.Namespace, env: Mapping[str, str], out: TextIO, 
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="glasses-admin", description="Admin CLI of the glasses plugin.")
+    parser = admin_common.SafeArgumentParser(prog="glasses-admin", description="Admin CLI of the glasses plugin.")
     commands = parser.add_subparsers(dest="command", required=True)
     config = commands.add_parser("config", help="configuration commands")
     actions = config.add_subparsers(dest="action", required=True)
@@ -362,6 +379,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     admin_crl.register(commands)
     admin_devices.register(commands)
+    admin_list.register(commands)
     return parser
 
 
@@ -371,6 +389,7 @@ def main(
     out: TextIO | None = None,
     probes: Probes | None = None,
 ) -> int:
+    admin_common.backslash_streams()  # before the first message
     args = build_parser().parse_args(argv)
     if args.command != "config":  # subcommands of the admin_* modules carry their handler
         return int(args.run(args, os.environ if env is None else env, out or sys.stdout))

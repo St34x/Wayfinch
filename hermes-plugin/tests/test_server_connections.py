@@ -217,7 +217,7 @@ class StuckWs:
 
 def test_a_full_send_queue_refuses_the_next_frame_and_close_empties_it():
     async def main() -> tuple[list[bool], int, int, bool]:
-        conn = Connection("dev", StuckWs(), None)  # type: ignore[arg-type]
+        conn = Connection("work", StuckWs(), None)  # type: ignore[arg-type]
         accepted = [conn.send(str(number)) for number in range(QUEUE_MAX + 1)]  # the writer has not run yet
         queued = conn.pending
         await conn.close(4403)

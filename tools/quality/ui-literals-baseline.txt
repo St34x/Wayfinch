@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+# No-literal gate ratchet (ENGINEERING.md §10), read by tools/quality/check_ui_literals.py.
+# Entry: <path>::<rule>:<count> # <id>   (rules: dp-sp-literal, radius-literal, colour-literal, colour-named, font-literal,
+# xml-dimen, xml-colour, view-literal, colour-int, kit-boundary, theme-bypass; `reserved-role` and `marker` are never
+# baselined). Id: T<n>.<n>, a design-system task DS-<n>, or NR-<n> for a decision of the operator.
+# One block per task: a header line starting with its id, its entries (same id), a blank line. The measured count must
+# equal the entry; the task that fixes the file deletes its own block. New code never gets an entry.
+# A path::rule key stands in one block only: the task that removes the LAST finding of the key owns it; an earlier
+# task that removes some of them lowers the count. The theme-bypass findings are block DS-24 (every kit and screen
+# value through KitStyle), except the two files DS-23 turns into readers of the resolved theme.
+# The NR-8 block is no task: the operator decided (2026-11-15) that these screens keep the platform widgets.
+
+# NR-8 C: kept by operator decision 2026-11-15 (plain-widget enrolment and storage-error screens stay as they are)
+android/app/src/main/kotlin/app/hudcompanion/enroll/EnrollActivity.kt::theme-bypass:1 # NR-8
+android/app/src/main/kotlin/app/hudcompanion/ui/StorageErrorActivity.kt::theme-bypass:1 # NR-8
+
+# DS-07 one container shape
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/AssistantViews.kt::kit-boundary:1 # DS-07
+
+# DS-09 quick-row icons from the one glyph set
+
+# DS-11 the one-column quick tile is a HomeTile
+android/app/src/main/kotlin/app/hudcompanion/ui/home/QuickListTile.kt::kit-boundary:3 # DS-11
+android/app/src/main/kotlin/app/hudcompanion/ui/home/QuickListTile.kt::view-literal:2 # DS-11
+
+# DS-14 one tile grid
+android/app/src/main/kotlin/app/hudcompanion/ui/home/QuickRowPlanner.kt::view-literal:1 # DS-14
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitGeometry.kt::view-literal:1 # DS-14
+
+# DS-23 theme loader: KitColours and KitGeometry answer from the resolved theme
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitColours.kt::theme-bypass:26 # DS-23
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitGeometry.kt::theme-bypass:85 # DS-23
+
+# DS-24 every kit and screen value through KitStyle
+android/app/src/debug/kotlin/app/hudcompanion/debug/DiagnosticModel.kt::theme-bypass:8 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/Router.kt::view-literal:1 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/home/QuickListTile.kt::theme-bypass:9 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/home/QuickRow.kt::theme-bypass:4 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/home/QuickRowLogic.kt::theme-bypass:1 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/home/QuickRowPlanner.kt::theme-bypass:13 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/home/StepSlider.kt::kit-boundary:2 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/home/StepSlider.kt::theme-bypass:1 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/AssistantGlyph.kt::theme-bypass:1 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/AssistantModel.kt::theme-bypass:13 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/AssistantViews.kt::theme-bypass:8 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/GlassesPageViews.kt::theme-bypass:14 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/HomeBanners.kt::view-literal:1 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/HomePage.kt::theme-bypass:3 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/HomePage.kt::view-literal:2 # DS-24
+android/app/src/main/kotlin/app/hudcompanion/ui/pages/PositionPage.kt::theme-bypass:10 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/AppBar.kt::theme-bypass:5 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Banner.kt::theme-bypass:5 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/BottomBar.kt::theme-bypass:3 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Buttons.kt::theme-bypass:5 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Card.kt::theme-bypass:2 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Field.kt::theme-bypass:12 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/GlyphShape.kt::theme-bypass:2 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/HomeTile.kt::theme-bypass:6 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/HomeTile.kt::view-literal:1 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitActionArea.kt::theme-bypass:1 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitQuickRowLogic.kt::theme-bypass:5 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitQuickRowLogic.kt::view-literal:1 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitQuickTile.kt::theme-bypass:1 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitSheet.kt::theme-bypass:4 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitSlider.kt::theme-bypass:5 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitSwitch.kt::theme-bypass:1 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Rows.kt::theme-bypass:9 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Snackbar.kt::theme-bypass:5 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/StatusCard.kt::theme-bypass:1 # DS-24

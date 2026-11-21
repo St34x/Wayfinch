@@ -1,0 +1,10 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "weather.unavailable",
+  "ts": "2026-11-16T18:00:00Z",
+  "corr": "01JXYZ0123456789ABCDEFGHJK",
+  "body": {
+    "reason": "upstream"
+  }
+}

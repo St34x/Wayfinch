@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.456 (Q23): the read-only texts of the About screen (debug and prototype builds only). SET-1: the live state, the
+     glasses step script and the not-tested text are removed. -->
+<resources>
+    <string name="diag_section_build">This build</string>
+    <string name="diag_section_log">Log</string>
+    <!-- GS-4: the compact read-out of the glasses mirror (the state the Home copy of the glasses screen draws). -->
+    <string name="diag_section_mirror">Glasses mirror</string>
+    <string name="diag_mirror_row">%1$s: %2$s (%3$s, %4$s)</string>
+    <string name="diag_mirror_unknown">UNKNOWN</string>
+    <string name="diag_mirror_never">never set</string>
+    <string name="diag_mirror_age">%1$d s ago</string>
+</resources>

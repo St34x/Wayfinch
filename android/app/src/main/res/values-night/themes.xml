@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- M45: dark mode keeps light status and navigation bar icons (values/themes.xml).
+     T1.378: the same token colour items as values/themes.xml; @color/token_* resolve to the dark values here. -->
+<resources>
+    <style name="Theme.Wayfinch" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowBackground">@color/token_background</item>
+        <item name="android:colorBackground">@color/token_background</item>
+        <item name="android:textColorPrimary">@color/token_on_surface</item>
+        <item name="android:textColorSecondary">@color/token_muted</item>
+        <item name="android:colorAccent">@color/token_accent</item>
+        <item name="android:textViewStyle">@style/Widget.Wayfinch.TextView</item>
+    </style>
+</resources>

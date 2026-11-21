@@ -31,6 +31,8 @@ ko() { fail=$((fail + 1)); printf 'FAIL %s\n' "$1"; }
 uprefix=$(sed -n 's/^upstream-prefix: //p' "$ROOT/$MOD/UPSTREAM.md" | sed -n 1p)
 oprefix=$(sed -n 's/^our-prefix: //p' "$ROOT/$MOD/UPSTREAM.md" | sed -n 1p)
 [ -n "$uprefix" ] && [ -n "$oprefix" ] || { echo "UPSTREAM.md lacks the prefix fields" >&2; exit 1; }
+# the number of rows of the file table (source and verbatim), as the script counts them
+nfiles=$(grep -Ec '^\| `[^`]+` \| `[^`]+` \| (source|verbatim) \|' "$ROOT/$MOD/UPSTREAM.md")
 
 # fresh -> $S: a new repository holding the pristine module, committed once; cwd = $S
 n=0
@@ -69,9 +71,9 @@ expect() {
 # --- the pristine import passes, in both modes
 fresh
 run
-expect 0 "pristine module: work-tree mode" "OK (4 files)"
+expect 0 "pristine module: work-tree mode" "OK ($nfiles files)"
 run --rev HEAD
-expect 0 "pristine module: --rev mode" "OK (4 files)"
+expect 0 "pristine module: --rev mode" "OK ($nfiles files)"
 
 # --- the forward mapping applied in full: an import or package line left with the upstream prefix fails
 fresh
@@ -146,14 +148,98 @@ expect 1 "a missing own file fails" "differ from the table"
 fresh
 printf '// work tree only\n' >>"$G2"
 run --rev HEAD
-expect 0 "--rev ignores a later work-tree change" "OK (4 files)"
+expect 0 "--rev ignores a later work-tree change" "OK ($nfiles files)"
 run
 expect 1 "the same change fails in work-tree mode" "differs from the recorded"
 git add -- "$G2" && git commit -q -m bad
 run --rev HEAD
 expect 1 "--rev fails on a bad committed change" "differs from the recorded"
 run --rev HEAD~1
-expect 0 "--rev passes on the earlier good commit" "OK (4 files)"
+expect 0 "--rev passes on the earlier good commit" "OK ($nfiles files)"
+
+# --- the hunks listed in UPSTREAM.md: reversed exactly, at the named lines, and nothing else
+fresh
+edit "$G2" '5000s/$/ \/\/ planted/'
+run
+expect 1 "an unlisted one-line change of a copied file fails" "differs from the recorded"
+fresh
+edit "$G2" 's/DriverHooks.frameGate/DriverHooks.frameGat/'
+run
+expect 1 "a change inside a listed hunk fails" "differs from our file at line 1211"
+fresh
+edit "$MOD/UPSTREAM.md" 's/ upstream 4391 @@/ upstream 4390 @@/'
+run
+expect 1 "a hunk that names the wrong upstream line fails" "names upstream line 4390"
+fresh
+edit "$MOD/UPSTREAM.md" 's/^-                mainHandler.post {$/-                mainHandler.postDelayed {/'
+run
+expect 1 "a hunk whose upstream text is altered fails the hash" "differs from the recorded"
+fresh
+edit "$MOD/UPSTREAM.md" 's/^@@ ours 5339 /@@ ours 9999 /' # the last hunk: an earlier one fails the order check first
+run
+expect 1 "a hunk beyond the end of the file fails" "was not found in our file"
+fresh
+edit "$MOD/UPSTREAM.md" 's/^@@ ours 4393 upstream/@@ ours x upstream/'
+run
+expect 1 "a malformed hunk header fails" "header is not"
+fresh
+edit "$MOD/UPSTREAM.md" '/^hunks-file: /d'
+run
+expect 1 "hunks that are no longer listed for the file fail" "mapping not reversible"
+
+# --- host shims: exactly the table, our tests and the Gradle files stay unlisted
+fresh
+printf 'class Stray\n' >"$SRC/Stray.kt"
+run
+expect 1 "a stray file next to the shims fails" "Stray.kt"
+fresh
+rm "$SRC/Bridge.kt"
+run
+expect 1 "a listed shim that is missing fails" "differ from the table"
+fresh
+mkdir -p "$MOD/src/test/kotlin" && printf 'class Planted\n' >"$MOD/src/test/kotlin/Planted.kt"
+mkdir -p "$MOD/src/androidTest/kotlin" && printf 'class PlantedDevice\n' >"$MOD/src/androidTest/kotlin/PlantedDevice.kt"
+printf 'x\n' >"$MOD/gradle.lockfile" && printf '<issues/>\n' >"$MOD/lint-baseline.xml"
+run
+expect 0 "tests (src/test, src/androidTest), gradle.lockfile and lint-baseline.xml are ours and not listed" "OK ($nfiles files)"
+
+# The shim list is the .kt rows under "## Host shims" only; a row elsewhere or of another extension lists nothing.
+fresh
+printf '<manifest/>\n' >"$MOD/src/main/AndroidManifest.xml"
+printf '\n| `src/main/AndroidManifest.xml` | x |\n' >>"$MOD/UPSTREAM.md"
+run
+expect 1 "a shim-looking row outside the Host shims section does not list a file" "differ from the table"
+fresh
+printf 'class Stray\n' >"$SRC/Stray.kt"
+printf '\n| `src/main/kotlin/app/hudcompanion/g2driver/Stray.kt` | x |\n' >>"$MOD/UPSTREAM.md"
+run
+expect 1 "a .kt shim row outside the Host shims section does not list a file" "Stray.kt"
+fresh
+printf '<manifest/>\n' >"$MOD/src/main/AndroidManifest.xml"
+awk '{ print } /sgcs\/FileShims\.kt` \|/ { print "| `src/main/AndroidManifest.xml` | x |" }' "$MOD/UPSTREAM.md" >"$MOD/UPSTREAM.md.new" &&
+	mv "$MOD/UPSTREAM.md.new" "$MOD/UPSTREAM.md"
+run
+expect 1 "a non-.kt row inside the Host shims section does not list a file" "differ from the table"
+fresh
+printf 'class Extra\n' >"$SRC/Extra.kt"
+awk '{ print } /sgcs\/FileShims\.kt` \|/ { print "| `src/main/kotlin/app/hudcompanion/g2driver/Extra.kt` | x |" }' "$MOD/UPSTREAM.md" >"$MOD/UPSTREAM.md.new" &&
+	mv "$MOD/UPSTREAM.md.new" "$MOD/UPSTREAM.md"
+run
+expect 0 "a .kt row inside the Host shims section lists its file" "OK ($nfiles files)"
+
+# --- a hunks-file: line must name a source row of the file table
+fresh
+edit "$MOD/UPSTREAM.md" 's|^hunks-file: \(.*\)G2\.kt$|hunks-file: \1G2x.kt|'
+run
+expect 1 "a hunks-file path that is in no table row fails" "is not a source row"
+fresh
+edit "$MOD/UPSTREAM.md" 's|^hunks-file: .*|hunks-file: src/main/kotlin/app/hudcompanion/g2driver/Bridge.kt|'
+run
+expect 1 "a hunks-file path that names a shim fails" "is not a source row"
+fresh
+edit "$MOD/UPSTREAM.md" 's|^hunks-file: .*|hunks-file: LICENSE|'
+run
+expect 1 "a hunks-file path that names a verbatim file fails" "is not a source row"
 
 # --- missing input and usage fail closed with exit 2
 fresh

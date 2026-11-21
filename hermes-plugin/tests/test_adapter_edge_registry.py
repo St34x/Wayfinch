@@ -2,7 +2,7 @@
 """The registry, the deny overlay and last-seen as ``adapter.connect()`` wires them (T1.184b), proved
 through the real unix listener instead of by object identity: a device in the signer's published file authenticates
 and is recorded in the plugin's own ``last-seen.json`` (0600), a missing / corrupt / loose-mode / symlinked file is
-``401`` for everyone, the signer's directory is never written, an id in ``revoked-local.json`` gets ``403
+``503`` for everyone, the signer's directory is never written, an id in ``revoked-local.json`` gets ``403
 device_revoked`` (also after a restart of the adapter) and ``disconnect()`` flushes last-seen without holding the loop.
 
 The test process plays the signer user (it owns the files; ``signer_user_uid`` is patched to its own uid) and, with
@@ -94,7 +94,7 @@ def test_a_device_in_the_signers_file_authenticates_and_only_last_seen_is_writte
 
 
 @pytest.mark.parametrize("damage", ["missing", "corrupt", "loose_mode", "symlink"])
-def test_a_missing_corrupt_loose_or_symlinked_signer_file_is_401_for_every_device(
+def test_a_missing_corrupt_loose_or_symlinked_signer_file_is_503_for_every_device(
     adapter_module,
     tmp_path,
     as_signer,
@@ -121,7 +121,7 @@ def test_a_missing_corrupt_loose_or_symlinked_signer_file_is_401_for_every_devic
             await adapter.disconnect()
             return status
 
-        assert asyncio.run(run()).startswith(b"HTTP/1.1 401")
+        assert asyncio.run(run()).startswith(b"HTTP/1.1 503")  # the phone backs off, never re-enrols (T1.63c)
 
 
 def test_an_id_in_the_local_deny_file_is_403_through_the_real_app_and_after_a_restart(

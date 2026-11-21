@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- T1.456 (Q23): the same keys in Russian (debug and prototype builds only). -->
+<resources>
+    <string name="diag_section_build">Эта сборка</string>
+    <string name="diag_section_log">Журнал</string>
+    <string name="diag_section_mirror">Зеркало очков</string>
+    <string name="diag_mirror_row">%1$s: %2$s (%3$s, %4$s)</string>
+    <string name="diag_mirror_unknown">НЕИЗВЕСТНО</string>
+    <string name="diag_mirror_never">не задано</string>
+    <string name="diag_mirror_age">%1$d с назад</string>
+</resources>
