@@ -5,11 +5,12 @@ private const val WELCOME = "welcome"
 private const val ERROR = "error"
 
 /**
- * S→D-only types outside the outbox numbering, never a `seq`: `agent.status` is ephemeral, never replayed;
- * `voice.token` is a one-capture secret, never stored or replayed; `weather.current` and `weather.unavailable` are
- * live answers to one `weather.request`.
+ * S→D-only types outside the outbox numbering, never a `seq`: `agent.status` and `reply.channel` are ephemeral, never
+ * replayed; `voice.token` is a one-capture secret, never stored or replayed; `weather.current` and
+ * `weather.unavailable` are live answers to one `weather.request`.
  */
-private val UNNUMBERED = setOf(WELCOME, "agent.status", "voice.token", "weather.current", "weather.unavailable")
+private val UNNUMBERED =
+    setOf(WELCOME, "agent.status", "reply.channel", "voice.token", "weather.current", "weather.unavailable")
 
 /** `seq` by direction (`protocol/README.md`, Delivery), seen from the phone's side. */
 internal fun seqRule(frame: ReadFrame): CodecResult.Refused? =

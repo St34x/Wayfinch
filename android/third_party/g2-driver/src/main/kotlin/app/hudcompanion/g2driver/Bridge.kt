@@ -30,8 +30,9 @@ object Bridge {
 
     /**
      * Hunk H16: the fields of a settings read reply (`0x09` cmd 2, field 4) as the driver parsed them; tags 2, 18, 3,
-     * 4, 14 and the head-up tags 7 and 8 go to [DriverHooks.Listener.deviceSettings] when at least one is known. A
-     * listener that throws loses the event (only a `VirtualMachineError` goes on), so the reply handling goes on.
+     * 4, 14, the head-up tags 7 and 8 and the unread count tag 19 go to [DriverHooks.Listener.deviceSettings] when at
+     * least one is known. A listener that throws loses the event (only a `VirtualMachineError` goes on), so the reply
+     * handling goes on.
      */
     fun sendSettingsRead(fields: Map<Int, Any>) {
         settingsOf(fields)?.let(::sendSettings)
@@ -44,9 +45,9 @@ object Bridge {
 
     /**
      * The read-reply tags as [DeviceSettings]; null when the reply holds none of them. The glasses leave zero values
-     * out, so for the head-up switch (tag 7) and angle (tag 8): in a full snapshot (tag 1 `setting_type` = 1, the reply
-     * to the driver's basic read) an absent tag is off / 0; a message without that tag 1 (the glasses' own push) leaves
-     * an absent tag unknown (null).
+     * out, so for the head-up switch (tag 7), its angle (tag 8) and the unread count (tag 19, `unread_count`): in a
+     * full snapshot (tag 1 `setting_type` = 1, the reply to the driver's basic read) an absent tag is off / 0; a
+     * message without that tag 1 (the glasses' own push) leaves an absent tag unknown (null).
      */
     @Suppress("MagicNumber") // the field numbers of the read reply, named in the KDoc of sendSettingsRead
     fun settingsOf(fields: Map<Int, Any>): DeviceSettings? {
@@ -55,6 +56,7 @@ object Bridge {
         val read =
             DeviceSettings(int(2), int(18)?.let { it != 0 }, int(3), int(4), int(14)?.let { it != 0 })
                 .copy(headUp = (int(7) ?: absent)?.let { it != 0 }, headUpAngle = int(8) ?: absent)
+                .copy(unread = int(19) ?: absent)
         return read.takeUnless { it == DeviceSettings() }
     }
 

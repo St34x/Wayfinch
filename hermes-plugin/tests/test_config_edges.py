@@ -79,9 +79,9 @@ def test_each_key_missing_falls_back_to_default(key):
 
 def test_partial_nested_sections_merge_defaults():
     cfg = gcfg.load({"signer": {"public_dir": "/srv/pub"}, "long_answers": {}})
-    assert (cfg.signer_user, cfg.signer_public_dir, cfg.long_answers_platform) == ("", "/srv/pub", "telegram")
+    assert (cfg.signer_user, cfg.signer_public_dir, cfg.long_answers_platform) == ("", "/srv/pub", "")
     cfg = gcfg.load({"signer": None, "long_answers": None})
-    assert (cfg.signer_public_dir, cfg.long_answers_platform) == ("", "telegram")
+    assert (cfg.signer_public_dir, cfg.long_answers_platform) == ("", "")  # no default platform
 
 
 @pytest.mark.parametrize(
@@ -192,7 +192,7 @@ def test_defaults_are_not_shared_mutable_state():
     with pytest.raises(dataclasses.FrozenInstanceError):
         cfg.bridge_port = 1  # frozen dataclass
     gcfg.check({"long_answers": {"platform": "matrix"}})
-    assert gcfg.DEFAULTS["long_answers"] == {"platform": "telegram"}
+    assert gcfg.DEFAULTS["long_answers"] == {}
 
 
 # --------------------------------------------------------------------------------------------

@@ -154,7 +154,8 @@ def test_pinned_hermes_builds_the_text_event_routes_it_and_applies_the_allowlist
     assert device_id == DEVICE_ID and error["body"]["code"] == "lane_unrouted" and "seq" not in error
     assert error["corr"] == "01JABCDEFGHJKMNPQRSTVWXYZ1" and TEXT not in json.dumps(error)
     assert result["verdicts"] == {"device": True, "other": False, "empty": False, "unset": False}, result["verdicts"]
-    # the hand-off guard first, hooked exactly once, then the eight status callbacks (T1.351c), none of them the guard
+    # the hand-off guard first, hooked exactly once, then the eight status callbacks (T1.351c), none of them the guard,
+    # then the reply channel's per-turn line (a second pre_llm_call callback)
     assert [name for name, _ in result["hooks"]] == [
         "pre_tool_call",
         "pre_llm_call",
@@ -165,5 +166,6 @@ def test_pinned_hermes_builds_the_text_event_routes_it_and_applies_the_allowlist
         "on_stream_start",
         "api_request_error",
         "post_api_request",
+        "pre_llm_call",
     ], result["hooks"]
-    assert [is_guard for _, is_guard in result["hooks"]] == [True] + [False] * 8, result["hooks"]
+    assert [is_guard for _, is_guard in result["hooks"]] == [True] + [False] * 9, result["hooks"]

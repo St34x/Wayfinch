@@ -73,7 +73,9 @@ class PrototypeScreenInstrumentedTest {
 
     private fun open(): PrototypeActivity {
         glasses.setState(GlassesTextState.CONNECTED)
-        ProtoProcess.install(ProtoController(link, ProtoGlasses({ glasses }, scope), dispatchers))
+        ProtoProcess.install(
+            ProtoController(link, ProtoGlasses({ glasses }, scope), dispatchers).also { it.replyPage = { true } },
+        )
         LinkService.startLink(target) // the screen has no link control (T1.345)
         val intent = Intent(target, PrototypeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return instrumentation.startActivitySync(intent) as PrototypeActivity

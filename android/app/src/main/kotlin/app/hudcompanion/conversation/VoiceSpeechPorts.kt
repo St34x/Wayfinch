@@ -2,6 +2,7 @@
 package app.hudcompanion.conversation
 
 import app.hudcompanion.audio.Lc3Decoder
+import app.hudcompanion.audio.Lc3Packets
 import app.hudcompanion.audio.stt.FillerFilter
 
 /**
@@ -42,6 +43,9 @@ internal interface SpeechStream {
 
     /** Keeps the stream open while no audio goes (Soniox `{"type":"keepalive"}`); false = it did not leave. */
     fun keepalive(): Boolean
+
+    /** A Soniox liveness ping with this id (`{"type":"ping","id":n}`); false = it did not leave. */
+    fun ping(id: Int): Boolean
 }
 
 /**
@@ -68,6 +72,33 @@ internal fun interface SpeechStreams {
 }
 
 /**
+ * The frame source of one turn (the seam of [RenewingSpeech]): one input packet in, its 16 kHz s16le mono PCM frames
+ * out, in order; a null frame could not be decoded (it is skipped and counted). [Lc3Frames] decodes the glasses' LC3
+ * packets; [PcmFrames] passes the phone microphone's PCM as it comes. Closed when the turn ends.
+ */
+internal interface SpeechFrames : AutoCloseable {
+    fun pcm(packet: ByteArray): List<ByteArray?>
+}
+
+/** The glasses' source: LC3 packets cut into frames and decoded by [decoder]. */
+internal class Lc3Frames(
+    private val decoder: Lc3Decoder,
+) : SpeechFrames {
+    private val packets = Lc3Packets()
+
+    override fun pcm(packet: ByteArray): List<ByteArray?> = packets.frames(packet).map(decoder::decode)
+
+    override fun close() = decoder.close()
+}
+
+/** The phone microphone's source: its reads already are PCM in the provider's format, so each passes as one frame. */
+internal object PcmFrames : SpeechFrames {
+    override fun pcm(packet: ByteArray): List<ByteArray?> = listOf(packet)
+
+    override fun close() = Unit
+}
+
+/**
  * What [RenewingSpeech] runs on: keys, streams, a fresh LC3 decoder per turn, and the session's [env] for the clock
  * (ms) and the trace sink.
  */
@@ -80,6 +111,9 @@ internal class SpeechPorts(
     val clock: () -> Long get() = env.clock
     val trace: (String) -> Unit get() = env.trace
 
+    /** The frame source of the next turn: the glasses' LC3 through [decoder] by default; null fails the turn. */
+    var frames: () -> SpeechFrames? = { decoder()?.let(::Lc3Frames) }
+
     /** A new key is asked for this long before the running stream's [SpeechKey.capMs] is reached. */
     var renewLeadMs: Long = RENEW_LEAD_MS
 
@@ -91,6 +125,12 @@ internal class SpeechPorts(
 
     /** While the gate holds audio back, a keepalive goes to the open stream this often (`voice.stt_keepalive_ms`). */
     val sttKeepaliveMs: Long get() = env.timing.sttKeepaliveMs
+
+    /** The ping interval of the open stream (`voice.stt_ping_ms`, 0 = off). */
+    val sttPingMs: Long get() = env.timing.sttPingMs
+
+    /** How many recoverable provider errors in a row renew the stream (`voice.stt_renew_limit`, 0 = no limit). */
+    val sttRenewLimit: Int get() = env.timing.sttRenewLimit
 
     companion object {
         /**

@@ -10,8 +10,10 @@ aborted). ``Connection.close(code)`` sends the close frame and aborts the transp
 started when the peer has not completed the close handshake. ``ConnectionTable`` holds the
 connections: ``admit`` replaces the device's old connection (closed with ``4409``, the new one is registered first, so
 a frame sent from then on goes only to the new one), ``close_device`` is what the revocation push (T1.63a) calls,
-``hold`` / ``lift`` the cut of every session on a bad registry file (T1.63c; admitted ones are closed meanwhile), and
-``close_all`` ends every connection with ``1001`` on shutdown. ``Connection.refused`` ends it with ``1008`` after a
+``hold`` / ``lift`` the cut of every session on a bad registry file (T1.63c; admitted ones are closed meanwhile),
+``close_regranted`` the cut of every session whose device the registry now grants other lanes than the connection
+was admitted with (``Connection.lanes``; closed ``4410``, the phone reconnects at once and gets a fresh ``welcome``),
+and ``close_all`` ends every connection with ``1001`` on shutdown. ``Connection.refused`` ends it with ``1008`` after a
 refused frame (T1.09b). ``UpgradeCap`` bounds the ``/ws`` upgrades in flight per
 key, the verified client-certificate fingerprint (T1.184c); a certificate over the cap is refused before any gate,
 registry or thread hop is touched, and other certificates are not affected.
@@ -22,7 +24,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 
 from aiohttp import web
@@ -31,7 +33,9 @@ _LOG = logging.getLogger(__name__)
 
 CLOSE_REPLACED = 4409
 CLOSE_REVOKED = 4403  # every close of a connection marked revoked (``revoke``), whatever started it
+CLOSE_RECONNECT = 4410  # reconnect now: the session's grant changed (not a revocation, the phone wipes nothing)
 CLOSE_GOING_AWAY = 1001
+_LANES_CHANGED = "lanes changed"  # the close reason of ``close_regranted`` (the phone reads the code only)
 CLOSE_POLICY = 1008  # a frame the connection refused (queue full or halted): the outbox replays it after a reconnect
 ABORT_AFTER_S = 0.5  # the transport is aborted this long after a close started, if the peer has not answered
 WRITE_TIMEOUT_S = 5.0  # a pong write that is not done by then (the peer does not read) aborts the connection
@@ -92,10 +96,13 @@ class UpgradeCap:
 
 
 class Connection:
-    """One device's WebSocket with its send queue and writer task; must be built on the running event loop."""
+    """One device's WebSocket with its send queue and writer task; must be built on the running event loop. ``lanes``:
+    the granted lanes the device was admitted with (its ``welcome`` carries them)."""
 
-    def __init__(self, device_id: str, ws: web.WebSocketResponse, transport: asyncio.Transport | None) -> None:
-        self.device_id, self.ws = device_id, ws
+    def __init__(
+        self, device_id: str, ws: web.WebSocketResponse, transport: asyncio.Transport | None, lanes: Iterable[str] = ()
+    ) -> None:
+        self.device_id, self.ws, self.lanes = device_id, ws, frozenset(lanes)
         self._transport = transport
         self._queue: asyncio.Queue[str] = asyncio.Queue(QUEUE_MAX)
         self._halted = self._closing = False
@@ -203,8 +210,9 @@ class Connection:
         self.revoked = True
         self.halt()
 
-    async def close(self, code: int) -> None:
-        """``stop``, then the close frame (``4403`` on a revoked connection, whatever *code*); the transport is
+    async def close(self, code: int, reason: str = "") -> None:
+        """``stop``, then the close frame (``4403`` on a revoked connection, whatever *code*, and then without the
+        ASCII *reason*); the transport is
         aborted ``ABORT_AFTER_S`` after this started. A second call waits for the first to end (a handler must not
         return before the first close frame is written). The code is chosen by the closer task when it writes the
         frame (``_close_frame``), so a ``revoke`` that lands at any point before that write makes it ``4403``."""
@@ -218,16 +226,21 @@ class Connection:
             loop = asyncio.get_running_loop()
             loop.call_later(ABORT_AFTER_S, self._abort)  # harmless on a transport that is closed by then
             await self.stop()
-            self._closer = loop.create_task(self._close_frame(code), name="glasses-ws-closer")
+            self._closer = loop.create_task(self._close_frame(code, reason), name="glasses-ws-closer")
             self._closer.add_done_callback(_retrieved)
             await asyncio.wait((self._closer,), timeout=ABORT_AFTER_S)  # a peer that never answers: the timer aborts
         finally:
             self._ended.set()
 
-    async def _close_frame(self, code: int) -> bool:
-        """The close frame: ``4403`` when revoked by now, else *code*. The choice and the write are one step of this
-        task (aiohttp writes a control frame with no await before it), so no flip can land between them."""
-        return await self.ws.close(code=CLOSE_REVOKED if self.revoked else code)
+    async def _close_frame(self, code: int, reason: str = "") -> bool:
+        """The close frame: ``4403`` when revoked by now, else *code* (with *reason* when one is given). The choice and
+        the write are one step of this task (aiohttp writes a control frame with no await before it), so no flip can
+        land between them."""
+        if self.revoked:
+            return await self.ws.close(code=CLOSE_REVOKED)
+        if reason:
+            return await self.ws.close(code=code, message=reason.encode("ascii"))
+        return await self.ws.close(code=code)
 
     def _abort(self) -> None:
         if self._transport is not None:
@@ -292,6 +305,24 @@ class ConnectionTable:
             return False
         await conn.close(code)
         return True
+
+    async def close_regranted(self, granted: Mapping[str, frozenset[str]]) -> int:
+        """Close ``4410`` (reason ``lanes changed``) every live connection whose device *granted* maps to another lane
+        set than the one the connection was admitted with: the phone reconnects at once, and the new ``welcome``
+        carries the new lanes and agents. A device *granted* does not name, and a revoked connection (the ``4403``
+        cut's), is left alone; each connection is compared with its own lanes, so one that already reconnected with
+        the new lanes stays. One INFO line per closed connection (device id, old and new lane count); the count."""
+        stale = [
+            conn
+            for conn in self._by_device.values()
+            if not conn.revoked and conn.device_id in granted and conn.lanes != granted[conn.device_id]
+        ]
+        for conn in stale:
+            del self._by_device[conn.device_id]
+            old, new = len(conn.lanes), len(granted[conn.device_id])
+            _LOG.info("glasses ws: lanes changed, closed 4410 (deviceId=%s lanes=%d->%d)", conn.device_id, old, new)
+        await asyncio.gather(*(conn.close(CLOSE_RECONNECT, _LANES_CHANGED) for conn in stale))
+        return len(stale)
 
     def hold(self, code: int) -> list[Connection]:
         """Take every connection out of the table (returned: the caller closes them with *code*) and close every one

@@ -89,6 +89,7 @@ internal class ConversationRig {
                     onChange()
                 }
             },
+            ConversationVoice(replyPage = { true }), // these tests watch every typed answer reach the owner
         )
 
     val entries: List<ConversationEntry> get() = store.value.entries

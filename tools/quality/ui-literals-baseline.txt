@@ -28,8 +28,8 @@ android/app/src/main/kotlin/app/hudcompanion/ui/home/QuickRowPlanner.kt::view-li
 android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitGeometry.kt::view-literal:1 # DS-14
 
 # DS-23 theme loader: KitColours and KitGeometry answer from the resolved theme
-android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitColours.kt::theme-bypass:26 # DS-23
-android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitGeometry.kt::theme-bypass:85 # DS-23
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitColours.kt::theme-bypass:30 # DS-23
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/KitGeometry.kt::theme-bypass:84 # DS-23
 
 # DS-24 every kit and screen value through KitStyle
 android/app/src/debug/kotlin/app/hudcompanion/debug/DiagnosticModel.kt::theme-bypass:8 # DS-24
@@ -53,7 +53,7 @@ android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Banner.kt::theme-bypass
 android/shell/src/main/kotlin/app/hudcompanion/shell/kit/BottomBar.kt::theme-bypass:3 # DS-24
 android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Buttons.kt::theme-bypass:5 # DS-24
 android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Card.kt::theme-bypass:2 # DS-24
-android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Field.kt::theme-bypass:12 # DS-24
+android/shell/src/main/kotlin/app/hudcompanion/shell/kit/Field.kt::theme-bypass:11 # DS-24
 android/shell/src/main/kotlin/app/hudcompanion/shell/kit/GlyphShape.kt::theme-bypass:2 # DS-24
 android/shell/src/main/kotlin/app/hudcompanion/shell/kit/HomeTile.kt::theme-bypass:6 # DS-24
 android/shell/src/main/kotlin/app/hudcompanion/shell/kit/HomeTile.kt::view-literal:1 # DS-24

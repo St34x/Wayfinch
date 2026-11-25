@@ -24,6 +24,7 @@ from outbox_session_helpers import hello, revoked_ids, rig, served, until_pong
 from revoked_ids_helpers import REVOKED, FakeFile, X, Y, settled
 from server_auth_helpers import new_fingerprints
 
+from glasses import revoked_ids as revoked_ids_module
 from glasses.revoked_ids import ReadPending, RegistryUnread, RevokedIds
 
 import test_adapter
@@ -212,3 +213,80 @@ def test_a_slow_read_holds_the_frame_that_met_it_and_runs_on_the_checks_own_work
     held, gap, types = asyncio.run(asyncio.wait_for(main(), 30))
     assert len(r.adapter.handed_on) == 1 and 0.9 <= held < 2.0 and gap < 0.1 and types == ["pong"]
     assert len(readers) == 2 and all(name.startswith("glasses-revoked-ids") for name in readers)
+
+
+def test_granted_answers_the_lanes_of_the_current_version_only_and_never_a_revoked_or_unlisted_device(tmp_path):
+    f = FakeFile(tmp_path / "devices.json")
+    ids = RevokedIds(f.path, f.read)
+
+    async def _main() -> list[frozenset[str] | None]:
+        await ids.load()
+        loaded = [ids.granted(X), ids.granted(Y), ids.granted("3333333333333333")]
+        f.devices = [Dev(X, revoked_at=REVOKED), Dev(Y, lanes=("work", "alpha"))]
+        f.write()
+        unread = ids.granted(Y)  # the file changed and is not read yet: no answer from the old read
+        with pytest.raises(ReadPending):
+            ids.is_revoked(Y)
+        pending = ids.granted(Y)
+        await settled(ids)
+        return [*loaded, unread, pending, ids.granted(Y)]
+
+    assert asyncio.run(_main()) == [None, frozenset({"work"}), None, None, None, frozenset({"work", "alpha"})]
+
+
+def test_granted_answers_nothing_while_a_failed_read_holds_even_with_the_stat_back_at_the_version_read(
+    tmp_path, monkeypatch
+):
+    f = FakeFile(tmp_path / "devices.json")
+    ids = RevokedIds(f.path, f.read)
+    stat = revoked_ids_module._key
+
+    async def _main() -> tuple[frozenset[str] | None, bool, frozenset[str] | None]:
+        await ids.load()
+        before = ids.granted(Y)
+        monkeypatch.setattr(revoked_ids_module, "_key", lambda _path: None)  # the file cannot be stat'ed
+        with pytest.raises(ReadPending):
+            ids.is_revoked(Y)
+        await settled(ids)  # a read without a version is never taken as read: the failure holds
+        monkeypatch.setattr(revoked_ids_module, "_key", stat)  # the stat is back at the version read last
+        return before, ids._failed is not None, ids.granted(Y)
+
+    assert asyncio.run(_main()) == (frozenset({"work"}), True, None)
+
+
+def test_a_failed_read_neither_answers_lanes_nor_hands_any_to_the_lanes_refresh(tmp_path):
+    f = FakeFile(tmp_path / "devices.json")
+    ids = RevokedIds(f.path, f.read)
+    handed: list[dict[str, frozenset[str]]] = []
+
+    async def _regrant(granted: dict[str, frozenset[str]]) -> int:
+        handed.append(dict(granted))
+        return 0
+
+    async def _no_close(_device_id: str, _code: int) -> bool:
+        return False
+
+    async def _until(done: Any) -> None:
+        deadline = time.monotonic() + 3
+        while not done() and time.monotonic() < deadline:
+            await asyncio.sleep(0.01)
+
+    async def _main() -> tuple[frozenset[str] | None, list[dict[str, frozenset[str]]], frozenset[str] | None]:
+        await ids.load()
+        ids.bind(_no_close, lambda _id: None)
+        ids.watch_lanes(_regrant)
+        try:
+            f.devices, f.error = [Dev(X, revoked_at=REVOKED), Dev(Y, lanes=("work", "alpha"))], True
+            f.write()
+            await _until(lambda: ids._failed is not None)
+            during, handed_during = ids.granted(Y), list(handed)
+            f.error = False
+            f.write()
+            await _until(lambda: handed)
+            return during, handed_during, ids.granted(Y)
+        finally:
+            ids.close()
+
+    during, handed_during, after = asyncio.run(asyncio.wait_for(_main(), 30))
+    assert during is None and handed_during == [] and after == frozenset({"work", "alpha"})
+    assert handed == [{Y: frozenset({"work", "alpha"})}]  # X is revoked: never in the map

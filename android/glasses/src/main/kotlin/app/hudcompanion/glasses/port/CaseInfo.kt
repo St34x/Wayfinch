@@ -8,7 +8,8 @@ package app.hudcompanion.glasses.port
  * `BleProtocol.kt:1685-1708`, GPL-3.0, read only). The right temple pushes one on every change while docked. proto3
  * leaves a zero field out, so a left-out flag is 0.
  *
- * @property caseBattery the case's own charge 0..100 (soc); null when the frame left it out (no level yet).
+ * @property caseBattery the case's own charge 0..100 (soc). proto3 leaves a zero soc out, so a frame that reports
+ *   [inCase] without soc is 0; null = no reading (not reported in the case and no soc, or a soc above 100).
  * @property charging chargeStatus != 0 (Faceclaw: the case itself on USB). The glasses' own charging is settings field
  *   13, [GlassesEvent.Battery.charging].
  * @property lidRaw lidStatus as sent (0 when left out). Its meaning is NOT settled: 1 = open (even-g2-protocol,

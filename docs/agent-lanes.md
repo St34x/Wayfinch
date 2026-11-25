@@ -36,6 +36,8 @@ the lane name) and a short description (`about`, 1-120 characters), one line eac
 keys are lane names, each one of `lanes` (any lane name while `lanes` is `[]`). The config check refuses anything else
 and names the key, never the value. The plugin sends them as `name` and `about` on the `welcome.agents` item of each
 lane a phone holds (step 4), to phones that send `hello.protocol` 2; a lane the phone does not hold is never sent.
+A change of the config `lanes` or `agents.name` / `agents.about` is not applied live: the plugin reads them when the
+gateway starts, so restart the gateway (it closes every session `1001`, and the phone reconnects with a new `welcome`).
 
 ## 2. Gateway: one route per lane (same file)
 
@@ -95,7 +97,10 @@ holding `*` at its next connect, with no step on the phone. A lane that is not i
 
 Changing a phone's lanes is the host admin's operation on the signer (outside this repository): the signer stores the
 new list for the device, for example `["*"]`, and publishes the registry again. No re-enrolment and no new key are
-needed; the new lanes apply from the phone's next connect.
+needed. With the plugin setting `lanes_live_refresh` on (the default) an open session whose granted lanes changed is
+closed `4410` within about a second of the new file (one INFO line with the device id and the old and new lane count),
+and the phone reconnects at once and shows the new lanes and agents without being touched; with it off the new lanes
+apply from the phone's next connect.
 
 ## 5. Check and restart
 

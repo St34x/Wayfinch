@@ -99,6 +99,13 @@ public interface GlassesPort {
      * frame (the driver clamps to 0..60), then one settings read; true only when both frames passed the gate.
      */
     public fun setHeadUpAngle(degrees: Int): Boolean = false
+
+    /**
+     * NOTIF-COUNT: one settings read (`0x09:2`) alone, so [settings] shows what the glasses hold now (their unread
+     * count changes with no push of theirs); no value is written. True only when the link is up and the read frame
+     * passed the gate; this default refuses.
+     */
+    public fun refreshSettings(): Boolean = false
 }
 
 /** What the glasses did, as the dashboard needs it. */

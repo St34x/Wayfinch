@@ -35,6 +35,14 @@ public object SonioxProtocol {
      */
     public fun keepaliveMessage(): String = "{" + text(SonioxFields.TYPE, SonioxFields.TYPE_KEEPALIVE) + "}"
 
+    /**
+     * The liveness probe of a stream (docs.soniox.com/stt/rt/stream-reconnect, read in the research of 2026-11-24):
+     * `{"type":"ping","id":n}`; the provider answers with a pong carrying the same id. Any frame it sends back proves
+     * the socket alive, so the caller never has to parse the pong.
+     */
+    public fun pingMessage(id: Int): String =
+        "{" + text(SonioxFields.TYPE, SonioxFields.TYPE_PING) + "," + raw(SonioxFields.ID, id) + "}"
+
     private fun text(
         name: String,
         value: String,

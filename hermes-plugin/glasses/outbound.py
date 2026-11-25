@@ -14,18 +14,26 @@
   makes it ``delta``/false for a part
   before the last; ``with_agent`` adds the optional ``agent`` name) and the ``error`` ``outbox_overflow`` frames, both
   with ``seq``.
+* Reply channel (``glasses.reply_delivery``): ``channel_text`` fills a ``reply_channel.*_text`` template with the
+  channel's label; ``long_ref`` / ``with_long_ref`` make the stub of an answer forwarded to another channel
+  (``longRef`` ``{id, channel, profile, status sent}``, ``fullText`` only for ``app_copy`` ``full``, at most
+  ``FULL_TEXT_BUDGET`` bytes, ``truncated`` true when cut; the stub text at most ``STUB_BUDGET`` bytes);
+  ``as_system_notice`` makes the ``notice`` ``system`` frame of a forward that failed.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Protocol
+from typing import Protocol, cast
 
 from .config_core import PLATFORM_NAME, GlassesConfig
+from .envelope_rules import MSG_OUT_TEXT_WITH_LONGREF
 from .envelope_text import cut_utf8
-from .generated.protocol_types import ErrorBody, ErrorFrame, MsgOutFrame
+from .generated.protocol_types import ErrorBody, ErrorFrame, MsgOutBody, MsgOutFrame, MsgOutLongRef
 
 TEXT_BUDGET = 2048  # bytes of msg.out text (protocol/README.md; envelope.schema.json maxBytes)
+STUB_BUDGET = MSG_OUT_TEXT_WITH_LONGREF  # 512 bytes of msg.out text beside a longRef (envelope.schema.json)
+FULL_TEXT_BUDGET = 4096  # bytes of msg.out.longRef.fullText (envelope_rules.BYTE_LIMITS; envelope.schema.json)
 ELLIPSIS = "\u2026"
 BAD_CHAT = "glasses: chat_id must be glasses:<lane> with a configured lane"
 NO_RECIPIENT = "glasses: no enrolled device holds this lane"
@@ -122,6 +130,44 @@ def with_agent(frame: MsgOutFrame, agent: str | None) -> MsgOutFrame:
     if agent is not None:
         frame["body"] = {**frame["body"], "agent": agent}
     return frame
+
+
+def channel_text(template: str, channel: str, budget: int = TEXT_BUDGET) -> str:
+    """A reply-channel text for the app (``reply_channel.stub_text`` / ``failed_text``): *template* with
+    ``{channel}`` = the channel's label, cut to *budget* UTF-8 bytes on a code-point boundary (the frame's bound)."""
+    return cut_utf8(template.replace("{channel}", channel).encode("utf-8", "replace").decode("utf-8"), budget)
+
+
+def long_ref(ref: tuple[str, str, str], content: str | None) -> MsgOutLongRef:
+    """``msg.out.longRef`` ``{id, channel, profile, status sent}`` for *ref* ``(id, channel, profile)``; with
+    *content* (``reply_channel.app_copy`` ``full``) also ``fullText``, cut to ``FULL_TEXT_BUDGET`` bytes on a code-point
+    boundary with ``truncated`` true when it was cut."""
+    out: MsgOutLongRef = {"id": ref[0], "channel": ref[1], "profile": ref[2], "status": "sent"}
+    if content is not None:
+        whole = content.encode("utf-8", "replace").decode("utf-8")
+        out["fullText"] = cut_utf8(whole, FULL_TEXT_BUDGET)
+        if out["fullText"] != whole:
+            out["truncated"] = True
+    return out
+
+
+def _body_before_agent(frame: MsgOutFrame, extra: dict[str, object]) -> MsgOutFrame:
+    """*frame* with *extra* keys added to its body in front of ``agent``, which stays the last key (``lane_agents``)."""
+    body = {key: value for key, value in frame["body"].items() if key != "agent"}
+    agent = {"agent": frame["body"]["agent"]} if "agent" in frame["body"] else {}
+    frame["body"] = cast(MsgOutBody, {**body, **extra, **agent})
+    return frame
+
+
+def with_long_ref(frame: MsgOutFrame, ref: MsgOutLongRef) -> MsgOutFrame:
+    """The stub of an answer forwarded to another channel: the frame with ``longRef``."""
+    return _body_before_agent(frame, {"longRef": ref})
+
+
+def as_system_notice(frame: MsgOutFrame) -> MsgOutFrame:
+    """The frame as ``kind`` ``notice`` with ``notice.kind`` ``system`` (a forward that failed)."""
+    frame["body"] = {**frame["body"], "kind": "notice"}
+    return _body_before_agent(frame, {"notice": {"kind": "system"}})
 
 
 def overflow_error(header: tuple[int, str, str]) -> ErrorFrame:

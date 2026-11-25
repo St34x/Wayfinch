@@ -88,11 +88,19 @@ class DebugOnlyRulesTest {
         assertTrue(pathProblems(root).isNotEmpty(), "the cache root passed")
     }
 
+    // the release APK has one provider, the received files subclass (SAT-ATT-19); the androidx class itself, the log
+    // export's, stays debug only
+    private fun debugLeaks(merged: String): List<String> =
+        listOf("AboutActivity", "StartActivity", "logexport", "\"androidx.core.content.FileProvider\"")
+            .filter { it in merged }
+
     @Test
     fun `the release manifest and the main sources hold nothing of the debug screens`() {
         val merged = mergedManifest()
-        val leaks = listOf("AboutActivity", "StartActivity", "logexport", "FileProvider").filter { it in merged }
-        assertEquals(emptyList<String>(), leaks, "debug component in the release manifest")
+        assertEquals(emptyList<String>(), debugLeaks(merged), "debug component in the release manifest")
+        val androidx = "<provider android:name=\"androidx.core.content.FileProvider\" /></application>"
+        val planted = merged.plant("</application>", androidx)
+        assertTrue(debugLeaks(planted).isNotEmpty(), "the androidx FileProvider in the release manifest passed")
         val main = File(androidRoot, "app/src/main").walkTopDown().filter { it.isFile }
         assertFalse(main.any { "app.hudcompanion.debug" in it.readText() }, "src/main refers to src/debug")
     }

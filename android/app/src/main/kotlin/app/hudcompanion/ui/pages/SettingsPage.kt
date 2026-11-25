@@ -22,7 +22,8 @@ import app.hudcompanion.ui.PageId
 /**
  * PS-40 Settings, a top-level page (the bottom bar below it): the tree of the design settings sub-pages section 2,
  * frame F1. Sections Glasses (Glasses, Display, Notifications with its On / Off), Assistant
- * (Voice), Phone (Weather and units, Background)
+ * (Voice, then Replies: RC-3b, the value is where agent answers go, disabled while the link has no `reply.channel`),
+ * Phone (Weather and units, Background)
  * and About (About with the version), chevron rows with no icon (operator 2026-11-17), each opening its own page
  * through [open]. Every control that used to sit here lives on its page now: Auto brightness on Display, the App icon
  * badge on Background, the weather rows on Weather and units, the debug entry under About > Developer tools. The
@@ -39,12 +40,14 @@ internal object SettingsPage {
             it.addSettings(sections(context, style, settingsStore(context), open))
         }
 
-    /** The sections of the page, as data. */
+    /** The sections of the page, as data; [replies] is the model of the Replies row (a test passes its own). */
+    @Suppress("LongParameterList") // reason: the Replies model seam, the instrumented class passes its own
     internal fun sections(
         context: Context,
         style: KitStyle,
         store: SettingsStore,
         open: (PageId) -> Unit,
+        replies: RepliesModel = RepliesRow.of(context),
     ): List<SettingsSection> {
         val page = { title: Int, to: PageId -> chevronRow(context, style, context.getString(title)) { open(to) } }
         return listOf(
@@ -57,7 +60,7 @@ internal object SettingsPage {
                 header = context.getString(R.string.app_settings_section_glasses),
             ),
             SettingsSection(
-                listOf(page(R.string.app_settings_voice, PageId.VOICE)),
+                listOf(page(R.string.app_settings_voice, PageId.VOICE)) + RepliesRow.build(context, style, replies),
                 header = context.getString(R.string.app_settings_section_assistant),
             ),
             SettingsSection(

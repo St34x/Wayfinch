@@ -124,7 +124,7 @@ class KitFieldInstrumentedTest {
             val field = activity.field("Empty field")
             val style = KitStyle(activity)
             KitChecks.pixelIs(field.input, 0.5f, 28f, style.outline)
-            KitChecks.pixelIs(field.input, 1.5f, 28f, style.background)
+            KitChecks.pixelIs(field.input, 1.5f, 28f, style.surface) // inside the edge: the field's surface fill
         }
 
     @Test

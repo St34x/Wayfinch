@@ -63,7 +63,7 @@ internal class ForgetScreenRig {
             GlassesReconnect(System::currentTimeMillis, ScopeTimer(scope), GlassesWish(target)) { glasses.attempt() }
         glasses = ProtoGlasses({ FakeGlassesText().also { adapters += it } }, scope, policy)
         val dispatchers = ProtoDispatchers(Dispatchers.Main, Dispatchers.Default)
-        ProtoProcess.install(ProtoController(Link(), glasses, dispatchers))
+        ProtoProcess.install(ProtoController(Link(), glasses, dispatchers).also { it.replyPage = { true } })
         LinkService.startLink(target)
         val intent = Intent(target, PrototypeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return instrumentation.startActivitySync(intent) as PrototypeActivity

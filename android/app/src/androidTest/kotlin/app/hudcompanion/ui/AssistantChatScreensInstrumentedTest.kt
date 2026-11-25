@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import app.hudcompanion.R
 import app.hudcompanion.conformance.DisplayRig
 import app.hudcompanion.conformance.ScreenConformance
 import app.hudcompanion.conformance.Viewport
@@ -18,6 +19,7 @@ import app.hudcompanion.conversation.ChatView
 import app.hudcompanion.conversation.ConversationState
 import app.hudcompanion.hermeslink.link.LinkStatus
 import app.hudcompanion.kit.all
+import app.hudcompanion.kit.allViews
 import app.hudcompanion.shell.kit.KitAgentChip
 import app.hudcompanion.shell.kit.KitField
 import app.hudcompanion.shell.kit.KitStyle
@@ -123,6 +125,12 @@ class AssistantChatScreensInstrumentedTest {
 
     private fun field(activity: ShellActivity): KitField = content(activity).all<KitField>().single()
 
+    /** Send, as the composer exposes it: the child of the field's trailing container named `Send` (DICT-3). */
+    private fun send(entry: KitField): View {
+        val name = rig.target.getString(R.string.app_assistant_send)
+        return checkNotNull(entry.trailing).allViews().single { it.contentDescription?.toString() == name }
+    }
+
     private fun content(activity: ShellActivity): View = activity.findViewById(android.R.id.content)
 
     private fun shot(
@@ -188,8 +196,10 @@ class AssistantChatScreensInstrumentedTest {
         rig.onMain {
             assertEquals("Agent, assistant, 1 of 5", picker.contentDescription.toString())
             assertTrue(picker.isFocusable)
-            assertEquals(entry.input.id, picker.accessibilityTraversalAfter)
-            assertEquals(picker.id, entry.trailing?.accessibilityTraversalAfter)
+            val expand = checkNotNull(entry.expand) // the expand glyph follows the field, the chip follows it
+            assertEquals(entry.input.id, expand.accessibilityTraversalAfter)
+            assertEquals(expand.id, picker.accessibilityTraversalAfter)
+            assertEquals(picker.id, send(entry).accessibilityTraversalAfter)
             val list = content(activity).all<PageFrame>().single().scroll
             val listBottom = IntArray(2).also(list::getLocationInWindow)[1] + list.height
             val band = IntArray(2).also(picker::getLocationInWindow)[1]
@@ -208,7 +218,7 @@ class AssistantChatScreensInstrumentedTest {
         assertEquals("Agent, work, 3 of 5", rig.onMain { picker.contentDescription.toString() })
         val entry = field(activity)
         rig.onMain { entry.input.setText(TYPED) }
-        rig.onMain { entry.trailing?.performClick() }
+        rig.onMain { send(entry).performClick() }
         rig.settle()
         assertEquals(listOf(TYPED to ChatFilter.Agent("work")), owner.sent)
         assertEquals("", rig.onMain { entry.value })
@@ -226,8 +236,8 @@ class AssistantChatScreensInstrumentedTest {
         val entry = field(activity)
         rig.onMain { entry.input.setText(TYPED) }
         rig.onMain {
-            assertFalse(checkNotNull(entry.trailing).isEnabled)
-            entry.trailing?.performClick()
+            assertFalse(send(entry).isEnabled)
+            send(entry).performClick()
         }
         assertTrue(owner.sent.isEmpty())
     }

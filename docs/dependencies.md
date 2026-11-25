@@ -37,6 +37,15 @@ build the platform and logs `Platform 'Glasses' requirements not met (<install h
 is imported by the test platform under `tools/test-hermes/`, which runs in the test Hermes venv
 ([test-hermes.md](test-hermes.md)).
 
+**Brotli in the Hermes venv.** aiohttp decodes a request body sent with `Content-Encoding: br` with `brotlicffi` (or,
+without it, Google's `Brotli`) before a handler reads it, so the `/enroll` body reaches that decoder before any device
+certificate is checked. brotlicffi before 1.2.1.0 has an out-of-bounds write in that decoder (GHSA-9v8h-qqgm-4m35);
+the test-Hermes constraints pin brotlicffi 1.2.1.0 (MIT) for that reason, one step above the `pip freeze` of the
+pinned Hermes. What a fresh install needs: following [test-hermes.md](test-hermes.md) or `tools/lab/clean-install.sh`
+gives that pin; a host that installs Hermes its own way owns its venv (the plugin installs nothing) and checks it with
+`<hermes venv>/bin/python -m pip show brotlicffi Brotli`: brotlicffi 1.2.1.0 or later and Brotli 1.2.1 or later (the
+same advisory covers both), or neither module (aiohttp then refuses `br` bodies).
+
 **dev** = test and quality tools only, never imported by shipped code and never installed into the Hermes venv.
 
 | Name | Version | Licence | Scope | Why | Alternative rejected |
@@ -131,6 +140,8 @@ covers the Python pins only). Versions: `android/gradle/libs.versions.toml`. Sco
 | kotlinx-coroutines (`-android`, `-core`, `-core-jvm`, `-bom`) | 1.10.2 | Apache-2.0 (not verified against the artifact) | runtime | Coroutines for `:app`, `:hermeslink`, `:glasses`, `:shell` and `:third_party:g2-driver` (the vendored `G2.kt` imports `kotlinx.coroutines`) | RxJava, plain threads — callback code without structured cancellation |
 | kotlin-stdlib-common, kotlin-stdlib-jdk7, kotlin-stdlib-jdk8 | 2.2.10, 1.9.10, 1.9.10 | Apache-2.0 (not verified against the artifact) | runtime | Transitive in the `:app` release runtime classpath (since Kotlin 1.8 the jdk7/jdk8 artifacts only forward to `kotlin-stdlib`); `org.jetbrains:annotations` there is 23.0.0 | None: pulled in by the OkHttp and kotlinx closures |
 | OkHttp | 4.12.0 | Apache-2.0 (not verified against the artifact) | runtime | The phone's HTTP and WebSocket client in `:hermeslink` (enrolment POST, `/ws` session; certificate pinning to the CA set lives in T1.24a) | `HttpURLConnection` — no WebSocket client and no certificate-pinning hooks |
+| Markwon core (`io.noties.markwon:core`) | 4.6.2 | Apache-2.0 (its POM, read on the build host) | runtime | Renders Markdown in the Assistant chat messages (bold, italics, lists, code, links) in the existing TextViews of `:app` (`implementation`); core only, no image, HTML or linkify module; links only `https` and only on a tap, no image is fetched, raw HTML is not interpreted (operator decision 2026-11-21); latest stable release on Maven Central when pinned; it ships as an AAR inside the app APK | Our own Markdown parser (a second parser to maintain); `Html.fromHtml` (renders raw HTML) |
+| commonmark-java (`com.atlassian.commonmark:commonmark`) | 0.13.0 | BSD-2-Clause (the project's published licence; the resolved POMs state none and the jar carries no licence file, so not verified against the artifact) | runtime | Transitive of Markwon core: the CommonMark parser; `com.atlassian.commonmark:commonmark-parent`, `com.atlassian.pom:base-pom` and `central-pom` (5.0.13) are parent POMs only and hold no code | None: required by Markwon core |
 | Okio (`okio`, `okio-jvm`) | 3.6.0 | Apache-2.0 (not verified against the artifact) | runtime | Transitive of OkHttp 4.12.0 (I/O buffers) | None: OkHttp requires it |
 | Small transitive libraries (`listenablefuture` 1.0, `org.jspecify:jspecify` 1.0.0, `org.jetbrains:annotations` 23.0.0) | as listed | Apache-2.0 (not verified against the artifact) | runtime | Annotation and interface artifacts pulled in by AndroidX and Compose; `jspecify` and `listenablefuture` appear in the `:shell` lock file (`javax.inject` 1 remains only in the lint tool's build classpath) | None: pulled in by the rows above |
 | MockWebServer, okhttp-tls | 4.12.0 | Apache-2.0 (not verified against the artifact) | test | Local HTTPS/WebSocket server and test certificates for the `:hermeslink` and `:app` tests (`testImplementation` and `androidTestImplementation` only, never shipped) | A hand-written fake server — no TLS test certificates |

@@ -21,7 +21,7 @@ public const val KIND_OPEN: String = "todo.open"
 /**
  * The manifest (SAT-DT-264-04): no host, no permission (the system's next-alarm read needs none), the clock as the one
  * broker read (due lines), the card surface (`widget`, `main` region) and two short glances. The store and the next
- * alarm are the module's own reads, named in the privacy note.
+ * alarm are the module's own reads (no privacy note text: the operator had it removed on 2026-11-23).
  */
 public val TODO_MANIFEST: ModuleManifest =
     ModuleManifest(
@@ -35,7 +35,6 @@ public val TODO_MANIFEST: ModuleManifest =
         readReasonKeys = mapOf(BrokerIds.CLOCK to "module_todo_reason_clock"),
         regions = listOf(Region.MAIN),
         batteryClass = BatteryClass.EVENT,
-        privacyNoteKey = "module_todo_privacy",
         glances =
             listOf(
                 GlanceSpec(KIND_ALARM, GlanceClass.SHORT, "module_todo_glance_alarm"),

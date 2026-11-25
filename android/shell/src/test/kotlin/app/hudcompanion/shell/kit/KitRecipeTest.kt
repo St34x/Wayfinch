@@ -99,6 +99,24 @@ class KitRecipeTest {
     }
 
     @Test
+    fun `the chat composer edge is 1 dp muted when focused and 1 dp composer outline at rest, error unchanged`() {
+        for (night in listOf(false, true)) {
+            val rest = fieldEdge(focused = false, hasError = false, night = night, composer = true)
+            assertEquals(FieldEdge(1, KitColours.of(Role.COMPOSER_OUTLINE, night)), rest)
+            val focus = fieldEdge(focused = true, hasError = false, night = night, composer = true)
+            assertEquals(FieldEdge(1, KitColours.of(Role.MUTED, night)), focus)
+            val error = fieldEdge(focused = true, hasError = true, night = night, composer = true)
+            assertEquals(FieldEdge(2, KitColours.of(Role.CRITICAL, night)), error)
+            assertEquals(error, fieldEdge(focused = false, hasError = true, night = night))
+            // any other field keeps the design system's edges
+            assertEquals(FieldEdge(1, KitColours.of(Role.OUTLINE, night)), fieldEdge(false, false, night))
+            assertEquals(FieldEdge(2, KitColours.of(Role.ACCENT, night)), fieldEdge(true, false, night))
+        }
+        assertEquals(0xFF797876.toInt(), KitColours.of(Role.COMPOSER_OUTLINE, night = true))
+        assertEquals(0xFF888888.toInt(), KitColours.of(Role.COMPOSER_OUTLINE, night = false))
+    }
+
+    @Test
     fun `AC-04 the label floats once the field is focused or filled`() {
         assertFalse(labelFloats(focused = false, value = ""))
         assertTrue(labelFloats(focused = true, value = ""))

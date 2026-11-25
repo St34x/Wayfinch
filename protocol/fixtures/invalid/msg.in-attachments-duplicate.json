@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "msg.in",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "text": "look",
+    "origin": "typed",
+    "attachments": [
+      {
+        "fileId": "01JABCDEFGHJKMNPQRSTVWXYZ1"
+      },
+      {
+        "fileId": "01JABCDEFGHJKMNPQRSTVWXYZ1"
+      }
+    ]
+  }
+}

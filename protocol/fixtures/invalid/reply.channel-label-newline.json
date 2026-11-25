@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "reply.channel",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "current": "glasses",
+    "channels": [
+      {
+        "platform": "telegram",
+        "label": "Tele\ngram"
+      }
+    ]
+  }
+}

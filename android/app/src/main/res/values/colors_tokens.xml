@@ -17,6 +17,8 @@
     <color name="token_critical">#C62828</color> <!-- ui-literal-ok: mirrors Color.Phone.CRITICAL, pinned by ThemeColoursMatchTokensTest -->
     <color name="token_attention">#FFF176</color> <!-- ui-literal-ok: mirrors Color.Phone.ATTENTION, pinned by ThemeColoursMatchTokensTest -->
     <color name="token_icon_tint">#111111</color> <!-- ui-literal-ok: mirrors Color.Phone.ICON_TINT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_composer_outline">#888888</color> <!-- ui-literal-ok: mirrors Color.Phone.COMPOSER_OUTLINE, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_composer_icon">#444444</color> <!-- ui-literal-ok: mirrors Color.Phone.COMPOSER_ICON, pinned by ThemeColoursMatchTokensTest -->
     <color name="token_surface_well">#FFFFFF</color> <!-- ui-literal-ok: mirrors Color.Phone.SURFACE_WELL, pinned by ThemeColoursMatchTokensTest -->
     <color name="token_slider_fill">#8F8F8F</color> <!-- ui-literal-ok: mirrors Color.Phone.SLIDER_FILL, pinned by ThemeColoursMatchTokensTest -->
 </resources>

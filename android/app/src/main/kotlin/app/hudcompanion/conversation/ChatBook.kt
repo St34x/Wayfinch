@@ -4,7 +4,7 @@ package app.hudcompanion.conversation
 /**
  * One `msg.out` part as the chat takes it: the envelope [id] (null only from a caller without one), the `corr` of the
  * question it answers, the [lane] of its `chatId`, the [agent] name label already resolved ([ChatNames.label]), the
- * part's [text], whether it is the [final] part, and its envelope time.
+ * part's [text], whether it is the [final] part, its envelope time and the agent's [file] (`msg.out.file`), if any.
  */
 @Suppress("LongParameterList") // reason: one msg.out part as the wire carries it, plus the resolved label and time
 internal class ChatPart(
@@ -15,6 +15,7 @@ internal class ChatPart(
     val text: String,
     val final: Boolean,
     val time: Long,
+    val file: ChatFile? = null,
 ) {
     override fun toString(): String = "ChatPart(id=$id, lane=$lane, final=$final)" // never the text
 }
@@ -100,6 +101,7 @@ internal data class ChatBook(
                 text = old.text + part.text,
                 state = if (part.final) ChatState.COMPLETE else ChatState.RECEIVING,
                 parts = old.parts + listOfNotNull(part.id),
+                files = old.files + listOfNotNull(part.file),
             )
         return copy(messages = messages.toMutableList().also { it[at] = grown })
     }
@@ -120,6 +122,7 @@ internal data class ChatBook(
                 corr = part.corr,
                 state = if (part.final) ChatState.COMPLETE else ChatState.RECEIVING,
                 parts = listOfNotNull(part.id),
+                files = listOfNotNull(part.file),
             )
         val count = if (onScreen) unread else unread + (part.lane to (unread[part.lane] ?: 0) + 1)
         return copy(messages = messages + message, unread = count)

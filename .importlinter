@@ -33,6 +33,7 @@ source_modules =
     glasses.envelope_rules
     glasses.envelope_scan
     glasses.envelope_text
+    glasses.file_store_rules
     glasses.handoff_policy
     glasses.handoff_relay
     glasses.hermes_merge
@@ -41,12 +42,15 @@ source_modules =
     glasses.lane_agents
     glasses.outbound
     glasses.provider_errors
+    glasses.reply_channel
+    glasses.reply_quote
     glasses.signer_protocol
     glasses.weather
 forbidden_modules =
     # plugin adapters (listed before they exist, so a new adapter is covered when it is created)
     glasses.adapter
     glasses.adapter_router
+    glasses.adapter_start
     glasses.approval_profile
     glasses.admin
     glasses.admin_common
@@ -62,6 +66,9 @@ forbidden_modules =
     glasses.edge_cert
     glasses.edge_listener
     glasses.enroll
+    glasses.file_store
+    glasses.file_store_send
+    glasses.files_routes
     glasses.gate
     glasses.handoff_guard
     glasses.handoff_scope
@@ -74,6 +81,8 @@ forbidden_modules =
     glasses.registry
     glasses.registry_parse
     glasses.registry_signer_file
+    glasses.reply_channel_io
+    glasses.reply_delivery
     glasses.revoke
     glasses.revoked_ids
     glasses.server

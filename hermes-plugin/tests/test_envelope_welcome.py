@@ -27,8 +27,8 @@ def welcome() -> dict[str, Any]:
     return frame
 
 
-def test_welcome_agent_status_voice_token_and_the_weather_answers_are_the_unnumbered_types() -> None:
-    unnumbered = {"welcome", "agent.status", "voice.token", "weather.current", "weather.unavailable"}
+def test_welcome_agent_status_reply_channel_voice_token_and_the_weather_answers_are_the_unnumbered_types() -> None:
+    unnumbered = {"welcome", "agent.status", "reply.channel", "voice.token", "weather.current", "weather.unavailable"}
     assert unnumbered == UNNUMBERED_S2D and UNNUMBERED_S2D <= S2D_ONLY
 
 

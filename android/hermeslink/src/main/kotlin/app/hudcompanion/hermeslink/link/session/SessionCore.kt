@@ -6,6 +6,7 @@ import app.hudcompanion.protocol.codec.RefusalCode
 import app.hudcompanion.protocol.generated.Envelope
 import app.hudcompanion.protocol.generated.ErrorBody
 import app.hudcompanion.protocol.generated.PingBody
+import app.hudcompanion.protocol.generated.ReplyChannelBody
 import app.hudcompanion.protocol.generated.VoiceTokenBody
 import app.hudcompanion.protocol.generated.WeatherCurrentBody
 import app.hudcompanion.protocol.generated.WeatherUnavailableBody
@@ -61,6 +62,14 @@ internal sealed interface Step {
 
     /** A `weather.current` or `weather.unavailable` (WEATHER-PHONE; no `seq`): to the weather lane only. */
     class Weather(
+        val frame: Envelope,
+    ) : Step
+
+    /**
+     * A `reply.channel` (protocol level 3; the codec refuses one with a `seq`) or a numberless `error`
+     * `reply_channel_unavailable` with a `corr`: to the reply-channel lane only, never to the inbox.
+     */
+    class ReplyChannel(
         val frame: Envelope,
     ) : Step
 
@@ -163,19 +172,25 @@ internal class SessionCore(
 
     /**
      * A frame without `seq` after the `welcome`: a `voice.token` (the codec refuses one with `seq`), a weather answer
-     * (WEATHER-PHONE) or a refusal.
+     * (WEATHER-PHONE), a `reply.channel` (protocol level 3) or a refusal.
      */
     private fun numberless(frame: Envelope): Step =
         when (frame.body) {
             is VoiceTokenBody -> Step.VoiceToken(frame)
             is WeatherCurrentBody, is WeatherUnavailableBody -> Step.Weather(frame)
+            is ReplyChannelBody -> Step.ReplyChannel(frame)
             else -> laneRefusal(frame) ?: Step.Skip
         }
 
     private fun laneRefusal(frame: Envelope): Step? {
-        val code = (frame.body as? ErrorBody)?.code?.takeIf { it in LANE_CODES }
+        val code = (frame.body as? ErrorBody)?.code
         val corr = frame.corr
-        return if (code != null && corr != null) Step.LaneRefused(corr, code) else null
+        return when {
+            code == null || corr == null -> null
+            code in LANE_CODES -> Step.LaneRefused(corr, code)
+            code == REPLY_CHANNEL_UNAVAILABLE -> Step.ReplyChannel(frame)
+            else -> null
+        }
     }
 
     /** The first numbered frame is `resumeFrom`, each later one is above the one before (security F5). */
@@ -200,3 +215,6 @@ internal class SessionCore(
 
 /** The numberless `error` codes that refuse one `msg.in` lane (T1.24h, item 10). */
 private val LANE_CODES = setOf("lane_forbidden", "lane_unrouted")
+
+/** The numberless `error` code that refuses one `reply.channel.set` (protocol level 3). */
+private const val REPLY_CHANNEL_UNAVAILABLE = "reply_channel_unavailable"

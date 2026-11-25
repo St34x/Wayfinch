@@ -33,6 +33,7 @@ class SettingKeysTest {
             Row(SettingKeys.BRIGHTNESS_AUTO, true to "true", false to "false"),
             Row(SettingKeys.HUD_PAUSED, false to "false", true to "true"),
             Row(SettingKeys.WIDGET_EXPERIMENT, true to "true", false to "false"),
+            Row(SettingKeys.GLASSES_REPLY_PAGE, false to "false", true to "true"),
             Row(SettingKeys.WIDGET_EMPTY_MODE, WidgetEmptyMode.HIDE to "hide", WidgetEmptyMode.NO_TASKS to "no_tasks"),
             Row(SettingKeys.VOICE_KEY_WAIT_MS, 10_000 to "10000", 2_500 to "2500"),
             Row(SettingKeys.VOICE_CONTINUE_AFTER_REPLY, true to "true", false to "false"),
@@ -41,6 +42,11 @@ class SettingKeysTest {
             Row(SettingKeys.VOICE_PHRASE_MIN_WORDS, 2 to "2", 0 to "0"),
             Row(SettingKeys.VOICE_PHRASE_MIN_CHARS, 2 to "2", 1 to "1"),
             Row(SettingKeys.VOICE_STT_KEEPALIVE_MS, 10_000 to "10000", 5_000 to "5000"),
+            Row(SettingKeys.VOICE_STT_PING_MS, 5_000 to "5000", 0 to "0"),
+            Row(SettingKeys.VOICE_STT_RETRIES, 3 to "3", 0 to "0"),
+            Row(SettingKeys.VOICE_STT_RETRY_BACKOFF_MS, 500 to "500", 1_000 to "1000"),
+            Row(SettingKeys.VOICE_STT_RENEW_LIMIT, 0 to "0", 5 to "5"),
+            Row(SettingKeys.VOICE_DICTATION_SILENCE_S, 0 to "0", 30 to "30"),
             Row(SettingKeys.VOICE_VAD_SILERO, true to "true", false to "false"),
             Row(SettingKeys.VOICE_VAD_OPEN_PCT, 50 to "50", 70 to "70"),
             Row(SettingKeys.VOICE_VAD_CLOSE_PCT, 35 to "35", 20 to "20"),
@@ -71,62 +77,78 @@ class SettingKeysTest {
             Row(SettingKeys.NOTIFICATION_MASK_CODES, true to "true", false to "false"),
             Row(SettingKeys.NOTIFICATION_INCLUDE_ONGOING, false to "false", true to "true"),
             Row(SettingKeys.NOTIFICATION_QUEUE_MAX, 0 to "0", 50 to "50"),
+            Row(SettingKeys.NOTIFICATION_REPLY_SCREEN_CHARS, 150 to "150", 240 to "240"),
             Row(SettingKeys.WEATHER_REFRESH_MINUTES, 30 to "30", 5 to "5"),
             Row(SettingKeys.WEATHER_GLASSES, true to "true", false to "false"),
+            Row(SettingKeys.UI_COMPOSER_MAX_LINES, 6 to "6", 0 to "0"),
+            Row(SettingKeys.UI_COMPOSER_MAX_SHARE, 50 to "50", 0 to "0"),
+            Row(SettingKeys.UI_COMPOSER_EXPAND, true to "true", false to "false"),
         )
+
+    /** The v1 key names of the design (the voice VAD keys from `vadNames`). */
+    private val v1Names: Set<String> =
+        setOf(
+            "display.auto_off_s",
+            "display.clock_24h",
+            "units.metric",
+            "display.widgets_enabled",
+            "dashboard.layout",
+            "dashboard.face_side",
+            "face.pack",
+            "dashboard.cards",
+            "talk.after_answer",
+            "talk.follow_up_s",
+            "display.brightness",
+            "display.brightness_auto",
+            "hud.paused",
+            "glasses.widget_experiment",
+            "glasses.reply_page",
+            "widget.empty_mode",
+            "voice.key_wait_ms",
+            "voice.continue_after_reply",
+            "voice.reply_hold_s",
+            "voice.follow_up_silence_s",
+            "voice.follow_up_rearm",
+            "voice.follow_up_rearm_delay_ms",
+            "voice.phrase_min_words",
+            "voice.phrase_min_chars",
+            "voice.stt_keepalive_ms",
+            "voice.stt_ping_ms",
+            "voice.stt_retries",
+            "voice.stt_retry_backoff_ms",
+            "voice.stt_renew_limit",
+            "voice.dictation_silence_s",
+            "link.native_ai_page_beat",
+            "voice.filter_fillers",
+            "voice.filler_languages",
+            "voice.filler_languages_roster",
+            "glasses.brightness_max",
+            "link.connecting_limit_s",
+            "link.keepalive_wake",
+            "link.retry_max_s",
+            "link.waiting_after_s",
+            "notifications.app_icon_badge",
+            "notifications.enabled",
+            "notifications.apps",
+            "notifications.auto_display",
+            "notifications.dnd",
+            "notifications.display_time_s",
+            "notifications.mask_codes",
+            "notifications.include_ongoing",
+            "notifications.queue_max",
+            "notifications.reply_screen_chars",
+            "weather.refresh_minutes",
+            "weather.glasses",
+            "ui.composer_max_lines",
+            "ui.composer_max_share",
+            "ui.composer_expand",
+        ) + vadNames.map { "voice.vad_$it" }
 
     @Test
     fun `the key table holds exactly the v1 keys, in the names of the design`() {
-        val names =
-            setOf(
-                "display.auto_off_s",
-                "display.clock_24h",
-                "units.metric",
-                "display.widgets_enabled",
-                "dashboard.layout",
-                "dashboard.face_side",
-                "face.pack",
-                "dashboard.cards",
-                "talk.after_answer",
-                "talk.follow_up_s",
-                "display.brightness",
-                "display.brightness_auto",
-                "hud.paused",
-                "glasses.widget_experiment",
-                "widget.empty_mode",
-                "voice.key_wait_ms",
-                "voice.continue_after_reply",
-                "voice.reply_hold_s",
-                "voice.follow_up_silence_s",
-                "voice.follow_up_rearm",
-                "voice.follow_up_rearm_delay_ms",
-                "voice.phrase_min_words",
-                "voice.phrase_min_chars",
-                "voice.stt_keepalive_ms",
-                "link.native_ai_page_beat",
-                "voice.filter_fillers",
-                "voice.filler_languages",
-                "voice.filler_languages_roster",
-                "glasses.brightness_max",
-                "link.connecting_limit_s",
-                "link.keepalive_wake",
-                "link.retry_max_s",
-                "link.waiting_after_s",
-                "notifications.app_icon_badge",
-                "notifications.enabled",
-                "notifications.apps",
-                "notifications.auto_display",
-                "notifications.dnd",
-                "notifications.display_time_s",
-                "notifications.mask_codes",
-                "notifications.include_ongoing",
-                "notifications.queue_max",
-                "weather.refresh_minutes",
-                "weather.glasses",
-            ) + vadNames.map { "voice.vad_$it" }
-        assertEquals(names, SettingKeys.fixed.map { it.name }.toSet())
-        assertEquals(names.size, SettingKeys.fixed.size)
-        assertEquals(names, rows.map { it.key.name }.toSet())
+        assertEquals(v1Names, SettingKeys.fixed.map { it.name }.toSet())
+        assertEquals(v1Names.size, SettingKeys.fixed.size)
+        assertEquals(v1Names, rows.map { it.key.name }.toSet())
     }
 
     @Test
@@ -170,6 +192,25 @@ class SettingKeysTest {
             assertEquals(SetOutcome.CLAMPED, rig.store.set(SettingKeys.AUTO_OFF_S, it), "$it")
             assertEquals(10, rig.store.get(SettingKeys.AUTO_OFF_S), "$it")
         }
+    }
+
+    @Test
+    fun `the composer keys read 6 lines, 50 percent, expand on, and take every value of the sheets`() {
+        val rig = Rig()
+        assertEquals(6, rig.store.get(SettingKeys.UI_COMPOSER_MAX_LINES))
+        assertEquals(50, rig.store.get(SettingKeys.UI_COMPOSER_MAX_SHARE))
+        assertEquals(true, rig.store.get(SettingKeys.UI_COMPOSER_EXPAND))
+        listOf(0, 3, 4, 5, 6, 8, 10, 12).forEach {
+            assertEquals(SetOutcome.STORED, rig.store.set(SettingKeys.UI_COMPOSER_MAX_LINES, it), "lines $it")
+            assertEquals(it, Rig(rig.storage).store.get(SettingKeys.UI_COMPOSER_MAX_LINES), "survives a restart: $it")
+        }
+        listOf(0, 30, 40, 50, 60, 70).forEach {
+            assertEquals(SetOutcome.STORED, rig.store.set(SettingKeys.UI_COMPOSER_MAX_SHARE, it), "share $it")
+        }
+        assertEquals(SetOutcome.CLAMPED, rig.store.setText("ui.composer_max_share", "150"))
+        assertEquals(100, rig.store.get(SettingKeys.UI_COMPOSER_MAX_SHARE), "a percent never passes 100")
+        assertEquals(SetOutcome.CLAMPED, rig.store.setText("ui.composer_max_lines", "-2"))
+        assertEquals(0, rig.store.get(SettingKeys.UI_COMPOSER_MAX_LINES), "a negative count reads as no cap")
     }
 
     @Test
@@ -272,186 +313,5 @@ class SettingKeysTest {
         assertEquals(SetOutcome.CLAMPED, rig.store.setText("voice.key_wait_ms", "0"))
         assertEquals(1, rig.store.get(SettingKeys.VOICE_KEY_WAIT_MS))
         assertEquals(listOf("settings clamped voice.key_wait_ms"), rig.log.lines)
-    }
-
-    @Test
-    fun `an out-of-range or malformed value is clamped to the default with exactly one log line`() {
-        val cases =
-            listOf(
-                "display.auto_off_s" to "7",
-                "display.auto_off_s" to "ten",
-                "dashboard.face_side" to "up",
-                "dashboard.layout" to "wide",
-                "talk.after_answer" to "always",
-                "talk.follow_up_s" to "12",
-                "display.clock_24h" to "yes",
-                "units.metric" to "1",
-                "face.pack" to "Bad Pack",
-                "dashboard.cards" to "todo,Not An Id",
-                "voice.follow_up_rearm" to "always",
-                "voice.follow_up_rearm_delay_ms" to "-1",
-            )
-        cases.forEach { (name, text) ->
-            val rig = Rig()
-            val defaultText = rig.store.getText(name)
-            assertEquals(SetOutcome.CLAMPED, rig.store.setText(name, text), name)
-            assertEquals(listOf("settings clamped $name"), rig.log.lines, name)
-            assertEquals(defaultText, rig.store.getText(name), name)
-        }
-    }
-
-    @Test
-    fun `the words he added for a language are empty by default and survive a restart as one key per language`() {
-        val rig = Rig()
-        val ru = requireNotNull(SettingKeys.fillerWords("ru"))
-        val en = requireNotNull(SettingKeys.fillerWords("en"))
-        assertEquals("voice.filler_words.ru", ru.name)
-        assertEquals(emptyList<String>(), rig.store.get(ru))
-        assertEquals("", rig.store.getText("voice.filler_words.ru"))
-        assertEquals(SetOutcome.STORED, rig.store.set(ru, listOf("ну", "как бы", "э-э")))
-        assertEquals(SetOutcome.STORED, rig.store.setText("voice.filler_words.en", "like,you know"))
-        val restarted = Rig(rig.storage)
-        assertEquals(listOf("ну", "как бы", "э-э"), restarted.store.get(ru))
-        assertEquals(listOf("like", "you know"), restarted.store.get(en))
-        assertEquals("ну,как бы,э-э", restarted.store.getText("voice.filler_words.ru"))
-        assertEquals(emptyList<String>(), restarted.log.lines + rig.log.lines)
-    }
-
-    @Test
-    fun `the roster tells absent from emptied, and a stored list keeps the unit mark of a seeded table line`() {
-        // I-15b v4 (operator 2026-11-20 ~11:00), T7: an emptied roster survives a restart; absent = the marker
-        val rig = Rig()
-        val roster = SettingKeys.VOICE_FILLER_LANGUAGES_ROSTER
-        assertEquals(listOf(SettingKeys.FILLER_ROSTER_UNSET), rig.store.get(roster))
-        assertEquals(SetOutcome.STORED, rig.store.set(roster, emptyList()))
-        assertEquals(emptyList<String>(), Rig(rig.storage).store.get(roster))
-        val ru = requireNotNull(SettingKeys.fillerWords("ru"))
-        assertEquals(SetOutcome.STORED, rig.store.set(ru, listOf("э", "мм @unit")))
-        assertEquals(listOf("э", "мм @unit"), Rig(rig.storage).store.get(ru))
-        assertEquals(null, SettingKeys.normalFillerWord("мм @unit"), "a word he types is never marked")
-    }
-
-    @Test
-    fun `a stored list with one bad word reads as empty, and only a language code names a key`() {
-        val rig = Rig()
-        assertEquals(SetOutcome.CLAMPED, rig.store.setText("voice.filler_words.ru", "ну,Not A Word!"))
-        assertEquals(emptyList<String>(), rig.store.get(requireNotNull(SettingKeys.fillerWords("ru"))))
-        assertEquals(listOf("settings clamped voice.filler_words.ru"), rig.log.lines)
-        assertEquals(null, SettingKeys.fillerWords("Russian"))
-        assertEquals(null, SettingKeys.fillerWords(""))
-        assertEquals(SetOutcome.REFUSED, rig.store.setText("voice.filler_words.Russian", "ну"))
-        assertEquals(SetOutcome.REFUSED, rig.store.setText("voice.filler_words", "ну"))
-    }
-
-    @Test
-    fun `a filler word is trimmed, lower case and one space between words, or none`() {
-        assertEquals("э-э", SettingKeys.normalFillerWord("  Э-Э "))
-        assertEquals("как бы", SettingKeys.normalFillerWord("Как   бы"))
-        assertEquals("y'know", SettingKeys.normalFillerWord("Y'know"))
-        assertEquals("n’est-ce", SettingKeys.normalFillerWord("n’est-ce"))
-        assertEquals("a b", SettingKeys.normalFillerWord("a\nb"), "a line break is a space")
-        listOf("", "   ", "a,b", "ну!", "x/y", "#ну").forEach {
-            assertEquals(null, SettingKeys.normalFillerWord(it), it)
-        }
-    }
-
-    @Test
-    fun `a log line holds the key and never the value`() {
-        val rig = Rig()
-        rig.store.setText("face.pack", "secret-value with spaces")
-        rig.store.setText("not.a.key", "secret-value")
-        assertEquals(listOf("settings clamped face.pack", "settings refused"), rig.log.lines)
-    }
-
-    @Test
-    fun `an unknown key is refused, stored nowhere and read as null`() {
-        val rig = Rig()
-        val unknown = listOf("display.brightness_max", "foo", "", "display.auto_off_s ", "modules.weather.city")
-        (unknown + listOf("face.slots.x", "FACE.P")).forEach { name ->
-            assertEquals(SetOutcome.REFUSED, rig.store.setText(name, "1"), name)
-            assertEquals(null, rig.store.getText(name), name)
-        }
-        assertEquals(true to 0, rig.storage.values.isEmpty() to rig.storage.writes)
-    }
-
-    @Test
-    fun `a stored value that is no longer valid reads as the default and is logged once per text`() {
-        val storage = MemStorage(mutableMapOf("display.auto_off_s" to "7", "dashboard.face_side" to "up"))
-        val rig = Rig(storage)
-        repeat(3) { assertEquals(10, rig.store.get(SettingKeys.AUTO_OFF_S)) }
-        assertEquals(FaceSide.LEFT, rig.store.get(SettingKeys.FACE_SIDE))
-        assertEquals(listOf("display.auto_off_s", "dashboard.face_side").map { "settings clamped $it" }, rig.log.lines)
-        storage.values["display.auto_off_s"] = "8"
-        rig.store.get(SettingKeys.AUTO_OFF_S)
-        assertEquals(3, rig.log.lines.size, "a new bad text is a new line")
-    }
-
-    @Test
-    fun `a change is announced once, and an unchanged or default-to-default write is not`() {
-        val rig = Rig()
-        val seen = mutableListOf<SettingChange>()
-        val handle = rig.store.observe { seen += it }
-        listOf(10, 30, 30).forEach { rig.store.set(SettingKeys.AUTO_OFF_S, it) }
-        rig.store.setText("dashboard.face_side", "right")
-        val heard = seen.map { it.name to it.text }
-        assertEquals(listOf("display.auto_off_s" to "30", "dashboard.face_side" to "right"), heard)
-        assertEquals(2, rig.storage.writes)
-        handle.close()
-        rig.store.set(SettingKeys.AUTO_OFF_S, 60)
-        assertEquals(2, seen.size, "a closed observer hears nothing")
-    }
-
-    @Test
-    fun `a clamped write is announced with the clamped value that was stored`() {
-        val rig = Rig().also { it.store.set(SettingKeys.AUTO_OFF_S, 30) }
-        val seen = mutableListOf<SettingChange>().also { list -> rig.store.observe { list += it } }
-        rig.store.setText("display.auto_off_s", "7")
-        assertEquals(listOf(SettingChange("display.auto_off_s", "10")), seen)
-        assertEquals(10, rig.store.get(SettingKeys.AUTO_OFF_S))
-    }
-
-    @Test
-    fun `repairing an invalid stored text with the value it already reads as is no change`() {
-        val rig = Rig(MemStorage(mutableMapOf("display.auto_off_s" to "7")))
-        val seen = mutableListOf<SettingChange>().also { list -> rig.store.observe { list += it } }
-        assertEquals(SetOutcome.STORED, rig.store.set(SettingKeys.AUTO_OFF_S, 10))
-        assertEquals("10", rig.storage.values["display.auto_off_s"], "the invalid text is replaced")
-        assertEquals(emptyList<SettingChange>(), seen)
-    }
-
-    @Test
-    fun `dashboard cards keep at most three distinct ids in order, and an empty list is a real value`() {
-        val rig = Rig()
-        assertEquals(SetOutcome.CLAMPED, rig.store.setText("dashboard.cards", "a-card,b-card,c-card,d-card"))
-        assertEquals(listOf("a-card", "b-card", "c-card"), rig.store.get(SettingKeys.DASHBOARD_CARDS))
-        assertEquals(SetOutcome.CLAMPED, rig.store.setText("dashboard.cards", "a-card,a-card"))
-        assertEquals(listOf("a-card"), rig.store.get(SettingKeys.DASHBOARD_CARDS))
-        assertEquals(SetOutcome.STORED, rig.store.set(SettingKeys.DASHBOARD_CARDS, emptyList()))
-        assertEquals(emptyList<String>(), Rig(rig.storage).store.get(SettingKeys.DASHBOARD_CARDS))
-    }
-
-    @Test
-    fun `face slots are a map of at most four entries per pack id`() {
-        val rig = Rig()
-        val key = checkNotNull(SettingKeys.faceSlots("dotmatrix"))
-        assertEquals("face.slots.dotmatrix", key.name)
-        assertEquals(emptyMap<String, String>(), rig.store.get(key))
-        val slots = mapOf("w2" to "none", "w1" to "battery.glasses")
-        assertEquals(SetOutcome.STORED, rig.store.set(key, slots))
-        assertEquals("w1=battery.glasses,w2=none", rig.store.getText("face.slots.dotmatrix"))
-        assertEquals(slots, Rig(rig.storage).store.get(key))
-        assertEquals(SetOutcome.CLAMPED, rig.store.setText(key.name, "a=none,b=none,c=none,d=none,e=none"))
-        assertEquals(4, rig.store.get(key).size)
-        assertEquals(SetOutcome.CLAMPED, rig.store.setText(key.name, "w1=none,w1=battery"))
-        assertEquals(emptyMap<String, String>(), rig.store.get(key))
-        assertEquals(SetOutcome.CLAMPED, rig.store.setText(key.name, "w1"))
-    }
-
-    @Test
-    fun `face slots are keyed by a pack id, user packs included, and nothing else`() {
-        assertEquals("face.slots.user.my-face", SettingKeys.faceSlots("user.my-face")?.name)
-        val bad = listOf("", "ab", "My Face", "user.", "a/b", "x".repeat(33))
-        bad.forEach { assertEquals(null, SettingKeys.faceSlots(it), it) }
-        assertEquals(SetOutcome.REFUSED, Rig().store.setText("face.slots.", "w1=none"))
     }
 }

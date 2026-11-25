@@ -32,13 +32,15 @@ public class LinkReply(
  * before the first `welcome` and after a revocation; kept while the link is down, so a screen can still name them.
  * [labels] and [descriptions] are lane -> the item's optional `name` and `about`, written by the server's operator
  * (never by an agent), with every control and bidi override character removed and cut to 64 / 120 characters; a lane
- * without one has no entry. [displayName] and [about] read them per lane.
+ * without one has no entry. [displayName] and [about] read them per lane. [maxUpload] is the last `welcome`'s
+ * `limits.maxUpload` (bytes; 0 = no cap of the server's; null = the server takes no files).
  */
 public data class LinkAgents(
     public val lanes: List<String> = emptyList(),
     public val names: Map<String, String> = emptyMap(),
     public val labels: Map<String, String> = emptyMap(),
     public val descriptions: Map<String, String> = emptyMap(),
+    public val maxUpload: Long? = null,
 ) {
     /** The label to show for [lane]: its `name`, else its profile, else the lane itself. */
     public fun displayName(lane: String): String = labels[lane] ?: names[lane] ?: lane
@@ -71,5 +73,6 @@ internal fun agentsOf(welcome: WelcomeBody): LinkAgents {
         labels = items.mapNotNull { item -> labelText(item.name, NAME_MAX_CHARS)?.let { item.lane to it } }.toMap(),
         descriptions =
             items.mapNotNull { item -> labelText(item.about, ABOUT_MAX_CHARS)?.let { item.lane to it } }.toMap(),
+        maxUpload = welcome.limits.maxUpload,
     )
 }

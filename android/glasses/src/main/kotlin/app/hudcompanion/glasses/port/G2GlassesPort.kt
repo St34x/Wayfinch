@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @Suppress("TooManyFunctions") // reason: the port surface (page calls, six settings calls since T1.462 / HEADUP-DRV)
 public class G2GlassesPort(
     private val glasses: G2GlassesText,
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
 ) : GlassesPort {
     private val lock = Any()
     private val shared =
@@ -62,6 +62,9 @@ public class G2GlassesPort(
 
     /** `0x09:1` frames the gate let through: a settings call is true only when all of its frames passed. */
     private val settingsPassed = AtomicInteger()
+
+    /** `0x09:2` read frames the gate let through ([refreshSettings], NOTIF-COUNT). */
+    private val readsPassed = AtomicInteger()
 
     private val hooks =
         object : DriverEvents {
@@ -94,10 +97,16 @@ public class G2GlassesPort(
             ) {
                 if (serviceId == HUB) tracker.frame(command)
                 if (serviceId == SETTINGS && command == SETTINGS_WRITE) settingsPassed.incrementAndGet()
+                if (serviceId == SETTINGS && command == SETTINGS_READ) readsPassed.incrementAndGet()
             }
 
             override fun deviceSettings(settings: GlassesSettings) {
                 reported.update { it.merged(settings) }
+            }
+
+            // NOTIF-COUNT: the glasses' count changed and they push nothing for it, so ask (off the driver's thread)
+            override fun notificationDelivered() {
+                scope.launch { refreshSettings() }
             }
 
             override fun textPathUsed() {
@@ -162,20 +171,24 @@ public class G2GlassesPort(
 
     override fun setHeadUpAngle(degrees: Int): Boolean = write(frames = 2) { it.setHeadUpAngle(degrees) }
 
+    override fun refreshSettings(): Boolean = write(frames = 1, counted = readsPassed) { it.read() }
+
     /**
-     * Runs [call] on a live link's settings writer; true when exactly [frames] `0x09:1` frames passed the gate
-     * during it (the gate decides on the calling thread, inside the driver's packet build).
+     * Runs [call] on a live link's settings writer; true when exactly [frames] frames of [counted] (`0x09:1` writes by
+     * default, `0x09:2` reads for [refreshSettings]) passed the gate during it (the gate decides on the calling thread,
+     * inside the driver's packet build).
      */
     private fun write(
         frames: Int,
+        counted: AtomicInteger = settingsPassed,
         call: (SettingsWriter) -> Unit,
     ): Boolean =
         synchronized(lock) {
             val writer = glasses.settingsWriter
             if (glasses.state.value != GlassesTextState.CONNECTED || writer == null) return false
-            val before = settingsPassed.get()
+            val before = counted.get()
             call(writer)
-            settingsPassed.get() - before == frames
+            counted.get() - before == frames
         }
 
     override fun release() {
@@ -211,6 +224,7 @@ public class G2GlassesPort(
         const val HUB = 0xE0
         private const val SETTINGS = 0x09
         private const val SETTINGS_WRITE = 1
+        private const val SETTINGS_READ = 2
         const val EVENT_BUFFER = 64
         const val NO_LINK = -1
     }

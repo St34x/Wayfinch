@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "reply.channel.set",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "platform": "Telegram"
+  }
+}

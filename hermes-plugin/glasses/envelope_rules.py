@@ -5,7 +5,8 @@
 (protocol/README.md, *Delivery* and *Limits and validation notes*):
 
 * ``seq`` by direction: never on a D→S frame (``error`` included); required on the S→D-only types except ``welcome``,
-  ``agent.status``, ``voice.token`` and the two ``weather.*`` answers (``UNNUMBERED_S2D``) and forbidden on those, on
+  ``agent.status``, ``reply.channel``, ``voice.token`` and the two ``weather.*`` answers (``UNNUMBERED_S2D``) and
+  forbidden on those, on
   ``ping``/``pong`` and the D→S-only types when the server sends; optional only on an S→D ``error`` whose code is not
   a provider code (``PROVIDER_ERROR_CODES``: connection-scoped, never ``seq``). The schema cannot see the direction: it
   requires ``seq`` on the numbered S→D-only types, so a D→S frame of such a type fails either here or at the schema; an
@@ -16,8 +17,8 @@
   count is authoritative; the raw-text pre-scan of ``glasses.envelope_scan`` only bounds the parser's recursion.
 * UTF-8 byte limits of the README limits table (``BYTE_LIMITS``); ``msg.out.text`` has 512 B when ``longRef`` is
   present. The schema's ``maxLength`` is the same number counted in code points, so only the bytes can still fail.
-* Feb 29 of a common year in a timestamp field (``ts``, ``welcome.serverTime``, ``approval.request.expiresAt``): the
-  schema's pattern allows Feb 1-29 in every year.
+* Feb 29 of a common year in a timestamp field (``ts`` and the ``TIMESTAMP_FIELDS``, e.g. ``welcome.serverTime``,
+  ``approval.request.expiresAt``, ``msg.out.file.expiresAt``): the schema's pattern allows Feb 1-29 in every year.
 * integer fields hold JSON integer literals: JSON Schema counts ``1.0`` and ``1e0`` as integers, but the phone's codec
   reads these fields as ``Int`` and would refuse or truncate them. The only fields typed ``number`` are listed in
   ``NUMBER_FIELDS``, so in a schema-valid frame a float anywhere else outside the open objects can only sit in an
@@ -54,6 +55,7 @@ S2D_ONLY: Final = frozenset({
     "card.state",
     "hud.state",
     "agent.status",
+    "reply.channel",
     "voice.token",
     "weather.current",
     "weather.unavailable",
@@ -63,9 +65,17 @@ S2D_ONLY: Final = frozenset({
     "meeting.hint",
 })
 BOTH_WAYS: Final = frozenset({"ping", "pong", "error"})
-# S→D-only, but outside the outbox numbering: never carry ``seq`` (``agent.status``: ephemeral; ``voice.token``: a
-# one-capture secret that is never stored or replayed; ``weather.*``: live answers to one ``weather.request``)
-UNNUMBERED_S2D: Final = frozenset({"welcome", "agent.status", "voice.token", "weather.current", "weather.unavailable"})
+# S→D-only, but outside the outbox numbering: never carry ``seq`` (``agent.status``, ``reply.channel``: ephemeral;
+# ``voice.token``: a one-capture secret that is never stored or replayed; ``weather.*``: live answers to one
+# ``weather.request``)
+UNNUMBERED_S2D: Final = frozenset({
+    "welcome",
+    "agent.status",
+    "reply.channel",
+    "voice.token",
+    "weather.current",
+    "weather.unavailable",
+})
 D2S_ONLY: Final = frozenset(FRAME_TYPES) - S2D_ONLY - BOTH_WAYS
 # Closed list of provider-failure codes (schema ``$defs/providerErrorCode``); an S→D ``error`` with one has no ``seq``
 PROVIDER_ERROR_CODES: Final[frozenset[str]] = frozenset(get_args(ProviderErrorCode))
@@ -85,8 +95,11 @@ NUMBER_FIELDS: Final = (
 # (frame type, path inside ``body``, max UTF-8 bytes): one entry per field of the README limits table.
 BYTE_LIMITS: Final = (
     ("msg.in", "text", 2048),
+    ("msg.in", "replyTo.text", 2048),
+    ("msg.in", "replyTo.file.name", 255),
     ("msg.out", "text", 2048),
     ("msg.out", "longRef.fullText", 4096),
+    ("msg.out", "file.name", 255),
     ("approval.request", "summary", 300),
     ("approval.request", "detail", 4000),
     ("approval.request", "forText", 200),
@@ -114,6 +127,7 @@ TIMESTAMP_FIELDS: Final = (
     ("approval.request", "requestedAt"),
     ("voice.token", "grant.expiresAt"),
     ("weather.current", "fetched_at"),
+    ("msg.out", "file.expiresAt"),
 )
 
 

@@ -33,6 +33,8 @@ FrameType: TypeAlias = Literal[
     "card.state",
     "hud.state",
     "agent.status",
+    "reply.channel",
+    "reply.channel.set",
     "skill.manifest",
     "skill.call",
     "skill.result",
@@ -69,6 +71,8 @@ FRAME_TYPES: Final[tuple[FrameType, ...]] = (
     "card.state",
     "hud.state",
     "agent.status",
+    "reply.channel",
+    "reply.channel.set",
     "skill.manifest",
     "skill.call",
     "skill.result",
@@ -97,6 +101,9 @@ SttEndpoint: TypeAlias = str
 SttToken: TypeAlias = str
 SttModel: TypeAlias = str
 Base64Chunk: TypeAlias = str
+MediaType: TypeAlias = str
+FileKind: TypeAlias = Literal["image", "video", "audio", "document"]
+FileSize: TypeAlias = int
 
 
 class HelloGlasses(TypedDict):
@@ -115,6 +122,8 @@ class HelloBody(TypedDict):
 class WelcomeLimits(TypedDict):
     maxFrame: int
     maxAudioSec: int
+    maxUpload: NotRequired[int]
+    maxQuoteChars: NotRequired[int]
 
 
 class WelcomeAgentsItem(TypedDict):
@@ -151,6 +160,23 @@ class MsgInStt(TypedDict):
     audioMs: int
 
 
+class MsgInAttachmentsItem(TypedDict):
+    fileId: Ulid
+
+
+class MsgInReplyToFile(TypedDict):
+    name: str
+    size: FileSize
+
+
+class MsgInReplyTo(TypedDict):
+    id: Ulid
+    author: Literal["user", "agent"]
+    kind: Literal["text", "file"]
+    text: NotRequired[str]
+    file: NotRequired[MsgInReplyToFile]
+
+
 class MsgInBody(TypedDict):
     text: str
     origin: Literal["ptt", "wake", "typed"]
@@ -159,6 +185,8 @@ class MsgInBody(TypedDict):
     final: NotRequired[bool]
     part: NotRequired[int]
     partOf: NotRequired[Ulid]
+    attachments: NotRequired[list[MsgInAttachmentsItem]]
+    replyTo: NotRequired[MsgInReplyTo]
 
 
 class AudioStartBody(TypedDict):
@@ -241,6 +269,15 @@ class MsgOutLongRef(TypedDict):
     truncated: NotRequired[bool]
 
 
+class MsgOutFile(TypedDict):
+    fileId: Ulid
+    name: str
+    size: FileSize
+    mime: MediaType
+    kind: FileKind
+    expiresAt: Timestamp
+
+
 class MsgOutBody(TypedDict):
     kind: Literal["answer", "ack", "push", "delta", "heard", "notice"]
     text: str
@@ -249,6 +286,7 @@ class MsgOutBody(TypedDict):
     notice: NotRequired[MsgOutNotice]
     longRef: NotRequired[MsgOutLongRef]
     agent: NotRequired[Profile]
+    file: NotRequired[MsgOutFile]
 
 
 class LongStatusBody(TypedDict):
@@ -311,6 +349,20 @@ class AgentStatusBody(TypedDict):
     chatId: str
     state: Literal["thinking", "tool", "approval", "queued", "streaming", "idle"]
     step: NotRequired[AgentStatusStep]
+
+
+class ReplyChannelChannelsItem(TypedDict):
+    platform: Platform
+    label: str
+
+
+class ReplyChannelBody(TypedDict):
+    current: Platform
+    channels: list[ReplyChannelChannelsItem]
+
+
+class ReplyChannelSetBody(TypedDict):
+    platform: Platform
 
 
 class SkillManifestBody(TypedDict):
@@ -508,6 +560,16 @@ class AgentStatusFrame(FrameHeader):
     body: AgentStatusBody
 
 
+class ReplyChannelFrame(FrameHeader):
+    type: Literal["reply.channel"]
+    body: ReplyChannelBody
+
+
+class ReplyChannelSetFrame(FrameHeader):
+    type: Literal["reply.channel.set"]
+    body: ReplyChannelSetBody
+
+
 class SkillManifestFrame(FrameHeader):
     type: Literal["skill.manifest"]
     body: SkillManifestBody
@@ -587,6 +649,8 @@ Body: TypeAlias = (
     | CardStateBody
     | HudStateBody
     | AgentStatusBody
+    | ReplyChannelBody
+    | ReplyChannelSetBody
     | SkillManifestBody
     | SkillCallBody
     | SkillResultBody
@@ -624,6 +688,8 @@ Frame: TypeAlias = (
     | CardStateFrame
     | HudStateFrame
     | AgentStatusFrame
+    | ReplyChannelFrame
+    | ReplyChannelSetFrame
     | SkillManifestFrame
     | SkillCallFrame
     | SkillResultFrame
@@ -649,6 +715,7 @@ DEVICE_TO_SERVER: Final[frozenset[FrameType]] = frozenset({
     "weather.request",
     "approval.response",
     "clarify.response",
+    "reply.channel.set",
     "skill.manifest",
     "skill.result",
     "meeting.start",
@@ -670,6 +737,7 @@ SERVER_TO_DEVICE: Final[frozenset[FrameType]] = frozenset({
     "card.state",
     "hud.state",
     "agent.status",
+    "reply.channel",
     "skill.call",
     "skill.cancel",
     "meeting.state",

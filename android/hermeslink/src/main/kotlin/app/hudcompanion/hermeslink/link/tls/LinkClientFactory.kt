@@ -97,6 +97,17 @@ public fun speechClient(): OkHttpClient =
         .followSslRedirects(false)
         .build()
 
+/**
+ * [client] with OkHttp's own WebSocket ping every [pingMs] ms (SPEECH-RESILIENCE, setting `voice.stt_ping_ms`: a ping
+ * with no pong fails the socket); [pingMs] 0 or less returns [client] itself. Derived from [client], so it keeps its
+ * no-redirect rule and shares its `Dispatcher` and `ConnectionPool`; built here because this file is the link's one
+ * client builder (`LinkCarryTest`).
+ */
+public fun speechClient(
+    pingMs: Long,
+    client: OkHttpClient,
+): OkHttpClient = if (pingMs > 0) client.newBuilder().pingInterval(Duration.ofMillis(pingMs)).build() else client
+
 /** The platform's default X509 trust manager (system roots). */
 public fun platformTrustManager(): X509TrustManager {
     val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())

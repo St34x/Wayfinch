@@ -3,7 +3,8 @@
 
 **The source tree bundles four third-party items:** the vendored G2 driver source, the Silero VAD model with two files
 ported from its Java example, one file ported from MentraOS (`PcmFrameAssembler`) and one text (the Contributor
-Covenant), all listed below; the two binary dependencies listed with them (LC3 decoder, ONNX Runtime) are fetched at
+Covenant), all listed below; the three binary dependencies listed with them (LC3 decoder, ONNX Runtime, Markwon core with
+its commonmark-java parser) are fetched at
 build time, not stored in the tree. Every
 other file in this repository is Wayfinch's own work under the Apache License 2.0 ([`LICENSE`](LICENSE),
 [`NOTICE`](NOTICE)).
@@ -81,6 +82,16 @@ SOFTWARE.
   silence feed).
 - Source: <https://github.com/Mentra-Community/MentraOS>.
 - Licence: Apache License 2.0, Copyright 2026 Mentra Labs, Inc. (as stated in the upstream LICENSE).
+
+## Markwon (`io.noties.markwon:core:4.6.2`, binary dependency)
+
+- Component: the Markwon Markdown library, core module (AAR from Maven Central, pinned by SHA-256 in
+  `android/gradle/verification-metadata.xml`), used by `:app` to render chat messages in the Assistant tab (bold,
+  italics, lists, code, links). Only the core module ships: no image, HTML or linkify module.
+- Licence: Apache License 2.0 (its POM). The AAR carries no NOTICE file. It depends on commonmark-java 0.13.0
+  (`com.atlassian.commonmark:commonmark`, BSD 2-Clause: the project's published licence; the resolved POMs state none
+  and the jar carries no licence file, so this is not verified against the artifact).
+- Not in the source tree: Gradle resolves the pinned artifacts; they ship inside the app APK.
 
 ## Contributor Covenant (`CODE_OF_CONDUCT.md`)
 

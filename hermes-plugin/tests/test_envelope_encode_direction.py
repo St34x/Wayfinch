@@ -50,7 +50,7 @@ def test_device_only_frame_is_refused_by_direction(path: Path) -> None:
 
 
 def test_every_device_only_type_has_a_refused_fixture() -> None:
-    assert len(D2S_ONLY) == 15
+    assert len(D2S_ONLY) == 16
     assert {load_path(p.values[0])["type"] for p in fixtures(device_only=True)} == D2S_ONLY
 
 

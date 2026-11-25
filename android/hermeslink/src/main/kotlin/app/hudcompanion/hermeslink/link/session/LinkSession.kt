@@ -9,6 +9,7 @@ import app.hudcompanion.protocol.codec.CodecResult
 import app.hudcompanion.protocol.codec.decodeIncoming
 import app.hudcompanion.protocol.generated.Envelope
 import app.hudcompanion.protocol.generated.MsgInBody
+import app.hudcompanion.protocol.generated.ReplyChannelSetBody
 import app.hudcompanion.protocol.generated.VoiceSessionBody
 import app.hudcompanion.protocol.generated.WeatherRequestBody
 import app.hudcompanion.protocol.generated.WelcomeBody
@@ -61,6 +62,18 @@ public interface SessionEvents {
      * [LinkSession.incoming]): for the weather lane. Same rules as [decided]: never blocks.
      */
     public fun weather(frame: Envelope): Unit = Unit
+
+    /**
+     * A `reply.channel` or an `error` `reply_channel_unavailable` of the live connection (protocol level 3; no `seq`,
+     * never in [LinkSession.incoming]): for the reply-channel lane. Runs under the session's lock, as `welcomed`.
+     */
+    public fun replyChannel(frame: Envelope): Unit = Unit
+
+    /**
+     * The live connection ended (under the session's lock, before its [decided]): a frame of a later connection
+     * never comes before it. Same rules as `welcomed`: never blocks.
+     */
+    public fun liveEnded(): Unit = Unit
 }
 
 /** Events nobody listens to. */
@@ -102,7 +115,7 @@ internal class SessionIo(
  * server frames reach [incoming] once each; the floor is acked after [SessionSetup.ackDelay], the `welcome` never.
  * One timer per session runs the acks and the `welcome` deadlines; its thread ends 1 s after the last of them.
  */
-@Suppress("TooManyFunctions") // reason: sendVoice (T1.445), sendTo, sendWeather (WEATHER-PHONE); one action each
+@Suppress("TooManyFunctions") // reason: sendVoice (T1.445), sendTo, sendWeather, sendReplyChannel; one action each
 public class LinkSession internal constructor(
     private val states: LinkStates,
     internal val setup: SessionSetup,
@@ -172,6 +185,12 @@ public class LinkSession internal constructor(
         id: String,
     ): Boolean = synchronized(this) { live }?.out?.sendWelcomed(body, id) != null
 
+    /** Sends a `reply.channel.set` with the envelope [id] (its refusal's `corr`, level 3); as [sendVoice]. */
+    internal fun sendReplyChannel(
+        body: ReplyChannelSetBody,
+        id: String,
+    ): Boolean = synchronized(this) { live }?.out?.sendWelcomed(body, id) != null
+
     /** Closes the live connection normally; its close still reaches [LinkStates] once. */
     public fun close() {
         synchronized(this) { live }?.out?.close()
@@ -208,6 +227,14 @@ public class LinkSession internal constructor(
 
     internal fun deliver(frame: Envelope): Boolean = inbox.trySend(frame).isSuccess
 
+    /** [connection]'s reply-channel frame: taken only while [connection] is the live one (as [welcomed]). */
+    internal fun replyChannel(
+        connection: LinkConnection,
+        frame: Envelope,
+    ) {
+        synchronized(this) { if (live === connection) setup.events.replyChannel(frame) }
+    }
+
     internal fun schedule(
         delay: Duration,
         task: () -> Unit,
@@ -220,7 +247,12 @@ public class LinkSession internal constructor(
     ) {
         val decision =
             synchronized(this) {
-                states.on(event).also { if (live === connection) live = null }
+                states.on(event).also {
+                    if (live === connection) {
+                        live = null
+                        setup.events.liveEnded()
+                    }
+                }
             }
         setup.events.decided(decision, event)
     }

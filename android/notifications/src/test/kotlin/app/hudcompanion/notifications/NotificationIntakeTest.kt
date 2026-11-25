@@ -4,6 +4,7 @@ package app.hudcompanion.notifications
 import app.hudcompanion.core.settings.SettingKeys
 import app.hudcompanion.notifications.NotificationRig.Companion.APP
 import app.hudcompanion.notifications.NotificationRig.Companion.OWN
+import app.hudcompanion.notifications.NotificationRig.Companion.REPLIES
 import app.hudcompanion.notifications.NotificationRig.Companion.meta
 import app.hudcompanion.notifications.NotificationRig.Companion.text
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -109,6 +110,18 @@ class NotificationIntakeTest {
         rig.post(meta(key = "k1"), text())
         rig.intake.removed("k1")
         assertEquals(listOf("k1"), rig.sink.forgotten)
+    }
+
+    @Test
+    fun `with our reply channel as a source the master alone enables the listener, master off disables it`() {
+        val rig = NotificationRig(apps = emptyList(), ownChannels = setOf(REPLIES))
+        rig.intake.sync()
+        assertEquals(listOf(true), rig.switches)
+        rig.store.set(SettingKeys.NOTIFICATIONS_ENABLED, false)
+        assertEquals(listOf(true, false), rig.switches)
+        rig.post(meta(packageName = OWN).copy(channel = REPLIES))
+        assertEquals("notif drop reason=master_off", rig.lines.last())
+        assertEquals(emptyList<OutgoingNotification>(), rig.sink.sent)
     }
 
     @Test

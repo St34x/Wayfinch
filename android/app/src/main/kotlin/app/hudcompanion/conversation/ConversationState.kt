@@ -26,7 +26,17 @@ internal data class ConversationState(
     val entries: List<ConversationEntry> = emptyList(),
     val refusal: String? = null,
     val revoked: Boolean = false,
+    val uploads: Map<String, UploadShare> = emptyMap(),
 ) {
+    /** His message [id]'s upload moved to [share] (the card's caption and bar). */
+    fun moving(
+        id: String,
+        share: UploadShare,
+    ): ConversationState = copy(uploads = uploads + (id to share))
+
+    /** His message [id]'s upload ended (stored or failed): its bars go. */
+    fun uploaded(id: String): ConversationState = copy(uploads = uploads - id)
+
     /** Whether a text could leave now: the owner has a link, nothing was revoked, the link is up and not in error. */
     fun linkOpen(available: Boolean): Boolean = available && !revoked && link.connected && !link.isError
 
@@ -58,7 +68,7 @@ internal data class ConversationState(
 
     /** The `Revoked` signal: everything of the conversation is gone and nothing is listed again. */
     fun revokedNow(): ConversationState =
-        copy(revoked = true, held = null, sentId = null, entries = emptyList(), refusal = null)
+        copy(revoked = true, held = null, sentId = null, entries = emptyList(), refusal = null, uploads = emptyMap())
 
     private fun entriesWith(
         text: String,

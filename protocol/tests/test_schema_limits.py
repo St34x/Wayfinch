@@ -106,8 +106,10 @@ def _worst_object(schema, node):
 
 def _worst_string(node):
     n = node["maxLength"]
-    if "pattern" in node and node["pattern"].startswith("^[^"):  # agent labels: README exception, raw UTF-8
-        return n * _UTF8_BYTES_PER_LABEL_CODE_POINT + 2
+    if "pattern" in node and node["pattern"].startswith("^[^"):  # negated class: free text
+        if "/\\\\]" in node["pattern"]:  # msg.out.file.name: outside the README exception, counted escaped
+            return n * WORST_BYTES_PER_FREE_CODE_POINT + 2
+        return n * _UTF8_BYTES_PER_LABEL_CODE_POINT + 2  # agent and channel labels: README exception, raw UTF-8
     if "pattern" in node:
         assert node["pattern"].isascii()
         return n + 2  # restricted printable ASCII, never escaped

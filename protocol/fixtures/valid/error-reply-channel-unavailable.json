@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ1",
+  "type": "error",
+  "ts": "2026-10-03T18:00:00Z",
+  "corr": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "body": {
+    "code": "reply_channel_unavailable",
+    "message": "reply channel not offered"
+  }
+}

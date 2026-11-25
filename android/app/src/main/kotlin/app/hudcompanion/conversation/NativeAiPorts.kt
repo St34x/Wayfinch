@@ -7,23 +7,34 @@ import app.hudcompanion.core.settings.SettingsStore
 import app.hudcompanion.glasses.gate.NativeAiPrompt
 import kotlinx.coroutines.flow.Flow
 
-/** Who holds the glasses microphone. There is one holder at a time (T1.430b): the owner of a talk takes it first. */
-internal enum class MicOwner { NATIVE_AI, OWN_TALK }
+/**
+ * Who holds the voice. There is one holder at a time (T1.430b): the owner of a talk takes it first. [PHONE_DICTATION]
+ * is the phone microphone filling the Assistant input field; whoever started first keeps the voice, both ways (a tap
+ * during a glasses turn starts nothing, a glasses wake during a dictation is refused).
+ */
+internal enum class MicOwner { NATIVE_AI, OWN_TALK, PHONE_DICTATION }
 
-/** The one-holder lease of the glasses microphone; touched on the main thread only. */
+/** The one-holder lease of the voice (the glasses microphone and the phone microphone); main thread only. */
 internal class MicLease {
     var holder: MicOwner? = null
         private set
 
+    /** Called after [holder] changed (taken or given back): the composer mic dims while the glasses hold it. */
+    var onHolder: () -> Unit = {}
+
     /** True when [owner] holds the mic now (it already did, or nobody did). */
     fun acquire(owner: MicOwner): Boolean {
         if (holder != null && holder != owner) return false
+        val changed = holder != owner
         holder = owner
+        if (changed) onHolder()
         return true
     }
 
     fun release(owner: MicOwner) {
-        if (holder == owner) holder = null
+        if (holder != owner) return
+        holder = null
+        onHolder()
     }
 }
 
@@ -74,9 +85,13 @@ internal enum class NativeAiFailure(
     AGENT(NativeAiPrompt.AI_SERVER_ERR),
 }
 
-/** A port failed. No message on purpose: nothing of the spoken text or the answer rides on it. */
+/**
+ * A port failed. No message on purpose: nothing of the spoken text or the answer rides on it. [httpStatus] is the HTTP
+ * status (300-599) of a speech upgrade the provider refused, so a dictation can say why; null for every other failure.
+ */
 internal class NativeAiException(
     val failure: NativeAiFailure,
+    val httpStatus: Int? = null,
 ) : Exception(failure.name)
 
 /** The four things the session talks to. */
@@ -110,7 +125,12 @@ internal class NativeAiEnv(
  * timeout), then the speech stream stops and the answer stays on the window (no EXIT). Only a real phrase starts his
  * words or extends a wait ([NativeAiPhrase]: a final token, or [phraseMinWords] words, or [phraseMinChars]
  * letters/digits; settings `voice.phrase_min_words` 2, `voice.phrase_min_chars` 2). While the speech gate holds audio
- * back, a provider keepalive goes every [sttKeepaliveMs] (setting `voice.stt_keepalive_ms`, 10 s). [followUpRearm]
+ * back, a provider keepalive goes every [sttKeepaliveMs] (setting `voice.stt_keepalive_ms`, 10 s). [sttPingMs]
+ * (setting `voice.stt_ping_ms`, 5 s; 0 = off) is the interval of the Soniox ping and of OkHttp's socket ping;
+ * [sttRetries] (setting `voice.stt_retries`, 3) is how often a key request that timed out is tried again, after
+ * [sttRetryBackoffMs] (setting `voice.stt_retry_backoff_ms`, 500 ms, doubled each time); [sttRenewLimit] (setting
+ * `voice.stt_renew_limit`, 0 = no limit) is how many provider errors 408 or 5xx in a row renew the stream before the
+ * turn fails. [followUpRearm]
  * (setting `voice.follow_up_rearm`) says when the window goes back to listening (ENTER): [rearmDelayMs] (setting
  * `voice.follow_up_rearm_delay_ms`, 0) after the glasses' STREAM_COMPLETE, or [rearmFallbackMs] after the answer's end
  * frame when STREAM_COMPLETE never comes. With continue off, the answer stays up [replyHoldMs] (setting
@@ -134,6 +154,10 @@ internal data class NativeAiTiming(
     val phraseMinWords: Int = 2,
     val phraseMinChars: Int = 2,
     val sttKeepaliveMs: Long = 10_000,
+    val sttPingMs: Long = 5_000,
+    val sttRetries: Int = 3,
+    val sttRetryBackoffMs: Long = 500,
+    val sttRenewLimit: Int = 0,
 )
 
 private const val MS_PER_S = 1_000L
@@ -150,6 +174,10 @@ internal fun nativeAiTiming(store: SettingsStore): NativeAiTiming =
         phraseMinWords = store.get(SettingKeys.VOICE_PHRASE_MIN_WORDS),
         phraseMinChars = store.get(SettingKeys.VOICE_PHRASE_MIN_CHARS),
         sttKeepaliveMs = store.get(SettingKeys.VOICE_STT_KEEPALIVE_MS).toLong(),
+        sttPingMs = store.get(SettingKeys.VOICE_STT_PING_MS).toLong(),
+        sttRetries = store.get(SettingKeys.VOICE_STT_RETRIES),
+        sttRetryBackoffMs = store.get(SettingKeys.VOICE_STT_RETRY_BACKOFF_MS).toLong(),
+        sttRenewLimit = store.get(SettingKeys.VOICE_STT_RENEW_LIMIT),
     )
 
 /** Where a session is; [IDLE] is the only phase that is not [NativeAiSession.busy]. */

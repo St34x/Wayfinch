@@ -19,6 +19,7 @@ import app.hudcompanion.state.GlassesMirrorInput.Revoked
 import app.hudcompanion.state.GlassesMirrorInput.ScreenReleased
 import app.hudcompanion.state.GlassesMirrorInput.ScreenTaken
 import app.hudcompanion.state.GlassesMirrorInput.Silent
+import app.hudcompanion.state.GlassesMirrorInput.Unread
 import app.hudcompanion.state.GlassesMirrorInput.WidgetsSent
 import app.hudcompanion.state.GlassesMirrorInput.Worn
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,6 +66,7 @@ private fun GlassesMirror.status(input: GlassesMirrorInput.Status): GlassesMirro
         is Silent -> copy(silent = input.on).stamped(input.atMs, MirrorField.SILENT)
         is Firmware -> firmwareReported(input)
         is InCase -> copy(inCase = input.inCase).stamped(input.atMs, MirrorField.IN_CASE)
+        is Unread -> copy(unread = input.count).stamped(input.atMs, MirrorField.UNREAD)
         is Worn -> copy(worn = input.worn).stamped(input.atMs, MirrorField.WORN)
         is DisplayOn -> copy(displayOn = input.on).stamped(input.atMs, MirrorField.DISPLAY_ON)
     }

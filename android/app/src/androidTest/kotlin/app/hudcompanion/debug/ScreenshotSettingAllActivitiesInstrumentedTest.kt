@@ -77,6 +77,7 @@ class ScreenshotSettingAllActivitiesInstrumentedTest {
                 "app.hudcompanion.debug.KitGalleryActivity",
                 "app.hudcompanion.debug.KitFormsActivity",
                 "app.hudcompanion.debug.KitBannersActivity",
+                "app.hudcompanion.debug.KitSettingsGalleryActivity",
                 "app.hudcompanion.debug.proto.PrototypeActivity",
                 "app.hudcompanion.enroll.EnrollActivity",
             )

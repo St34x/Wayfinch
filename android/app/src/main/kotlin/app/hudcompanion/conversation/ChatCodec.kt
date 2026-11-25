@@ -12,8 +12,10 @@ import java.io.IOException
  * then every message. Texts are length-prefixed UTF-8 of any length (no 64 KiB string limit, no count limit).
  */
 internal object ChatCodec {
-    private const val VERSION = 2
+    private const val VERSION = 4
+    private const val FILES_VERSION = 3 // his files only: no fileId, kind, expiry or expired mark yet
     private const val FIRST_VERSION = 1 // no agent picks in the file: nothing is switched, listed or seen yet
+    private const val PICKS_VERSION = 2 // agent picks, no files on his messages yet
 
     fun encode(book: ChatBook): ByteArray {
         val bytes = ByteArrayOutputStream()
@@ -38,16 +40,16 @@ internal object ChatCodec {
         return bytes.toByteArray()
     }
 
-    /** Throws for anything that is not exactly one book of this version or the first (no trailing byte either). */
+    /** Throws for anything that is not exactly one book of this version or an earlier one (no trailing byte). */
     fun decode(bytes: ByteArray): ChatBook {
         val input = DataInputStream(ByteArrayInputStream(bytes))
         val version = input.readInt()
-        if (version != VERSION && version != FIRST_VERSION) throw IOException("version")
+        if (version !in FIRST_VERSION..VERSION) throw IOException("version")
         val settings = input.takeSettings()
         val home = input.takeText()
         val names = List(input.count()) { input.required() to input.required() }.toMap()
         val unread = List(input.count()) { input.required() to input.readInt() }.toMap()
-        val messages = List(input.count()) { input.takeMessage() }
+        val messages = List(input.count()) { input.takeMessage(version > PICKS_VERSION, version > FILES_VERSION) }
         val picks = if (version == FIRST_VERSION) AgentPicks() else input.takePicks()
         if (input.available() != 0) throw IOException("trailing")
         return ChatBook(messages, unread, names, home, settings, picks)
@@ -88,9 +90,23 @@ private fun DataOutputStream.putMessage(m: ChatMessage) {
     writeInt(m.notSent?.ordinal ?: -1)
     writeInt(m.parts.size)
     m.parts.forEach { putText(it) }
+    writeInt(m.files.size)
+    m.files.forEach {
+        putText(it.name)
+        writeLong(it.size ?: -1L)
+        putText(it.mime)
+        putText(it.fileId)
+        putText(it.kind)
+        writeLong(it.expiresAt ?: -1L)
+        writeBoolean(it.expired)
+    }
 }
 
-private fun DataInputStream.takeMessage(): ChatMessage =
+/** One message; [withFiles] from version 3 on, the agent's file fields ([withIds]) from version 4 on. */
+private fun DataInputStream.takeMessage(
+    withFiles: Boolean,
+    withIds: Boolean,
+): ChatMessage =
     ChatMessage(
         id = required(),
         time = readLong(),
@@ -103,6 +119,20 @@ private fun DataInputStream.takeMessage(): ChatMessage =
         state = ChatState.entries[readInt()],
         notSent = readInt().takeIf { it >= 0 }?.let { NotSentReason.entries[it] },
         parts = List(count()) { required() },
+        files =
+            List(if (withFiles) count() else 0) {
+                val file = ChatFile(required(), readLong().takeIf { it >= 0 }, takeText())
+                if (!withIds) {
+                    file
+                } else {
+                    file.copy(
+                        fileId = takeText(),
+                        kind = takeText(),
+                        expiresAt = readLong().takeIf { it >= 0 },
+                        expired = readBoolean(),
+                    )
+                }
+            },
     )
 
 private fun DataOutputStream.putSettings(s: ChatSettings) {

@@ -24,7 +24,8 @@ internal object ChatNames {
  * recorded them (oldest first, nothing dropped while the history setting keeps all), the [agents] for the filter
  * (the home lane first once known, then the last `welcome.lanes` order, then lanes seen only in the store, which are
  * read-only), the [homeLane] once an answer named it, [earlierUnreadable] when the stored chat could not be read at
- * start (it was set aside, never overwritten; a new chat is kept), and the [settings].
+ * start (it was set aside, never overwritten; a new chat is kept), the [settings], and [uploadCap], the last live
+ * `welcome`'s `limits.maxUpload` (null: no files; never stored).
  */
 internal data class ChatView(
     val messages: List<ChatMessage> = emptyList(),
@@ -33,6 +34,7 @@ internal data class ChatView(
     val earlierUnreadable: Boolean = false,
     val settings: ChatSettings = ChatSettings(),
     val picks: AgentPicks = AgentPicks(),
+    val uploadCap: Long? = null,
 ) {
     /** The All view's count: every shown agent's unread answers. */
     val unreadAll: Int get() = agents.sumOf { it.unread }
@@ -98,7 +100,15 @@ internal data class ChatView(
                     val unread = book.unread[lane]?.takeIf { picker?.shows(lane) != false } ?: 0
                     ChatAgent(lane, name, lane in heard.lanes, unread, label, heard.about(lane))
                 }
-            return ChatView(book.messages, agents, book.homeLane, unreadable, book.settings, book.picks)
+            return ChatView(
+                book.messages,
+                agents,
+                book.homeLane,
+                unreadable,
+                book.settings,
+                book.picks,
+                welcome.maxUpload,
+            )
         }
     }
 }

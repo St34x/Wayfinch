@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.w3c.dom.Document
+import org.w3c.dom.Element
 
 /**
  * SAT-PL-01, -02, -03, -04 (manifest part), -06 (manifest part), -07 (manifest part), -08, -09, -80 (manifest part,
@@ -51,6 +52,43 @@ class ManifestSecurityTest {
         fails(ManifestRules::exported, text.plant("android:scheme=\"wayfinch\"", "android:scheme=\"https\""))
         val withPath = text.plant("android:host=\"enroll\"", "android:host=\"enroll\" android:path=\"/x\"")
         fails(ManifestRules::exported, withPath)
+    }
+
+    @Test
+    fun `SAT-PL-02 the one provider is the received files one, unexported, with read grants and its paths`() {
+        val changes =
+            listOf<(Element) -> Unit>(
+                { it.setAttributeNS(ANDROID_NS, "android:exported", "true") },
+                { it.setAttributeNS(ANDROID_NS, "android:grantUriPermissions", "false") },
+                { it.setAttributeNS(ANDROID_NS, "android:process", ":files") },
+                { it.children("meta-data").single().setAttributeNS(ANDROID_NS, "android:resource", "@xml/other") },
+                { it.setAttributeNS(ANDROID_NS, "android:name", "androidx.core.content.FileProvider") },
+            )
+        changes.forEach { change ->
+            val doc = parseXml(text)
+            change(doc.all("provider").single())
+            assertTrue(ManifestRules.filtersAndProviders(doc).isNotEmpty(), "planted provider change passed")
+        }
+        val second =
+            "<provider android:name=\"${ManifestRules.RECEIVED_PROVIDER}\" android:authorities=\"x.q\" " +
+                "android:exported=\"false\" android:grantUriPermissions=\"true\"/>"
+        fails(ManifestRules::filtersAndProviders, withComponent(second))
+    }
+
+    @Test
+    fun `SAT-ATT-19 the received files provider shares exactly the received dir of the cache`() {
+        val paths = appXml("received_files.xml")
+        assertEquals(emptyList<String>(), ManifestRules.receivedPaths(paths))
+        val planted =
+            listOf(
+                paths.plant("</paths>", "<files-path name=\"f\" path=\"received/\" /></paths>"),
+                paths.plant("<cache-path", "<files-path"),
+                paths.plant("<cache-path", "<root-path"),
+                paths.plant("<cache-path", "<external-cache-path"),
+                paths.plant("path=\"received/\"", "path=\".\""),
+                paths.plant("path=\"received/\"", "path=\"/\""),
+            )
+        planted.forEach { assertTrue(ManifestRules.receivedPaths(it).isNotEmpty(), "planted paths passed: $it") }
     }
 
     @Test

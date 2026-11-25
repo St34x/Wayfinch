@@ -72,9 +72,9 @@ class HermesLinkChatLaneTest {
     }
 
     @Test
-    fun `the hello says protocol 2 and the welcome agents reach the agents flow`() {
+    fun `the hello says protocol 4 and the welcome agents reach the agents flow`() {
         serve()
-        assertTrue(received.first().contains("\"protocol\":2"), "hello asks for protocol level 2")
+        assertTrue(received.first().contains("\"protocol\":4"), "hello asks for protocol level 4")
         val agents = runBlocking { withTimeout(WAIT_MS) { rig.link.agents.first { it.lanes.isNotEmpty() } } }
         assertEquals(LinkAgents(listOf("assistant", "lab"), mapOf("assistant" to "assistant", "lab" to "lab")), agents)
     }
@@ -120,7 +120,20 @@ class HermesLinkChatLaneTest {
         assertTrue("planted" !in reply.toString(), "toString never shows the text")
     }
 
+    @Test
+    fun `a send with file ids carries them as attachments and the text may be empty`() {
+        serve()
+        assertTrue(rig.link.send("", "lab", listOf(FILE_A, FILE_B)) is LinkSend.Sent)
+        val frame = msgIns(1).single()
+        assertTrue("\"attachments\":[{\"fileId\":\"$FILE_A\"},{\"fileId\":\"$FILE_B\"}]" in frame, frame)
+        assertTrue("\"text\":\"\"" in frame, frame)
+        assertTrue(rig.link.send("plain", "lab") is LinkSend.Sent)
+        assertTrue("attachments" !in msgIns(2).last(), "no files, no attachments key")
+    }
+
     private companion object {
+        const val FILE_A = "01JDZQ7A1B2C3D4E5F6G7H8J9K"
+        const val FILE_B = "01JDZQ7A1B2C3D4E5F6G7H8J9M"
         const val HEAD = """{"v":1,"id":"01JABCDEFGHJKMNPQRSTVWXYZ1","ts":"2026-11-15T10:00:00Z","""
         const val WELCOME =
             HEAD + """"type":"welcome","body":{"deviceId":"work-1","serverTime":"2026-11-15T10:00:00Z",""" +

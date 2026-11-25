@@ -39,6 +39,8 @@
         "card.state",
         "hud.state",
         "agent.status",
+        "reply.channel",
+        "reply.channel.set",
         "skill.manifest",
         "skill.call",
         "skill.result",
@@ -55,7 +57,7 @@
       "$ref": "#/$defs/timestamp"
     },
     "seq": {
-      "description": "Server-to-device outbox sequence; per-device monotonic; acked by the device. Required on S→D-only types except `welcome`, `agent.status`, `voice.token` and the `weather.*` answers; forbidden on D→S-only types, on `ping`/`pong` (keepalives are never outboxed) on `welcome` (the session reply is outside the numbering, never outboxed), on `agent.status` (ephemeral, never outboxed) on `voice.token` (a one-capture secret, never outboxed, never replayed) and on `weather.current` / `weather.unavailable` (live answers to one `weather.request`, never outboxed); optional on `error` (an S→D `error` with `seq` is outboxed, one without is connection-scoped; a D→S `error` never has `seq` — the codec enforces direction).",
+      "description": "Server-to-device outbox sequence; per-device monotonic; acked by the device. Required on S→D-only types except `welcome`, `agent.status`, `reply.channel`, `voice.token` and the `weather.*` answers; forbidden on D→S-only types, on `ping`/`pong` (keepalives are never outboxed) on `welcome` (the session reply is outside the numbering, never outboxed), on `agent.status` and `reply.channel` (ephemeral, never outboxed) on `voice.token` (a one-capture secret, never outboxed, never replayed) and on `weather.current` / `weather.unavailable` (live answers to one `weather.request`, never outboxed); optional on `error` (an S→D `error` with `seq` is outboxed, one without is connection-scoped; a D→S `error` never has `seq` — the codec enforces direction).",
       "type": "integer",
       "minimum": 1,
       "maximum": 9007199254740991
@@ -131,8 +133,10 @@
               "meeting.control",
               "ping",
               "pong",
+              "reply.channel.set",
               "welcome",
               "agent.status",
+              "reply.channel",
               "voice.token",
               "weather.request",
               "weather.current",
@@ -593,6 +597,44 @@
       "if": {
         "properties": {
           "type": {
+            "const": "reply.channel"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body.reply.channel"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "reply.channel.set"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/body.reply.channel.set"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
             "const": "skill.manifest"
           }
         },
@@ -856,7 +898,7 @@
       }
     },
     "platform": {
-      "description": "Hermes messaging platform name (the configured `glasses.long_answers.platform`), e.g. `telegram`.",
+      "description": "Hermes messaging platform name (the configured `glasses.long_answers.platform`, a reply channel id), e.g. `telegram`; `glasses` = the app.",
       "type": "string",
       "maxLength": 32,
       "pattern": "^[a-z][a-z0-9_-]{0,31}$",
@@ -923,6 +965,30 @@
         "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
       }
     },
+    "mediaType": {
+      "description": "MIME type `type/subtype` without parameters, 1-255 characters (the pattern of Hermes' hosted-room attachments, `gateway/hosted_room_attachments.py` `_MIME_RE`). Shown as a label and used as the viewer intent's type only; never trusted, never a branch in our code.",
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$",
+      "not": {
+        "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+      }
+    },
+    "fileKind": {
+      "description": "Kind of a stored file, set by the server (never the phone's word): `image` only when the first bytes are an image, `video` / `audio` by MIME or extension, else `document`.",
+      "enum": [
+        "image",
+        "video",
+        "audio",
+        "document"
+      ]
+    },
+    "fileSize": {
+      "description": "Size of a stored file in bytes.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
     "body.hello": {
       "description": "Device opens a session. `lastAckedSeq` drives the outbox replay.",
       "type": "object",
@@ -936,7 +1002,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 255,
-          "description": "Highest protocol level the device supports (the envelope `v` stays 1): 1 = envelope v1; 2 = v1 and the device reads the optional `msg.out.agent` and `welcome.agents`."
+          "description": "Highest protocol level the device supports (the envelope `v` stays 1): 1 = envelope v1; 2 = v1 and the device reads the optional `msg.out.agent` and `welcome.agents`; 3 = level 2 and the device reads `reply.channel` and may send `reply.channel.set`; 4 = level 3 and the device reads `welcome.limits.maxUpload` and `msg.out.file` and may send `msg.in.attachments`; 5 = level 4 and the device reads `welcome.limits.maxQuoteChars` and may send `msg.in.replyTo`."
         },
         "lastAckedSeq": {
           "type": "integer",
@@ -1017,6 +1083,18 @@
               "minimum": 1,
               "maximum": 30,
               "description": "Max command clip length in seconds (≤30, matches `audio.end.durationMs`)."
+            },
+            "maxUpload": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "Level 4, optional: the largest file in bytes the server takes at `POST /files/` (its setting `attachments.max_upload_bytes`); 0 = no cap of the server's own (the edge's body cap still applies); absent = attachments are off or the device's level is below 4."
+            },
+            "maxQuoteChars": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2048,
+              "description": "Level 5, optional: the server reads `msg.in.replyTo` and keeps at most this many characters (code points) of its quoted text (its setting `reply.quote_max_chars`); 0 = no cut of the server's own (the 2048-byte bound of `replyTo.text` still applies); absent = the server does not read `replyTo` or the device's level is below 5 (the device then sends no `replyTo`)."
             }
           },
           "required": [
@@ -1118,9 +1196,8 @@
       "properties": {
         "text": {
           "type": "string",
-          "minLength": 1,
           "maxLength": 2048,
-          "description": "≤2048 UTF-8 bytes per frame (codec); maxLength is the code-point bound. A longer text goes as parts."
+          "description": "≤2048 UTF-8 bytes per frame (codec); maxLength is the code-point bound. A longer text goes as parts. At least 1 character unless `attachments` is present (then it may be empty)."
         },
         "origin": {
           "enum": [
@@ -1169,13 +1246,169 @@
         "partOf": {
           "$ref": "#/$defs/ulid",
           "description": "The envelope `id` of part 0; on every part after the first, absent on part 0."
+        },
+        "attachments": {
+          "description": "Level 4, optional: the files the operator sends with this text, each a `fileId` from a `201` answer of `POST /files/` (1-32 unique items; the server checks each belongs to this device, is unused and not expired, else `error` `attachment_unknown`).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fileId": {
+                "$ref": "#/$defs/ulid"
+              }
+            },
+            "required": [
+              "fileId"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "replyTo": {
+          "description": "Level 5, optional: the message of this chat the operator replies to. Display and agent context only: the server never routes, authorises or looks anything up by it. Only on the frame that completes the text (a one-frame text or the part with `final` true); `kind` `text` carries `text`, `kind` `file` carries `file`.",
+          "type": "object",
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/ulid",
+              "description": "The id of the quoted message as the phone stored it (the envelope `id` of its `msg.in` part 0 or of the first `msg.out` frame of the answer; a phone-made ULID for a message that never had one)."
+            },
+            "author": {
+              "description": "Who wrote the quoted message: `user` = the operator himself, `agent` = the agent of this chat.",
+              "enum": [
+                "user",
+                "agent"
+              ]
+            },
+            "kind": {
+              "description": "`text` = a text message (then `text` is required and `file` absent); `file` = a file message (then `file` is required and `text` absent).",
+              "enum": [
+                "text",
+                "file"
+              ]
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048,
+              "description": "The quoted text as the phone holds it (its source, cut by the phone to `welcome.limits.maxQuoteChars` on a code-point boundary), ≤2048 UTF-8 bytes (codec); maxLength is the code-point bound. Plain text: never rendered or run by the server, which strips control characters and cuts it again to its own setting."
+            },
+            "file": {
+              "description": "The quoted file message: its display name and size (as `msg.out.file` or the operator's own upload).",
+              "type": "object",
+              "properties": {
+                "name": {
+                  "description": "Display name, 1-255 UTF-8 bytes (codec; maxLength is the code-point bound), one line: no `/`, no `\\`, no control (U+0000-U+001F, U+007F-U+009F), line or paragraph separator or bidi character (U+061C, U+200E, U+200F, U+202A-U+202E, U+2066-U+2069); the rule of `msg.out.file.name`.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 255,
+                  "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200e\\u200f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069/\\\\]{1,255}$",
+                  "not": {
+                    "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+                  }
+                },
+                "size": {
+                  "$ref": "#/$defs/fileSize"
+                }
+              },
+              "required": [
+                "name",
+                "size"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "id",
+            "author",
+            "kind"
+          ],
+          "additionalProperties": false,
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "text"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "text"
+                ],
+                "not": {
+                  "required": [
+                    "file"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "file"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "file"
+                ],
+                "not": {
+                  "required": [
+                    "text"
+                  ]
+                }
+              }
+            }
+          ]
         }
       },
       "required": [
         "text",
         "origin"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "not": {
+              "required": [
+                "attachments"
+              ]
+            }
+          },
+          "then": {
+            "properties": {
+              "text": {
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "final"
+            ],
+            "properties": {
+              "final": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "replyTo"
+              ]
+            }
+          }
+        }
+      ]
     },
     "body.audio.start": {
       "description": "Start of a command voice clip (fallback path only: used when phone-direct streaming STT is not configured or not available).",
@@ -1552,6 +1785,46 @@
         "agent": {
           "$ref": "#/$defs/profile",
           "description": "Optional, server-written (never taken from agent output): the Hermes profile the lane of `chatId` is routed to (no route = the default profile). Absent = unknown; the device shows the lane. Sent only to a device whose `hello.protocol` is 2 or more (an older phone refuses an unknown body key)."
+        },
+        "file": {
+          "description": "Level 4, optional, server-written: a file from the agent, fetched by the device with `GET /files/<fileId>` (the URL is built from the device's configured server and `fileId`, never taken from a frame). `name` is the server-sanitised display name; `mime` is a label for the viewer intent, never trusted. Sent only to a device whose `hello.protocol` is 4 or more; an older one gets the `text` line only.",
+          "type": "object",
+          "properties": {
+            "fileId": {
+              "$ref": "#/$defs/ulid"
+            },
+            "name": {
+              "description": "Display name, 1-255 UTF-8 bytes (codec; maxLength is the code-point bound), one line: no `/`, no `\\`, no control (U+0000-U+001F, U+007F-U+009F), line or paragraph separator or bidi character (U+061C, U+200E, U+200F, U+202A-U+202E, U+2066-U+2069).",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255,
+              "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200e\\u200f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069/\\\\]{1,255}$",
+              "not": {
+                "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+              }
+            },
+            "size": {
+              "$ref": "#/$defs/fileSize"
+            },
+            "mime": {
+              "$ref": "#/$defs/mediaType"
+            },
+            "kind": {
+              "$ref": "#/$defs/fileKind"
+            },
+            "expiresAt": {
+              "$ref": "#/$defs/timestamp"
+            }
+          },
+          "required": [
+            "fileId",
+            "name",
+            "size",
+            "mime",
+            "kind",
+            "expiresAt"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -1968,6 +2241,63 @@
       "required": [
         "chatId",
         "state"
+      ],
+      "additionalProperties": false
+    },
+    "body.reply.channel": {
+      "description": "Where agent answers and hand-off results go (protocol level 3): the server's one operator-wide choice and the channels it offers now. Ephemeral like `agent.status`: never carries `seq`, never outboxed, never replayed; sent right after `welcome` and after every accepted `reply.channel.set` to each connected device whose `hello.protocol` is 3 or more. Names only: no chat id, user id, home channel or token.",
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/platform",
+          "description": "The channel in effect: `glasses` (the app) or one of `channels[].platform`."
+        },
+        "channels": {
+          "description": "The channels the server offers besides the app, in the server's order (0-16 items, unique); `glasses` is never listed (the app is always offered).",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "platform": {
+                "$ref": "#/$defs/platform"
+              },
+              "label": {
+                "description": "Server-written from the platform registry (never from an agent): the name the phone shows, 1-64 characters, one line, no control, line or paragraph separator or bidi character.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200e\\u200f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]{1,64}$",
+                "not": {
+                  "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+                }
+              }
+            },
+            "required": [
+              "platform",
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "current",
+        "channels"
+      ],
+      "additionalProperties": false
+    },
+    "body.reply.channel.set": {
+      "description": "The phone picks where agent answers go (protocol level 3): `glasses` (the app) or one `platform` of the last `reply.channel.channels`. Nothing else: the phone never names a chat, user, address or profile. Accepted: the server stores the choice and sends `reply.channel` to every connected level-3 device; refused (not offered now): `error` `reply_channel_unavailable` with `corr` = this frame's `id` and an unchanged `reply.channel` to this device.",
+      "type": "object",
+      "properties": {
+        "platform": {
+          "$ref": "#/$defs/platform"
+        }
+      },
+      "required": [
+        "platform"
       ],
       "additionalProperties": false
     },

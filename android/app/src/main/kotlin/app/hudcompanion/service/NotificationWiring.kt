@@ -2,6 +2,7 @@
 package app.hudcompanion.service
 
 import android.content.Context
+import app.hudcompanion.conversation.ReplyNotifier
 import app.hudcompanion.core.revoke.RevocationHook
 import app.hudcompanion.core.settings.SettingsLog
 import app.hudcompanion.core.settings.SettingsStore
@@ -23,7 +24,8 @@ import kotlinx.coroutines.launch
  * (`NotificationIntake.sync`); the path's store follows the settings file, so a change written through another
  * store (the phone page's master switch, apps, Display card) reaches its observers; the `msg_id` high-water
  * integer is written durably into the settings file; the
- * revocation's content-wipe step clears the queue, the key map and the allowlist (`NotificationIntake.revoked`).
+ * revocation's content-wipe step clears the queue, the key map and the allowlist (`NotificationIntake.revoked`). Our
+ * own app is a source on the agent replies channel only ([ReplyNotifier.CHANNEL_ID], operator 2026-11-21).
  */
 internal object NotificationWiring {
     private var path: GlassesNotifications? = null
@@ -48,7 +50,7 @@ internal object NotificationWiring {
         val ids = PrefsSettingsStorage(app, durable = true)
         val notifications = GlassesNotifications(settings, ids, log, app.mainExecutor)
         val intake =
-            NotificationIntake(settings, app.packageName, notifications.queue) {
+            NotificationIntake(settings, app.packageName, notifications.queue, setOf(ReplyNotifier.CHANNEL_ID)) {
                 PhoneNotificationListener.setEnabled(app, it)
             }
         PhoneNotificationListener.intake = intake

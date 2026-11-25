@@ -71,6 +71,15 @@ internal fun GlassesFacts.withCase(reading: LinkBattery.Reading): GlassesFacts =
     copy(charging = reading.charging, inCase = reading.inCase)
 
 /**
+ * The glasses' own reported charging flag (settings field 13) for Home's battery pill: the mirror's [mirror]
+ * when it has one, else the link service's [reading] (the same fallback Home's level takes). Never a fixed false.
+ */
+internal fun glassesCharging(
+    mirror: Boolean?,
+    reading: LinkBattery.Reading,
+): Boolean = mirror ?: reading.charging
+
+/**
  * The in-case words of the notification, as resources (the levels as number placeholders only). [levelsAt] and
  * [caseAt] put the case's own charge after the words (`In case · G 87% · C 24%`, `In case · C 24%`); null = no C
  * words, the glasses level alone as before.

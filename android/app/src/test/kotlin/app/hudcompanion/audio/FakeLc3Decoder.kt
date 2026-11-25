@@ -2,7 +2,8 @@
 package app.hudcompanion.audio
 
 /**
- * A test double of [Lc3Decoder] (T1.444); no shipped path builds it (the real one is Lc3LibDecoder, T1.453). It
+ * A test double of [Lc3Decoder] (T1.444); it lives in the app's unit-test sources, the only place that uses it, so no
+ * APK carries it (the real one is Lc3LibDecoder, T1.453). It
  * decodes nothing: the PCM of a frame is [Lc3Decoder.PCM_BYTES_PER_FRAME] bytes in which every 16-bit sample equals
  * the frame's first byte (0 to 255), so a test sees which frame became which PCM. The call numbers (0-based) in
  * [failAt] return null. [decoded] keeps copies of the frames in call order. Not thread-safe.

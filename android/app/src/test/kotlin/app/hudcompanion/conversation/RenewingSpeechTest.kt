@@ -82,7 +82,7 @@ class RenewingSpeechTest {
     @Test
     fun `a refused upgrade fails the turn with the speech error and asks no new key`() =
         runTest {
-            listOf(400, 401, 403, 404, 429, 499).forEach { code ->
+            listOf(300, 301, 302, 307, 308, 400, 401, 403, 404, 429, 499, 500, 502, 503, 599).forEach { code ->
                 val world = FakeSpeechWorld({ currentTime })
                 val lines = mutableListOf<String>()
                 val refusing =
@@ -96,6 +96,7 @@ class RenewingSpeechTest {
                         RenewingSpeech(ports).transcribe(FakeSpeechWorld.packets(PACKETS_SHORT)).toList()
                     }.exceptionOrNull()
                 assertEquals(NativeAiFailure.SPEECH, (failure as? NativeAiException)?.failure, "code=$code $failure")
+                assertEquals(code, (failure as? NativeAiException)?.httpStatus, "code=$code: the status rides on it")
                 assertEquals(listOf(false), world.renewals, "code=$code: one key, no new key asked")
                 assertTrue("speech: stt_close code=$code failure=speech" in lines, "code=$code $lines")
                 assertFalse("speech: revoked" in lines, "code=$code: a provider refusal is not a revocation")

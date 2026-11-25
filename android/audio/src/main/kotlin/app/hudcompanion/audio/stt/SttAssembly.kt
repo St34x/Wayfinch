@@ -33,11 +33,23 @@ public enum class SttFailure {
     }
 }
 
-/** A stream failure. The message is the failure name only: no provider text, no words, no frame content. */
+/**
+ * A stream failure. The message is the failure name only: no provider text, no words, no frame content. [recoverable]:
+ * the provider's own error frame says the stream, not the request, failed (408 `request_timeout`, any 5xx): a new
+ * stream can go on; every other code (400, 401, 402, 403, 429, ...) and a frame that is not JSON stay failures.
+ */
 public class SttStreamException(
     public val failure: SttFailure,
     public val providerCode: Int? = null,
-) : Exception(failure.name)
+) : Exception(failure.name) {
+    public val recoverable: Boolean
+        get() = providerCode == REQUEST_TIMEOUT || providerCode in SERVER_ERRORS
+
+    private companion object {
+        const val REQUEST_TIMEOUT = 408
+        val SERVER_ERRORS = 500..599
+    }
+}
 
 /**
  * One stream's state: the start message (once), and the frames in -> [SttEvent]s out. Not thread-safe. [fillers], when

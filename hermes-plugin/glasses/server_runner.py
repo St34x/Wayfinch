@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """The aiohttp runner of the WS server (T1.07b): ``build_runner(app)`` is the ONE way to run the app (it starts no
-listener: ``serve`` binds it to the edge listener). It differs from ``web.AppRunner`` in three ways: handlers
+listener: ``serve`` binds it to the edge listener). It differs from ``web.AppRunner`` in four ways: a request body
+is never decompressed (``auto_decompress`` off: a ``Content-Encoding`` gzip, deflate or br body reaches the route as
+the bytes on the wire, so no decoder ever runs on pre-auth bytes; no route takes a compressed body), handlers
 are not cancelled on a hang-up (``handler_cancellation`` off, the mode the bound of ``server_auth.RegistryHop`` and
 the ``/enroll`` relay are written for; ``TestServer`` forces it on: knowledge-base entry
 ``aiohttp-testserver-forces-handler-cancellation``), a first request that
@@ -155,14 +157,16 @@ def check_aiohttp() -> None:
             raise AiohttpDrift(f"aiohttp {found}: RequestHandler.{name} is missing")
         if list(inspect.signature(theirs).parameters) != list(inspect.signature(getattr(_Handler, name)).parameters):
             raise AiohttpDrift(f"aiohttp {found}: RequestHandler.{name} has other parameters")
+    if "auto_decompress" not in inspect.signature(web.RequestHandler.__init__).parameters:  # build_runner turns it off
+        raise AiohttpDrift(f"aiohttp {found}: RequestHandler takes no auto_decompress")
 
 
 def build_runner(app: web.Application) -> web.AppRunner:
-    """The one way to run the app (it starts no listener): handlers are not cancelled on a hang-up, parse errors quote
-    nothing and the access log has no query string. Raises ``AiohttpDrift`` (here or in ``setup``) when aiohttp is not
-    the tested one."""
+    """The one way to run the app (it starts no listener): request bodies are never decompressed, handlers are not
+    cancelled on a hang-up, parse errors quote nothing and the access log has no query string. Raises
+    ``AiohttpDrift`` (here or in ``setup``) when aiohttp is not the tested one."""
     check_aiohttp()
-    return _Runner(app, handler_cancellation=False, access_log_class=_AccessLog)
+    return _Runner(app, handler_cancellation=False, access_log_class=_AccessLog, auto_decompress=False)
 
 
 async def serve(app: web.Application, listener: EdgeListener) -> web.AppRunner:

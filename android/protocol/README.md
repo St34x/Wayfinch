@@ -22,8 +22,8 @@ strict JSON reader, enrolment and the revocation marker. Pure `kotlin("jvm")` mo
 - Rules (the server codec's, `hermes-plugin/glasses/envelope.py`): frame cap 65 536 UTF-8 bytes (32 768 for
   `audio.chunk`, `meeting.audio`) before any parse, nesting pre-scan, syntax, `decodeEnvelope`, lone surrogates, the
   schema keywords the decoder leaves out (pattern with `maxLength`, `maxItems`, `maxProperties`, every `const` and
-  one-value `enum`, bidi controls, card, `longRef` and `contains: deny` keywords), `seq` by direction, depth 32 of the
-  open fields, UTF-8 byte limits, Feb 29.
+  one-value `enum`, bidi controls, card, `longRef`, `contains: deny` and `msg.in.replyTo` keywords), `seq` by
+  direction, depth 32 of the open fields, UTF-8 byte limits, Feb 29.
 - Same refusal, other code: an overlong ASCII string is `field_too_long` here, `invalid_frame` on the server; for two
   faults in one frame the order differs (a float beside a bad `seq`: `invalid_frame` here, `invalid_seq` there; an
   oversize string beside a `seq` fault: `invalid_seq` here, `invalid_frame` there); a repeated key is `invalid_frame`
@@ -33,8 +33,4 @@ strict JSON reader, enrolment and the revocation marker. Pure `kotlin("jvm")` mo
   Tests compare them with the schema, the README tables and the fixtures; a new schema field or type without a row
   fails (they walk `properties`, `items` and `$ref`: a keyword added under `allOf`, `if`, `then`, `else`, `oneOf`,
   `anyOf` or `not` is not seen).
-- Not checked on the phone (accepted here, refused by the server): `minLength` of strings no pattern bounds from below
-  (`msg.in.text`, `hello.appVersion`, `clarify.response.answer`, ... and an empty `audio.chunk.chunk`), `minItems`
-  (none on its own: an empty `approval.request.choices` fails the `contains: deny` rule of `ShapeRules.kt`), `uniqueItems`
-  (`welcome.lanes`, `welcome.agents`, `approval.request.choices`, `meeting.start.langHints`, `voice.token.grant.config.languageHints`), and
-  the keywords that tie `msg.out` `notice`, `meeting.control`, `meeting.state` or `clarify.response` fields together.
+- Not checked on the phone (accepted here, refused by the server): `minLength` of strings no pattern bounds from below (`hello.appVersion`, `clarify.response.answer`, ... and an empty `audio.chunk.chunk`; an empty `msg.in.text` is refused by `ShapeRules.kt` unless `attachments` is present, level 4; an empty `msg.in.replyTo.text` and a `replyTo` whose `kind` does not match its `text` / `file`, or that rides on a part with `final` false, are refused there too, level 5), `minItems` (none on its own: an empty `approval.request.choices` fails the `contains: deny` rule and an empty `msg.in.attachments` the `msg.in` rule of `ShapeRules.kt`, which also refuses a repeated `fileId`), `uniqueItems` (`welcome.lanes`, `welcome.agents`, `approval.request.choices`, `meeting.start.langHints`, `voice.token.grant.config.languageHints`), and the keywords that tie `msg.out` `notice`, `meeting.control`, `meeting.state` or `clarify.response` fields together.

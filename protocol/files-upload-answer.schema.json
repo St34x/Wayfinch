@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:wayfinch:protocol:files-upload-answer:v1",
+  "$comment": "SPDX-License-Identifier: Apache-2.0",
+  "title": "Wayfinch HTTP POST /files/ answer",
+  "description": "Level 4. JSON body of the 201 answer to POST /files/ (HTTP beside the WebSocket, not a frame; protocol/README.md \"HTTP `/files/`\"): the stored file's id, size, SHA-256 of the stored bytes (64 lower-case hex digits), kind (set by the server from the bytes), the MIME passed to the agent and when the server deletes the file. The field definitions are the envelope's $defs.",
+  "type": "object",
+  "properties": {
+    "fileId": {
+      "$ref": "urn:wayfinch:protocol:envelope:v1#/$defs/ulid"
+    },
+    "size": {
+      "$ref": "urn:wayfinch:protocol:envelope:v1#/$defs/fileSize"
+    },
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$",
+      "not": {
+        "pattern": "[\\n\\r\\u0085\\u2028\\u2029]"
+      }
+    },
+    "kind": {
+      "$ref": "urn:wayfinch:protocol:envelope:v1#/$defs/fileKind"
+    },
+    "mime": {
+      "$ref": "urn:wayfinch:protocol:envelope:v1#/$defs/mediaType"
+    },
+    "expiresAt": {
+      "$ref": "urn:wayfinch:protocol:envelope:v1#/$defs/timestamp"
+    }
+  },
+  "required": [
+    "fileId",
+    "size",
+    "sha256",
+    "kind",
+    "mime",
+    "expiresAt"
+  ],
+  "additionalProperties": false
+}

@@ -41,14 +41,25 @@ internal object CaseInfoDecode {
             ?.let { inner -> ProtoFields.read(inner) }
             ?.takeIf { all -> all.all(::isCaseField) }
             ?.let { fields ->
+                val inCase = (fields.valueOf(IN_CASE) ?: 0L) != 0L
                 CaseInfo(
-                    caseBattery = fields.valueOf(SOC)?.takeIf { it in 0L..MAX_PERCENT }?.toInt(),
+                    caseBattery = level(fields.valueOf(SOC), inCase),
                     charging = (fields.valueOf(CHARGE) ?: 0L) != 0L,
                     lidRaw = small(fields.valueOf(LID)),
-                    inCase = (fields.valueOf(IN_CASE) ?: 0L) != 0L,
+                    inCase = inCase,
                     error = small(fields.valueOf(ERROR)),
                 )
             }
+
+    /**
+     * proto3 leaves a zero soc out of the frame, so a caseInfo that reports the glasses in the case without
+     * soc is a case at 0 %; one that does not report them in the case and carries no soc is no reading (out of the
+     * case the glasses answer empty, Faceclaw `BleProtocol.kt:1685-1708`, read only). A soc above 100 is no reading.
+     */
+    private fun level(
+        soc: Long?,
+        inCase: Boolean,
+    ): Int? = (soc ?: if (inCase) 0L else null)?.takeIf { it in 0L..MAX_PERCENT }?.toInt()
 
     /** One content-free line: the case's numbers and flags only (`-` for a left-out level). */
     fun line(info: CaseInfo): String =

@@ -119,17 +119,13 @@ internal abstract class ForwardingHooks : DriverHooks.Listener {
     }
 
     // T1.462: the settings read reply and the silent push, raw values, to the port; one line each (the read-back of
-    // a write shows here, `-` = not in that message; HEADUP-DRV: the head-up switch and angle, `-` = unknown)
+    // a write shows here, `-` = not in that message; HEADUP-DRV: the head-up switch and angle, `-` = unknown;
+    // NOTIF-COUNT: the glasses' unread count, the number only)
     override fun deviceSettings(settings: DeviceSettings) {
-        if (isOwner()) {
-            settings.run {
-                line(
-                    "settings: read brightness=${level ?: "-"} auto=${auto ?: "-"} height=${height ?: "-"} " +
-                        "distance=${distance ?: "-"} silent=${silent ?: "-"} headup=${headUp ?: "-"} " +
-                        "angle=${headUpAngle ?: "-"}",
-                )
-                port?.deviceSettings(GlassesSettings(level, auto, height, distance, silent, headUp, headUpAngle))
-            }
+        if (!isOwner()) return
+        line(settingsLine(settings))
+        settings.run {
+            port?.deviceSettings(GlassesSettings(level, auto, height, distance, silent, headUp, headUpAngle, unread))
         }
     }
 
@@ -151,7 +147,9 @@ internal abstract class ForwardingHooks : DriverHooks.Listener {
     ) {
         if (!isOwner() || type != DELIVERY) return
         val key = body["notificationId"] as? String ?: return
-        deliveries?.delivered(key, (body["status"] as? String).orEmpty(), (body["reason"] as? String).orEmpty())
+        val status = (body["status"] as? String).orEmpty()
+        deliveries?.delivered(key, status, (body["reason"] as? String).orEmpty())
+        if (status == DELIVERED) port?.notificationDelivered() // NOTIF-COUNT: the glasses' count changed
     }
 
     /**
@@ -187,3 +185,14 @@ internal abstract class ForwardingHooks : DriverHooks.Listener {
 
 /** The driver's typed event of a finished notification transfer (`Bridge.sendTypedMessage`). */
 private const val DELIVERY = "native_notification_delivery"
+
+/** The one `settings: read` line of a read reply or a push: raw values, `-` = not in that message. */
+private fun settingsLine(settings: DeviceSettings): String =
+    settings.run {
+        "settings: read brightness=${level ?: "-"} auto=${auto ?: "-"} height=${height ?: "-"} " +
+            "distance=${distance ?: "-"} silent=${silent ?: "-"} headup=${headUp ?: "-"} " +
+            "angle=${headUpAngle ?: "-"} unread=${unread ?: "-"}"
+    }
+
+/** The status word of a delivery the glasses took (`GlassesNotifications` reads the same word). */
+private const val DELIVERED = "delivered"

@@ -93,8 +93,9 @@ class ConversationControllerTest {
         assertEquals(all, entries, "no count limit: nothing dropped")
     }
 
+    // The list holds the text as received: Markdown is rendered in the view only, so the stored text never changes.
     @Test
-    fun `markdown, links, intent urls and html stay literal in the list`() {
+    fun `markdown, links, intent urls and html stay literal in the list, rendering is the view's job`() {
         rig.up()
         val literal =
             listOf(

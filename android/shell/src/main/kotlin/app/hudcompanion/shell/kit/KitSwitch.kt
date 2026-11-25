@@ -129,7 +129,7 @@ internal fun switchAlpha(locked: Boolean): Float = if (locked) disabledAlpha() e
 
 /**
  * What TalkBack reads for a switch (the row and a lone [KitSwitch] share it): a checkable switch, [on] or off; a
- * [locked] one is also announced as disabled.
+ * [locked] one is also announced as disabled, an unlocked one keeps the disabled state of its own view.
  */
 internal fun AccessibilityNodeInfoCompat.announceAsSwitch(
     on: Boolean,
@@ -138,5 +138,5 @@ internal fun AccessibilityNodeInfoCompat.announceAsSwitch(
     className = Switch::class.java.name
     isCheckable = true
     isChecked = on
-    isEnabled = !locked
+    if (locked) isEnabled = false
 }

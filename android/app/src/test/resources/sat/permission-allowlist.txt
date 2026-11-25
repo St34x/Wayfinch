@@ -19,3 +19,6 @@ android.permission.WAKE_LOCK
 android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
 # WEATHER-PHONE: the weather place, coarse only (no fine, no background location), asked in context in Settings.
 android.permission.ACCESS_COARSE_LOCATION
+# DICT-2: the phone microphone for the Assistant dictation only (the one recorder class, conversation/DictationMic.kt),
+# asked on the first mic tap; no microphone foreground-service type.
+android.permission.RECORD_AUDIO

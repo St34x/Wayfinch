@@ -84,9 +84,6 @@ string/valid/meeting.state/body.provider/m0	d	invalid_seq	ORD-seq-vs-schema
 string/valid/meeting.state/body.provider/m0	s	ok	DOC-minLength
 int/valid/meeting.state/body.elapsedMs=1.0	d	invalid_frame	ORD-seq-vs-schema
 int/valid/meeting.state/body.elapsedMs=1e0	d	invalid_frame	ORD-seq-vs-schema
-string/valid/msg.in-lane-assistant/body.text/m0	d	ok	DOC-minLength
-string/valid/msg.in/body.text/m0	d	ok	DOC-minLength
-string/valid/msg.in-stt/body.text/m0	d	ok	DOC-minLength
 seq/valid/msg.out-long-ref-truncated/seq=1.0	d	invalid_frame	ORD-seq-vs-schema
 int/valid/msg.out-long-ref-truncated/v=1.0	d	invalid_frame	ORD-seq-vs-schema
 int/valid/msg.out-long-ref-truncated/v=1e0	d	invalid_frame	ORD-seq-vs-schema

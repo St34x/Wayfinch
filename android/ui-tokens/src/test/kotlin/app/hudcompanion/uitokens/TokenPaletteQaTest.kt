@@ -88,6 +88,8 @@ class TokenPaletteQaTest {
                 "CRITICAL",
                 "ATTENTION",
                 "ICON_TINT",
+                "COMPOSER_OUTLINE",
+                "COMPOSER_ICON",
                 "SURFACE_WELL",
                 "SLIDER_FILL",
             )

@@ -35,7 +35,7 @@ def test_defaults_are_generic():
     assert cfg.client_cert_header == "X-Client-Cert"
     assert cfg.client_cert_encoding == "pem-urlescaped"
     assert cfg.long_threshold == 280  # long-answer threshold default (T1.41)
-    assert cfg.long_answers_platform == "telegram"
+    assert cfg.long_answers_platform == ""  # no default platform: a fresh install has only the app
 
 
 def test_none_extra_means_defaults():

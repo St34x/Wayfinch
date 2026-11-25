@@ -68,7 +68,7 @@ class PixelGlyphsTest {
         val all = PixelGlyphs.ALL
         all.forEach { assertEquals(mapOf(16 to 24, 11 to 16, 32 to 48).getValue(it.n), it.boxDp, it.name) }
         val small = all.filter { it.n == 11 }.map { it.name }
-        assertEquals(listOf("battery16", "case16", "bolt16", "updown"), small)
+        assertEquals(listOf("battery16", "case16", "bolt16", "updown", "close"), small)
         assertEquals(listOf("head_side"), all.filter { it.n == 32 }.map { it.name })
     }
 

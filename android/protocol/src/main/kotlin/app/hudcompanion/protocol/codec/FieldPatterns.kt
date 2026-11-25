@@ -8,6 +8,17 @@ private const val UNITS_PER_CODE_POINT = 2
 private const val AGENT_LABEL_CHAR = """[^\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]"""
 
 /**
+ * One character of a reply channel's label (`reply.channel.channels[]`): any but the control, line separator and bidi
+ * ones (the bidi marks U+061C, U+200E, U+200F too, unlike [AGENT_LABEL_CHAR]).
+ */
+private const val CHANNEL_LABEL_CHAR =
+    """[^\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]"""
+
+/** One character of a file's display name (`msg.out.file.name`): as [CHANNEL_LABEL_CHAR], and no `/` or `\`. */
+private const val FILE_NAME_CHAR =
+    """[^\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069/\\]"""
+
+/**
  * A repeated group of a pattern, matched without the regex engine's loop (`java.util.regex` recurses once per
  * iteration of a group with a variable-length body): [text] is cut at [separator], the first part must match [first],
  * every other part [next], and there must be at least [minNext] of them.
@@ -95,6 +106,9 @@ internal val patterns: Map<String, FieldPattern> =
         "sttModel" to FieldPattern("""[A-Za-z0-9._-]{1,64}""", 64),
         "agentName" to FieldPattern("$AGENT_LABEL_CHAR{1,64}", 64),
         "agentAbout" to FieldPattern("$AGENT_LABEL_CHAR{1,120}", 120),
+        "channelLabel" to FieldPattern("$CHANNEL_LABEL_CHAR{1,64}", 64),
+        "fileName" to FieldPattern("$FILE_NAME_CHAR{1,255}", 255),
+        "mediaType" to FieldPattern("""[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*""", 255),
     )
 
 /** Pattern name -> the `type:path` fields it covers (`*` = the frame itself): every patterned field of the schema. */
@@ -102,19 +116,21 @@ internal val patternFields: Map<String, String> =
     mapOf(
         "ulid" to "*:id *:corr meeting.start:meetingId meeting.audio:meetingId meeting.control:meetingId " +
             "meeting.state:meetingId meeting.hint:meetingId voice.session:sessionId voice.token:sessionId " +
-            "msg.in:stt.sessionId msg.in:partOf",
+            "msg.in:stt.sessionId msg.in:partOf msg.in:attachments[].fileId msg.out:file.fileId msg.in:replyTo.id",
         "opaqueId" to "welcome:deviceId audio.start:clipId audio.chunk:clipId audio.end:clipId msg.out:notice.ref " +
             "msg.out:longRef.id long.status:id approval.request:approvalId approval.response:approvalId " +
             "clarify.request:clarifyId clarify.response:clarifyId card.state:approvalId card.state:clarifyId " +
             "skill.call:callId skill.result:callId skill.cancel:callId meeting.hint:hintId",
         "timestamp" to
             "*:ts welcome:serverTime approval.request:expiresAt approval.request:requestedAt " +
-            "voice.token:grant.expiresAt weather.current:fetched_at",
+            "voice.token:grant.expiresAt weather.current:fetched_at msg.out:file.expiresAt",
         "lane" to "*:lane welcome:lanes[] welcome:agents[].lane",
         "langTag" to "msg.in:langHint meeting.start:langHints[] voice.token:grant.config.languageHints[]",
         "code" to "meeting.state:error error:code",
         "skillName" to "skill.call:skill",
-        "platform" to "msg.out:longRef.channel hud.state:longChannel",
+        "platform" to
+            "msg.out:longRef.channel hud.state:longChannel reply.channel:current reply.channel:channels[].platform " +
+            "reply.channel.set:platform",
         "profile" to "msg.out:longRef.profile msg.out:agent welcome:agents[].profile",
         "approvalProfile" to "approval.request:profile",
         "toolName" to "approval.request:tool",
@@ -126,6 +142,9 @@ internal val patternFields: Map<String, String> =
         "sttModel" to "voice.token:grant.config.model",
         "agentName" to "welcome:agents[].name",
         "agentAbout" to "welcome:agents[].about",
+        "channelLabel" to "reply.channel:channels[].label",
+        "fileName" to "msg.out:file.name msg.in:replyTo.file.name",
+        "mediaType" to "msg.out:file.mime",
     )
 
 /** The fields that refuse Unicode bidi control characters (U+061C, U+200E, U+200F, U+202A-U+202E, U+2066-U+2069). */

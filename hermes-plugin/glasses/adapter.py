@@ -40,10 +40,10 @@ device holding the lane) in the outbox (``glasses.outbox``) and writes it at onc
 purges every revoked device; so do ``send()`` and every ``403`` the server answers a revoked device (``on_revoked``,
 with T1.08's dedupe ids). A store or registry failure in ``send()`` is a retryable failed ``SendResult``.
 
-Message length: the long-answer router planned for ``send()`` (docs/architecture.md section 2.2) must see each reply
-whole, so the adapter declares ``splits_long_messages`` and ``MAX_MESSAGE_LENGTH`` (10 752) is the size below which
-the gateway does not split a reply. ``msg.out`` holds at most 2048 B of ``text``: ``send()`` cuts a longer reply to
-2045 B plus ``…`` (T1.41's router replaces the cut); see ``config.MAX_MESSAGE_LENGTH``.
+Message length and reply channel: ``send()`` sees each reply whole (``splits_long_messages``; ``MAX_MESSAGE_LENGTH``
+(10 752) is the size below which the gateway does not split a reply) and hands it to ``glasses.reply_delivery``: the
+app as today (consecutive ``msg.out`` parts of at most 2048 B, T1.452) or, with another reply channel chosen, the
+whole text to that channel once and one stub to the app; see ``config.MAX_MESSAGE_LENGTH``.
 """
 
 from __future__ import annotations
@@ -57,7 +57,7 @@ import logging
 import os
 import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
@@ -70,9 +70,10 @@ from gateway.platforms.base import BasePlatformAdapter, SendResult
 if TYPE_CHECKING:  # annotations only: the unit tests' stand-in Hermes has no ProcessingOutcome
     from gateway.platforms.event import MessageEvent, ProcessingOutcome
 
-from . import gate, lane_agents, outbound, status_wiring
+from . import file_store_send, gate, lane_agents, outbound, status_wiring
 from .adapter_router import _FrameRouter
-from .admin_socket import AdminSocket, AdminSocketError
+from .adapter_start import _start_admin, _undo_start
+from .admin_socket import AdminSocket
 from .config import MAX_MESSAGE_LENGTH, PLATFORM_NAME, GlassesConfig, load, resolve_state_dir
 from .edge_auth import EdgeUserRefused, edge_peer_allowed, edge_uid
 from .edge_cert import EdgeCert, edge_cert
@@ -83,6 +84,7 @@ from .outbox import FILE_NAME, Outbox, OutboxError, Store
 from .registry import Registry
 from .registry_parse import RegistryError
 from .registry_signer_file import DenyOverlay, LastSeen, signer_file_registry
+from .reply_delivery import Answer, builds
 from .revoke import Revoker
 from .revoked_ids import RevokedIds
 from .server import CONNECTIONS, MAX_AUDIO_SEC, AiohttpDrift, ServerDeps, _now, _ulid, build_app, serve
@@ -186,6 +188,7 @@ async def _start_edge(cfg: GlassesConfig, adapter: GlassesAdapter) -> _Edge:
         on_revoked=outbox.on_revoked(registry.list),  # every refused revoked device is purged
         status_snapshot=status_wiring.snapshot,  # agent.status of the device's lanes after welcome (T1.351c)
         agent_names=adapter.router.names,  # hello.protocol per device: agent names only for 2 or more
+        granted_now=revoked.granted if cfg.lanes_live_refresh else None,  # the admit-time lanes check
     )
     listener = EdgeListener(cfg.edge_socket, uid)
     admin: AdminSocket | None = None
@@ -193,6 +196,7 @@ async def _start_edge(cfg: GlassesConfig, adapter: GlassesAdapter) -> _Edge:
         await outbox.open()  # an unusable outbox.sqlite fails the start (retryable), not every later send()
         await outbox.sweep(registry.list)  # covers a revocation written while the plugin was stopped
         await revoked.load()  # the signer's revoked ids before the first check (a failed read: checks refuse, logged)
+        deps = await file_store_send.register(deps, state, revoker, adapter)  # /files/, sweep, revoke purge (ATT-4)
         app = build_app(deps)
         adapter.router.bind(app[CONNECTIONS], schema, outbox, revoked.is_revoked)  # with the check: voice.session on
         hub_deps = status_wiring.HubDeps(cfg, schema, registry.list, lambda: (_ulid(), _now()), time.monotonic)
@@ -201,6 +205,8 @@ async def _start_edge(cfg: GlassesConfig, adapter: GlassesAdapter) -> _Edge:
         status_wiring.bind(status_wiring.StatusHub(hub_deps, app[CONNECTIONS].send, asyncio.get_running_loop()))
         revoker.bind(app[CONNECTIONS])  # the cut: halt, close 4403 (T1.63a)
         revoked.bind(revoker.backstop_close, outbox.purge_soon, revoker.registry_state)  # the poll, the bad-file cut
+        if cfg.lanes_live_refresh:  # a granted-lanes change closes the open session 4410 (phone reconnects at once)
+            revoked.watch_lanes(app[CONNECTIONS].close_regranted)
         admin = await _start_admin(state, revoker)
         runner = await serve(app, listener)
     except BaseException:
@@ -208,31 +214,6 @@ async def _start_edge(cfg: GlassesConfig, adapter: GlassesAdapter) -> _Edge:
         await _undo_start((revoked.close, revoker.close), admin, outbox, last_seen)
         raise
     return _Edge(listener, runner, last_seen, outbox, registry, revoked, revoker, admin)
-
-
-async def _undo_start(
-    stops: tuple[Callable[[], None], ...], admin: AdminSocket | None, outbox: Outbox, last_seen: LastSeen
-) -> None:
-    """A failed ``_start_edge``: end the frame check's poll and the revoker's retries (*stops*), the admin socket,
-    close the outbox and last-seen."""
-    for stop in stops:
-        stop()
-    if admin is not None:
-        await admin.close()
-    await outbox.close()
-    await asyncio.to_thread(last_seen.close)
-
-
-async def _start_admin(state: Path, revoker: Revoker) -> AdminSocket | None:
-    """``admin.sock`` for ``glasses-admin revoke`` (T1.63a); a socket that cannot be bound safely is one WARNING by
-    type and the plugin runs without it (the CLI then reports the plugin leg unconfirmed; the backstop still cuts)."""
-    admin = AdminSocket(state, lambda d: revoker.revoke_now(d, "admin"), lambda: {"revoked_now": revoker.count})
-    try:
-        await admin.start()
-    except (OSError, AdminSocketError) as exc:
-        logger.warning("glasses adapter: admin socket not started (%s)", type(exc).__name__)
-        return None
-    return admin
 
 
 class HermesPlatformConfig(Protocol):
@@ -254,6 +235,9 @@ class GlassesAdapter(BasePlatformAdapter):
     MAX_MESSAGE_LENGTH = MAX_MESSAGE_LENGTH
     # send() takes any length: cron delivery then skips its 4000-char truncation (gateway/delivery.py:248).
     splits_long_messages = True
+    # Hermes' file methods (ATT-4): one file_store_send.send_file each; send_image stays the base's (a URL as text)
+    send_document, send_image_file = file_store_send._Sends.send_document, file_store_send._Sends.send_image_file
+    send_video, send_voice = file_store_send._Sends.send_video, file_store_send._Sends.send_voice
 
     def __init__(self, config: HermesPlatformConfig, **_kwargs: object):
         super().__init__(config, Platform(PLATFORM_NAME))
@@ -381,7 +365,7 @@ class GlassesAdapter(BasePlatformAdapter):
             return SendResult(success=False, error=error, retryable=lane is not None)
         try:
             stored = False
-            for build in self.router.answer(chat_id, content, reply_to):  # the whole answer, in order (T1.452)
+            for build in await builds(self.router, Answer(chat_id, content, reply_to, metadata)):  # reply channel
                 stored = await edge.outbox.send(edge.registry.list, lane, build)
                 if not stored:
                     break

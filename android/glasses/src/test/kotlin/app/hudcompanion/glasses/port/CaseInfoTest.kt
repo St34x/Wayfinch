@@ -35,8 +35,16 @@ class CaseInfoTest {
     }
 
     @Test
+    fun `proto3 leaves soc 0 out, so a docked caseInfo without soc is 0 percent, not no reading`() {
+        assertEquals(CaseInfo(0, false, 0, true, 0), decode(hex("08 01 10 41 1a 02 20 01")))
+        assertEquals(CaseInfo(0, true, 1, true, 0), decode(hex("08 01 10 46 1a 06 10 01 18 01 20 01")))
+        assertEquals(CaseInfo(0, false, 0, true, 0), decode(hex("08 01 10 47 1a 04 08 00 20 01")), "an explicit 0")
+        assertEquals(CaseInfo(null, false, 1, false, 0), decode(hex("08 01 10 48 1a 02 18 01")), "not docked: none")
+    }
+
+    @Test
     fun `a docking push without a level, a case on USB, an error and an empty caseInfo`() {
-        assertEquals(CaseInfo(null, false, 0, true, 0), decode(hex("08 01 10 41 1a 02 20 01")))
+        assertEquals(CaseInfo(0, false, 0, true, 0), decode(hex("08 01 10 41 1a 02 20 01")))
         assertEquals(CaseInfo(55, true, 0, true, 0), decode(hex("08 01 10 42 1a 06 08 37 10 01 20 01")))
         assertEquals(CaseInfo(null, false, 0, false, 3), decode(hex("08 01 10 43 1a 02 28 03")))
         assertEquals(CaseInfo(null, false, 0, false, 0), decode(hex("08 01 10 44 1a 00")))

@@ -71,15 +71,28 @@ internal object WeatherAsk {
         }
 
     /** The tap on the row, from [activity]. */
-    fun tap(activity: Activity) = tapWith(ActivityAsk(activity), GlassesLines()::line)
+    fun tap(activity: Activity) =
+        tapWith(ActivityAsk(activity, PERMISSION, LOCATION_ASKED) { granted(activity) }, GlassesLines()::line)
 
     /** The tap on [port]: the step, one line to [log], then the dialog or the app's page in the system settings. */
     fun tapWith(
         port: AskPort,
         log: (String) -> Unit,
     ) {
+        ask(port, "weather", log)
+    }
+
+    /**
+     * The one in-context permission ask of the app (RU-1: the weather row and the dictation mic): the step for [port],
+     * one line `<feature>: ask step=<step>` to [log], then Android's dialog or this app's page in the system settings.
+     */
+    fun ask(
+        port: AskPort,
+        feature: String,
+        log: (String) -> Unit,
+    ): AskStep {
         val step = step(port.granted(), port.asked, port.rationale())
-        log("weather: ask step=${step.name}")
+        log("$feature: ask step=${step.name}")
         when (step) {
             AskStep.REQUEST -> {
                 port.asked = true
@@ -90,27 +103,48 @@ internal object WeatherAsk {
                 port.start(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${port.packageName}")
             }
         }
+        return step
     }
 
     private const val REQUEST_CODE = 0x3E7
+    private const val LOCATION_ASKED = "location_asked"
+}
+
+/**
+ * The phone microphone for the Assistant dictation (`RECORD_AUDIO`, its only user): asked through [WeatherAsk.ask]
+ * on his first mic tap, never at app start. Its "asked once" flag sits beside the weather one.
+ */
+internal object MicAsk {
+    const val PERMISSION = Manifest.permission.RECORD_AUDIO
+
+    /** The ask port of [activity] for the microphone. */
+    fun port(activity: Activity): AskPort =
+        ActivityAsk(activity, PERMISSION, MIC_ASKED) {
+            activity.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
+        }
+
+    private const val MIC_ASKED = "mic_asked"
 }
 
 private class ActivityAsk(
     private val activity: Activity,
+    private val permission: String,
+    private val askedKey: String,
+    private val isGranted: () -> Boolean,
 ) : AskPort {
     private val prefs = activity.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
     override val packageName: String get() = activity.packageName
 
     override var asked: Boolean
-        get() = prefs.getBoolean(ASKED, false)
-        set(value) = prefs.edit().putBoolean(ASKED, value).apply()
+        get() = prefs.getBoolean(askedKey, false)
+        set(value) = prefs.edit().putBoolean(askedKey, value).apply()
 
-    override fun granted() = WeatherAsk.granted(activity)
+    override fun granted() = isGranted()
 
-    override fun rationale() = activity.shouldShowRequestPermissionRationale(WeatherAsk.PERMISSION)
+    override fun rationale() = activity.shouldShowRequestPermissionRationale(permission)
 
-    override fun request(code: Int) = activity.requestPermissions(arrayOf(WeatherAsk.PERMISSION), code)
+    override fun request(code: Int) = activity.requestPermissions(arrayOf(permission), code)
 
     override fun start(
         action: String,
@@ -119,6 +153,5 @@ private class ActivityAsk(
 
     private companion object {
         const val FILE = "weather"
-        const val ASKED = "location_asked"
     }
 }

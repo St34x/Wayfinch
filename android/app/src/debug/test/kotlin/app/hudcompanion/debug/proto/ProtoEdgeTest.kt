@@ -212,6 +212,23 @@ class ProtoEdgeTest {
     }
 
     @Test
+    fun `by default a reply that is not the open voice turn's own is listed and draws no text page`() {
+        val controller = ProtoController(rig.link, rig.glasses, ProtoDispatchers(rig.main, rig.main))
+        controller.open()
+        rig.await("link started") { rig.link.startThreads.isNotEmpty() }
+        rig.linkUp()
+        rig.await("ui sees the link") { controller.ui.value.link.connected }
+        controller.connectGlasses()
+        rig.await("adapter built") { rig.adapters.isNotEmpty() }
+        rig.fake.setState(GlassesTextState.CONNECTED)
+        rig.await("ui sees the glasses") { controller.ui.value.glasses == GlassesTextState.CONNECTED }
+        rig.link.answer("started by the agent")
+        rig.await("listed") { controller.ui.value.answer == "started by the agent" }
+        rig.settle()
+        assertEquals(emptyList<String>(), rig.shown(), "the reply notification is its only way to the glasses")
+    }
+
+    @Test
     fun `a build without a link never sends, even if some link claims to be up`() {
         val dispatchers = ProtoDispatchers(rig.main, rig.main)
         val controller = ProtoController(rig.link, rig.glasses, dispatchers, available = false)

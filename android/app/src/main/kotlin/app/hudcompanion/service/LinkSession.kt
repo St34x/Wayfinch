@@ -2,6 +2,9 @@
 package app.hudcompanion.service
 
 import android.content.Context
+import app.hudcompanion.conversation.DictationWiring
+import app.hudcompanion.conversation.PhoneDictation
+import app.hudcompanion.core.settings.SettingsStore
 
 /**
  * What [LinkService] owns while the link is wanted (T1.343): the server link and the glasses link of the build (the
@@ -32,6 +35,22 @@ internal interface LinkSession {
      * the service then clears the link wish when the session ends, so nothing restarts the dead identity.
      */
     val revoked: Boolean get() = false
+
+    /**
+     * The phone dictation of the composer mic over this session's own server link and its one voice lease, so a
+     * glasses turn and a dictation never hold the voice together; null = none (no running link now, or a build without
+     * a link session). Main thread.
+     */
+    fun dictation(store: SettingsStore): DictationWiring? = null
+
+    /** The dictation the shell bound from [dictation]: the session stops it on a link drop and on revocation. */
+    fun follow(phone: PhoneDictation): PhoneDictation = phone
+
+    /**
+     * The activity that bound [phone] is destroyed: the session forgets it if it still follows it (a newer activity's
+     * dictation stays followed), so no link drop or revocation reaches it and no reference to that activity is kept.
+     */
+    fun unfollow(phone: PhoneDictation) = Unit
 }
 
 /** The stored "the user wants the link" flag as the enrolment path and the tests see it (the real one: [LinkWish]). */

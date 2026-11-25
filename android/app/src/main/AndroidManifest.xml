@@ -33,6 +33,10 @@
          before it leaves the location code), while the app or the link runs; no fine and no background location.
          Asked in context on the Settings row "Weather location"; denied: the weather corner shows `- -`. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Dictation (operator 2026-11-21, D1): the phone microphone fills the Assistant input field; the PCM goes from
+         RAM straight to the speech service, never to a file or our server. Asked on his first mic tap only (MicAsk),
+         recorded only while the chat is on screen; no microphone foreground-service type. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- androidx.core's guard permission for unexported dynamic receivers matters below API 33 only (minSdk 37). -->
     <permission
         android:name="${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
@@ -72,9 +76,10 @@
 
         <!-- Link service (M45c, T1.343): exported="false", no intent filter, no own process, type connectedDevice only
              (SAT-PL-80). It owns the link while the user wants it and holds the process while an enrolment waits.
-             T1.450 (TO-4): connectedDevice is also the type of the voice chain. The audio comes from the glasses over
-             BLE (LC3 decoded in the app), not from the phone microphone, so no microphone type and no RECORD_AUDIO:
-             claiming one would misstate what the app records. The Soniox socket needs network, which a process with
+             T1.450 (TO-4): connectedDevice is also the type of the voice chain. The glasses audio comes over BLE (LC3
+             decoded in the app); the phone microphone is used only by the dictation of the visible chat, never from
+             this service, so no microphone type: claiming one would misstate what the service records. The Soniox
+             socket needs network, which a process with
              a foreground service keeps in Doze; the CPU stays awake for the turn by the turn's wake lock (B-24). -->
         <service
             android:name=".service.LinkService"
@@ -122,6 +127,18 @@
             android:screenOrientation="portrait" />
 
         <!-- Slot: onboarding (T1.30). -->
+
+        <!-- The agent's received files (attachments, SAT-ATT-19): the one provider, not exported, read grants per URI,
+             one path, <cacheDir>/received/ (res/xml/received_files.xml). -->
+        <provider
+            android:name=".conversation.ReceivedFileProvider"
+            android:authorities="${applicationId}.received"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/received_files" />
+        </provider>
 
     </application>
 

@@ -42,6 +42,14 @@ class HomeJoinTest {
     }
 
     @Test
+    fun `the bell of the copy shows the mirror's unread count and Home asks the glasses for it when it opens`() {
+        assertTrue("unread = mirror().unread" in page, "the bell reads the glasses' count from the mirror")
+        assertFalse("unread = null" in page, "no fixed unknown count")
+        val attached = page.substringAfter("override fun onViewAttachedToWindow(v: View) {").substringBefore("}")
+        assertTrue("GlassesControls.port?.refreshSettings()" in attached, "one settings read when Home opens")
+    }
+
+    @Test
     fun `the card sets no top inset of its own and Home adds none to it`() {
         val card = File(androidRoot, "app/src/main/kotlin/app/hudcompanion/ui/home/MirrorCard.kt").readText()
         assertFalse("topMargin" in card || "setPadding" in card, "the 16 dp under the status bar are not the card's")

@@ -12,6 +12,10 @@ own risk.
 This product depends on third-party software under their own licences; third-party code
 bundled in a release, if any, and its notices are listed in THIRD_PARTY_NOTICES.md.
 
+The Android app includes Markwon (https://github.com/noties/Markwon), licensed under the Apache License 2.0, and
+commonmark-java (https://github.com/commonmark/commonmark-java), licensed under the BSD 2-Clause licence; see
+THIRD_PARTY_NOTICES.md.
+
 CODE_OF_CONDUCT.md is the Contributor Covenant, version 2.1
 (https://www.contributor-covenant.org/version/2/1/code_of_conduct/), licensed under
 CC BY 4.0, not Apache-2.0; its contact paragraph is adapted. See THIRD_PARTY_NOTICES.md.

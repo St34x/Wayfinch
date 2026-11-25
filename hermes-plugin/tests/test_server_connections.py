@@ -9,6 +9,7 @@ import json
 import time
 from collections.abc import Awaitable
 from typing import Any
+from unittest.mock import AsyncMock, call
 
 import aiohttp
 import pytest
@@ -16,7 +17,7 @@ from aiohttp import WSMsgType, web
 from server_helpers import HELLO, MSG_IN, PING, Wiring, app_for, serving, wiring
 from ws_raw_helpers import CLOSE, TEXT, RawClient, parse_frames
 
-from glasses.connections import QUEUE_MAX, Connection
+from glasses.connections import QUEUE_MAX, Connection, ConnectionTable
 from glasses.server import CONNECTIONS
 
 
@@ -246,3 +247,22 @@ def test_the_table_forgets_a_connection_when_it_ends(tmp_path, how):
             assert not table.send(device, "x")
 
     run(main())
+
+
+def test_close_regranted_closes_only_live_unrevoked_connections_whose_own_lanes_differ():
+    async def _main() -> tuple[int, dict[str, list[Any]], list[bool]]:
+        table, sockets = ConnectionTable(), {}
+        lanes = {"same": ("a", "b"), "other": ("a",), "revoked": ("a",), "unlisted": ("a",)}
+        for device_id, held in lanes.items():
+            sockets[device_id] = AsyncMock(spec=web.WebSocketResponse)  # records the close frame's code and reason
+            await table.admit(Connection(device_id, sockets[device_id], None, held))
+        table.halt("revoked")  # the 4403 cut's: never closed 4410 here
+        granted = {"same": frozenset({"b", "a"}), "other": frozenset({"a", "b"}), "revoked": frozenset({"b"})}
+        closed = await table.close_regranted(granted)
+        kept = [table.send(device_id, "x") for device_id in ("same", "other", "revoked", "unlisted")]
+        return closed, {device_id: ws.close.await_args_list for device_id, ws in sockets.items()}, kept
+
+    closed, closes, kept = run(_main())
+    assert closed == 1 and closes["other"] == [call(code=4410, message=b"lanes changed")]
+    assert closes["same"] == closes["revoked"] == closes["unlisted"] == []
+    assert kept == [True, False, False, True]  # "revoked" is halted: it refuses frames, its 4403 close follows

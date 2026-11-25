@@ -6,6 +6,7 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import app.hudcompanion.R
 import app.hudcompanion.conformance.DisplayRig
+import app.hudcompanion.conformance.ScreenConformance
 import app.hudcompanion.conformance.Viewport
 import app.hudcompanion.shell.kit.KitStyle
 import app.hudcompanion.shell.kit.StatusCard
@@ -229,6 +230,7 @@ class HomePageInstrumentedTest {
                 rig.target.getString(R.string.app_glasses_battery_case, 24),
             )
         assertEquals(want, rig.onMain { lines.map { it.text.toString() } })
+        ScreenConformance().shoot("case-charge-home-tile-font130", logcat = true)
         lines.forEach { line ->
             val at = dp(line)
             assertTrue("${line.text} is clipped: $at in $box", box.contains(at))

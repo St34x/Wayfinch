@@ -29,7 +29,9 @@ def load(name: str) -> dict[str, Any]:
 
 
 def frame_with(frame_type: str, path: str, text: str) -> dict[str, Any]:
-    frame = load("valid/msg.out-long-ref.json" if path.startswith("longRef") else f"valid/{frame_type}.json")
+    bases = {"longRef": "msg.out-long-ref", "file": "msg.out-file", "replyTo": "msg.in-reply-to-text"}
+    bases["replyTo.file"] = "msg.in-reply-to-file"  # the base of a field is keyed by the path of its parent
+    frame = load(f"valid/{bases.get(path.rsplit('.', 1)[0], frame_type)}.json")
     *parents, last = path.split(".")
     body = frame["body"]
     for part in parents:

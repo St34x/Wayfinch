@@ -34,8 +34,11 @@ gateway:
         client_cert_header: X-Client-Cert
         client_cert_encoding: pem-urlescaped   # der-base64 for Caddy
         long_threshold: 280              # 1-512 characters
-        long_answers:
-          platform: telegram
+        # long_answers: {platform: <platform>}   # planned; no default platform
+        reply_channel:                   # where answers and hand-off results go; the app (glasses) is the default
+          platforms: []                  # empty = every platform the gateway has with a home channel of the default profile
+        reply:                           # reply to a message (protocol level 5): the quote becomes Hermes' [Replying to: "..."]
+          quote_max_chars: 500           # 0-2048 characters of a quoted message kept (sent to the phone too); 0 = no cut of ours
         # meeting: reserved for meeting mode; leave it out until you use it.
         voice:                           # talk: voice.session -> voice.token with a key minted per capture
           stream_stt: soniox             # empty (default) = streaming off: every voice.session is refused not_configured

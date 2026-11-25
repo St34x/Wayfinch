@@ -40,6 +40,8 @@ VOICE_REGION_DEFAULT = "us"
 # approval_ttl_s default: how long an approval.request card can be answered (= the schema's default; a card always
 # expires, fail closed: the schema allows 30-900 s and has no 'off' value).
 APPROVAL_TTL_DEFAULT_S = 120
+# reply.quote_max_chars default (= the schema's default): characters of a quoted message the plugin keeps.
+REPLY_QUOTE_MAX_CHARS_DEFAULT = 500
 
 # Equal to the schema's "default" values (test_config_schema.py).
 DEFAULTS: dict[str, Any] = {
@@ -55,12 +57,31 @@ DEFAULTS: dict[str, Any] = {
     "long_threshold": 280,
     "answer_max_bytes": 0,
     "approval_ttl_s": APPROVAL_TTL_DEFAULT_S,
-    "long_answers": {"platform": "telegram"},
+    "lanes_live_refresh": True,
+    "long_answers": {},
+    "reply_channel": {},
+    "reply": {},
     "signer": {"socket": "", "user": "", "public_dir": ""},
     "meeting": {},
     "voice": {},
     "weather": {},
+    "attachments": {},
 }
+
+
+@dataclass(frozen=True)
+class AttachmentsConfig:
+    """``attachments``: the file store and the ``/files/`` routes (``glasses.file_store``, ``glasses.files_routes``).
+    Every default is the schema's (spec ``attachments.md`` 4.1); 0 = off for each cap, the rate and the guard."""
+
+    enabled: bool = True
+    max_upload_bytes: int = 524_288_000  # 500 MiB per uploaded file (the edge example's 500m); 0 = no cap of ours
+    max_download_bytes: int = 524_288_000  # 500 MiB per file from the agent; 0 = no cap
+    ttl_hours: int = 24  # life of a file in our store (in and out); at least 1
+    min_free_bytes: int = 1_073_741_824  # 1 GiB left free on the store's filesystem; 0 = no guard
+    upload_bytes_per_s: int = 0  # optional read rate of an upload; 0 = off
+    file_line: str = "File: {name}"
+    failed_text: str = "Could not send the file {name}."
 
 
 @dataclass(frozen=True)
@@ -92,6 +113,21 @@ class WeatherConfig:
     per_hour: int = 120  # per device; 0 = no limit
 
 
+@dataclass(frozen=True)
+class ReplyChannelConfig:
+    """``reply_channel``: the offered list, the per-turn line and the app's texts (``glasses.reply_channel``)."""
+
+    platforms: tuple[str, ...] = ()  # () = every offered platform; else only these (narrows, never widens)
+    turn_line: str = (
+        "Reply channel: {channel}. Your answers and hand-off results reach the operator there; when you say where "
+        "a reply will come, name this channel."
+    )  # "" = no line
+    app_name: str = "the Wayfinch app"  # {channel} when the app is chosen
+    stub_text: str = "Answer sent to {channel}."
+    failed_text: str = "Could not send to {channel}; the answer is here."
+    app_copy: str = "stub"  # stub | full
+
+
 ECHO_MAX_CHARS = 64
 # An unknown key is named in a message only when it is a near-miss of a schema key at the same level (see
 # ``near_miss``) AND has this shape (1-32 characters, an ASCII letter first, then letters, '_' and '-', at most
@@ -118,7 +154,7 @@ class GlassesConfig:
     client_cert_header: str
     client_cert_encoding: str
     long_threshold: int
-    long_answers_platform: str
+    long_answers_platform: str  # "" = none (no default platform)
     signer_socket: str
     signer_user: str
     signer_public_dir: str
@@ -129,11 +165,16 @@ class GlassesConfig:
     voice_region: str = VOICE_REGION_DEFAULT  # voice.region: a name of stt.soniox_mint_worker.REGIONS
     voice_stream_minutes_per_day: int = 0  # 0 = no daily limit (the default); N = minted minutes per device and day
     answer_max_bytes: int = 0  # 0 = an answer goes out whole; N = cut to N UTF-8 bytes first
+    lanes_live_refresh: bool = True  # a granted-lanes change in devices.json closes the open session 4410
     weather: WeatherConfig = WeatherConfig()
     # agents.name / agents.about: lane -> label / description for welcome.agents, sorted by lane (lane_agents)
     agent_names: tuple[tuple[str, str], ...] = ()
     agent_about: tuple[tuple[str, str], ...] = ()
     approval_ttl_s: int = APPROVAL_TTL_DEFAULT_S  # life of an approval.request card (30-900 s, no 'off' value)
+    attachments: AttachmentsConfig = AttachmentsConfig()
+    reply_channel: ReplyChannelConfig = ReplyChannelConfig()
+    # reply.quote_max_chars: code points of a msg.in.replyTo quote kept (reply_quote); 0 = no cut of ours
+    reply_quote_max_chars: int = REPLY_QUOTE_MAX_CHARS_DEFAULT
 
     @property
     def home_chat_id(self) -> str | None:

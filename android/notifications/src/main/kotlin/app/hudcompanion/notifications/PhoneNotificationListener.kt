@@ -48,6 +48,7 @@ public class PhoneNotificationListener : NotificationListenerService() {
             ongoing = flags and (Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE) != 0,
             localOnly = flags and Notification.FLAG_LOCAL_ONLY != 0,
             secret = n.visibility == Notification.VISIBILITY_SECRET,
+            channel = n.channelId,
         )
     }
 
@@ -58,6 +59,7 @@ public class PhoneNotificationListener : NotificationListenerService() {
             sender = latest?.getCharSequence(MESSAGE_SENDER)?.toString(),
             title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString(),
             conversation = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString(),
+            subText = extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString(),
             latest = latest?.getCharSequence(MESSAGE_TEXT)?.toString(),
             bigText = extras.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString(),
             text = extras.getCharSequence(Notification.EXTRA_TEXT)?.toString(),

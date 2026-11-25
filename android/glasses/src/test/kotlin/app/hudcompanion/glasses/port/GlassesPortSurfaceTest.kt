@@ -89,6 +89,8 @@ class GlassesPortSurfaceTest {
                 // HEADUP-DRV: the head-up switch alone and the driver's angle write (a switch, a number of degrees)
                 "setHeadUp",
                 "setHeadUpAngle",
+                // NOTIF-COUNT: one settings read (0x09:2) alone, no value
+                "refreshSettings",
             ),
             methods,
         )

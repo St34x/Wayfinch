@@ -6,6 +6,7 @@ import app.hudcompanion.core.revoke.RevocationHook
 import app.hudcompanion.core.revoke.RevocationSequence
 import app.hudcompanion.core.revoke.RevocationStep
 import app.hudcompanion.core.revoke.RevokedFlagStorage
+import app.hudcompanion.hermeslink.link.files.ReceivedFiles
 import app.hudcompanion.hermeslink.link.session.LinkSend
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -44,6 +45,7 @@ class ChatRevocationTest {
     private fun entry(
         sequence: RevocationSequence,
         registers: Boolean = true,
+        received: ReceivedFiles? = null,
     ): ChatEntry {
         val revocation =
             object : ChatEntry.Revocation {
@@ -53,7 +55,7 @@ class ChatRevocationTest {
 
                 override fun revoked(): Boolean = flag.isSet()
             }
-        return ChatEntry(ChatEntry.Ports(files, sealer, revocation), Executor { it.run() })
+        return ChatEntry(ChatEntry.Ports(files, sealer, revocation, received = received), Executor { it.run() })
     }
 
     private fun ChatEntry.seed() {
@@ -80,6 +82,20 @@ class ChatRevocationTest {
         assertEquals(emptyList<Any>(), result?.failures)
         assertEquals(emptyList<String>(), left())
         assertFalse(sealer.hasKey)
+        assertEquals(emptyList<ChatMessage>(), messagesOf(chat.log))
+    }
+
+    @Test
+    fun `a revocation wipes the received files and their part files with the chat in the same run`() {
+        val sequence = sequence()
+        val received = ReceivedFiles(File(dir, "cache/received"))
+        val chat = entry(sequence, received = received).apply { seed() }
+        received.dir.mkdirs()
+        File(received.dir, "01JD5Z7Q8G1M3T6N7P8R9S0V1W").writeBytes(byteArrayOf(1))
+        File(received.dir, "01JD5Z7Q8G1M3T6N7P8R9S0V1X.part").writeBytes(byteArrayOf(2))
+        val result = sequence.onSignal(true)
+        assertEquals(emptyList<Any>(), result?.failures)
+        assertFalse(received.dir.exists())
         assertEquals(emptyList<ChatMessage>(), messagesOf(chat.log))
     }
 

@@ -272,6 +272,62 @@ internal object PixelGlyphs {
             on = "0000 0000 0180 03c0 0180 1ff8 3ffc 3ffc 799e 799e 7ffe 381c 3ffc 1ff8 0000 0000",
         )
 
+    val MIC: GlyphShape =
+        GlyphShape(
+            "mic",
+            off = "0000 03c0 0420 0420 0420 0420 2424 2424 23c4 1008 0c30 03c0 0180 0180 07e0 0000",
+            on = "0000 03c0 07e0 07e0 07e0 07e0 27e4 27e4 23c4 1008 0c30 03c0 0180 0180 07e0 0000",
+        )
+
+    val ATTACH: GlyphShape =
+        GlyphShape(
+            "attach",
+            off = "0000 0000 0030 0068 0084 0104 0270 04d0 09b0 1360 36c0 2180 2300 1e00 0000 0000",
+            on = "0000 0000 0030 0068 0084 0104 0270 04d0 09b0 1360 36c0 2180 2300 1e00 0000 0000",
+        )
+
+    val FILE: GlyphShape =
+        GlyphShape(
+            "file",
+            off = "0000 1fc0 1060 1050 1078 1008 1008 1008 17e8 1008 1008 17e8 1008 1008 1ff8 0000",
+            on = "0000 1fc0 1060 1050 1078 1008 1008 1008 17e8 1008 1008 17e8 1008 1008 1ff8 0000",
+        )
+
+    val CLOSE: GlyphShape =
+        GlyphShape(
+            "close",
+            off = "000 000 104 088 050 020 050 088 104 000 000",
+            on = "000 000 104 088 050 020 050 088 104 000 000",
+        )
+
+    val EXPAND: GlyphShape =
+        GlyphShape(
+            "expand",
+            off = "0000 0000 00fc 000c 0014 0024 0044 0084 2100 2200 2400 2800 3000 3f00 0000 0000",
+            on = "0000 0000 00fc 000c 0014 0024 0044 0084 2100 2200 2400 2800 3000 3f00 0000 0000",
+        )
+
+    val COLLAPSE: GlyphShape =
+        GlyphShape(
+            "collapse",
+            off = "0000 0000 0084 0088 0090 00a0 00c0 00fc 3f00 0300 0500 0900 1100 2100 0000 0000",
+            on = "0000 0000 0084 0088 0090 00a0 00c0 00fc 3f00 0300 0500 0900 1100 2100 0000 0000",
+        )
+
+    val SEND: GlyphShape =
+        GlyphShape(
+            "send",
+            off = "0000 0000 3000 1c00 1f00 09e0 0c38 040e 040e 0c38 09e0 1f00 1c00 3000 0000 0000",
+            on = "0000 0000 3000 1c00 1f00 0fe0 0ff8 07fe 07fe 0ff8 0fe0 1f00 1c00 3000 0000 0000",
+        )
+
+    val MORE: GlyphShape =
+        GlyphShape(
+            "more",
+            off = "0000 0000 0000 0180 0180 0000 0000 0180 0180 0000 0000 0180 0180 0000 0000 0000",
+            on = "0000 0000 0000 0180 0180 0000 0000 0180 0180 0000 0000 0180 0180 0000 0000 0000",
+        )
+
     /** Every glyph, in the order of the json. */
     val ALL: List<GlyphShape> =
         listOf(
@@ -311,5 +367,13 @@ internal object PixelGlyphs {
             UPDOWN,
             HEAD_SIDE,
             ROBOT,
+            MIC,
+            ATTACH,
+            FILE,
+            CLOSE,
+            EXPAND,
+            COLLAPSE,
+            SEND,
+            MORE,
         )
 }

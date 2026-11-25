@@ -16,16 +16,12 @@ internal data class GlyphPoint(
     val y: Float,
 )
 
-/** The shapes of the three glyphs as named fractions of the box, so no number is magic and the shapes are testable. */
+/** The shapes of the two glyphs as named fractions of the box, so no number is magic and the shapes are testable. */
 internal object GlyphShape {
     const val MID = 0.5f
     const val CHAT_CORNER = 0.12f
     const val ALERT_RADIUS = 0.42f
     private const val EDGE = 0.1f
-    private const val PLANE_TOP = 0.12f
-    private const val PLANE_BOTTOM = 0.88f
-    private const val PLANE_TIP = 0.95f
-    private const val PLANE_NOTCH = 0.28f
     private const val CHAT_RIGHT = 0.9f
     private const val CHAT_TOP = 0.14f
     private const val CHAT_BOTTOM = 0.7f
@@ -35,8 +31,6 @@ internal object GlyphShape {
     private const val BAR_BOTTOM = 0.56f
     private const val DOT_Y = 0.72f
 
-    val PLANE =
-        listOf(point(EDGE, PLANE_TOP), point(PLANE_TIP, MID), point(EDGE, PLANE_BOTTOM), point(PLANE_NOTCH, MID))
     val CHAT_BOX = point(EDGE, CHAT_TOP) to point(CHAT_RIGHT, CHAT_BOTTOM)
     val CHAT_TAIL = listOf(point(TAIL_X, CHAT_BOTTOM), point(TAIL_X, TAIL_END), point(MID, CHAT_BOTTOM))
     val ALERT_CENTER = point(MID, MID)
@@ -44,7 +38,7 @@ internal object GlyphShape {
     val ALERT_DOT = point(MID, DOT_Y)
 
     /** Every point of every shape. */
-    fun all(): List<GlyphPoint> = PLANE + CHAT_BOX.toList() + CHAT_TAIL + ALERT_CENTER + ALERT_BAR.toList() + ALERT_DOT
+    fun all(): List<GlyphPoint> = CHAT_BOX.toList() + CHAT_TAIL + ALERT_CENTER + ALERT_BAR.toList() + ALERT_DOT
 
     private fun point(
         x: Float,
@@ -53,9 +47,10 @@ internal object GlyphShape {
 }
 
 /**
- * The three drawn glyphs of PS-30 (the kit's pixel glyphs are internal to `:shell`): the paper plane of Send, the
- * speech bubble of the empty state and the alert mark of "Not sent". Decorative: the parent names the action. The
- * size is the one the parent lays it out with (a square).
+ * The drawn glyphs of PS-30 (the kit's pixel glyphs are internal to `:shell`): the speech bubble of the empty state.
+ * [Kind.ALERT], a ringed mark, is drawn by no screen: the "Not sent" marker takes the set's warning glyph, as the
+ * attachments sheet draws it. Send is no longer drawn here: it is the set's pixel `send` glyph (I-118). Decorative: the
+ * parent names the action. The size is the one the parent lays it out with (a square).
  */
 internal class AssistantGlyph(
     context: Context,
@@ -63,7 +58,7 @@ internal class AssistantGlyph(
     private val kind: Kind,
     colour: Int,
 ) : View(context) {
-    enum class Kind { SEND, CHAT, ALERT }
+    enum class Kind { CHAT, ALERT }
 
     private val ink =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -71,7 +66,7 @@ internal class AssistantGlyph(
             strokeWidth = style.px(Stroke.Phone.MEDIUM_DP).toFloat()
             strokeJoin = Paint.Join.ROUND
             strokeCap = Paint.Cap.ROUND
-            this.style = if (kind == Kind.SEND) Paint.Style.FILL else Paint.Style.STROKE
+            this.style = Paint.Style.STROKE
         }
 
     init {
@@ -83,11 +78,6 @@ internal class AssistantGlyph(
     private fun pathIn(s: Float): Path =
         Path().apply {
             when (kind) {
-                Kind.SEND -> {
-                    trace(GlyphShape.PLANE, s)
-                    close()
-                }
-
                 Kind.CHAT -> {
                     val (from, to) = GlyphShape.CHAT_BOX
                     val corner = GlyphShape.CHAT_CORNER * s

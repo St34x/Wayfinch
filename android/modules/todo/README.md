@@ -33,4 +33,6 @@ widget (the to-do widget feed): `android/app/.../todo/TodoWidgetFeed.kt` replace
   The app's enrolment seam (`EnrolStarter`) builds it before every enrolment-facade call, so the hook exists in
   every process before its start re-run and before a new enrolment can clear the revoked flag (SEC-264b-B1).
 - No host, no permission; the clock is the one broker read; the next alarm and the store are the module's own
-  reads, named in the privacy note `module_todo_privacy` (SAT-DT-264-04).
+  reads (SAT-DT-264-04). The module has no privacy note text: the operator had it removed on 2026-11-23 (the app is
+  minimalist). Open item titles are shown on the glasses while the Dashboard widget switch is on (the widget feed,
+  `todo/TodoWidgetFeed` in `:app`; the titles go over the glasses link only, never to the server).

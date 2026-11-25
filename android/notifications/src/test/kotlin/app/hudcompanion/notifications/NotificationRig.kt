@@ -42,6 +42,7 @@ internal class RecordingSink : NotificationSink {
 internal class NotificationRig(
     master: Boolean = true,
     apps: List<String> = listOf(APP),
+    ownChannels: Set<String> = emptySet(),
 ) {
     val storage = MapStorage()
     val store = SettingsStore(storage, { })
@@ -54,7 +55,7 @@ internal class NotificationRig(
     init {
         store.set(SettingKeys.NOTIFICATIONS_ENABLED, master)
         store.set(SettingKeys.NOTIFICATION_APPS, apps)
-        intake = NotificationIntake(store, OWN, queue) { switches += it }
+        intake = NotificationIntake(store, OWN, queue, ownChannels) { switches += it }
     }
 
     fun post(
@@ -65,6 +66,9 @@ internal class NotificationRig(
     companion object {
         const val APP = "org.example.chat"
         const val OWN = "org.example.own"
+
+        /** The one channel of our own app that is a source (the agent replies channel of the app). */
+        const val REPLIES = "replies"
 
         fun meta(
             key: String = "0|$APP|1|null|10001",
@@ -78,6 +82,7 @@ internal class NotificationRig(
             sender = null,
             title = title,
             conversation = null,
+            subText = null,
             latest = null,
             bigText = null,
             text = text,

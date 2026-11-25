@@ -203,6 +203,26 @@ class CaseWatchTest {
     }
 
     @Test
+    fun `a docked case at 0 percent shows C 0 on the Home tile, not the glasses line alone`() {
+        caseWatch.onEvent(CaseInfo(caseBattery = 0, charging = false, lidRaw = 1, inCase = true, error = 0))
+        assertEquals(0, caseReading.caseLevel)
+        val glassesAndEmptyCase = listOf(R.string.app_home_battery_g2 to 87, R.string.app_glasses_battery_case to 0)
+        assertEquals(glassesAndEmptyCase, tile(GlassesState.G5C_IN_CASE, caseReading))
+        assertEquals("In case · G 87% · C 0%", caseText(formats, caseDocked.copy(caseLevel = 0)))
+    }
+
+    @Test
+    fun `Home's charging flag is the reported one, the mirror's first, else the link reading's`() {
+        val charging = caseDocked.copy(charging = true)
+        assertEquals(true, glassesCharging(null, charging), "no mirror flag: the link reading's field 13")
+        assertEquals(false, glassesCharging(null, caseDocked))
+        assertEquals(true, glassesCharging(true, caseDocked), "the mirror's flag wins when it has one")
+        assertEquals(false, glassesCharging(false, charging))
+        caseWatch.onEvent(GlassesEvent.Battery(level = 41, charging = true, device = "g2"))
+        assertEquals(true, glassesCharging(null, caseReading), "a field-13 push reaches Home through the reading")
+    }
+
+    @Test
     fun `out of the case or after a link drop there is no C line`() {
         caseWatch.onEvent(CaseInfo(caseBattery = 24, charging = false, lidRaw = 1, inCase = true, error = 0))
         caseWatch.onEvent(CaseInfo(caseBattery = 24, charging = false, lidRaw = 0, inCase = false, error = 0))

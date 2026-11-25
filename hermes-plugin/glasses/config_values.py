@@ -18,6 +18,7 @@ from __future__ import annotations
 import ipaddress
 import re
 from collections.abc import Callable, Iterable, Mapping
+from dataclasses import replace
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
@@ -28,8 +29,11 @@ from .config_core import (
     LANE_RE,
     MAX_LANES,
     MISSING,
+    REPLY_QUOTE_MAX_CHARS_DEFAULT,
     VOICE_REGION_DEFAULT,
+    AttachmentsConfig,
     GlassesConfig,
+    ReplyChannelConfig,
     VoiceMintConfig,
     WeatherConfig,
     key_name,
@@ -226,7 +230,8 @@ def build(own: Mapping[str, Any]) -> GlassesConfig:
         client_cert_encoding=v["client_cert_encoding"],
         long_threshold=v["long_threshold"],
         answer_max_bytes=v["answer_max_bytes"],
-        long_answers_platform=long_answers["platform"],
+        lanes_live_refresh=v["lanes_live_refresh"] is not False,
+        long_answers_platform=long_answers.get("platform") or "",
         signer_socket=signer["socket"] or "",
         signer_user=signer["user"] or "",
         signer_public_dir=signer["public_dir"] or "",
@@ -240,7 +245,41 @@ def build(own: Mapping[str, Any]) -> GlassesConfig:
         agent_names=tuple(sorted((agents.get("name") or {}).items())),
         agent_about=tuple(sorted((agents.get("about") or {}).items())),
         approval_ttl_s=v["approval_ttl_s"],
+        attachments=_attachments(v["attachments"] or {}),
+        reply_channel=_reply_channel(v["reply_channel"] or {}),
+        reply_quote_max_chars=_quote_max_chars(v["reply"] or {}),
     )
+
+
+def _quote_max_chars(reply: Mapping[str, Any]) -> int:
+    """``reply.quote_max_chars`` of a valid config; absent or null = the default 500 (0 stays 0)."""
+    value = reply.get("quote_max_chars")
+    return REPLY_QUOTE_MAX_CHARS_DEFAULT if value is None else int(value)
+
+
+def _reply_channel(rc: Mapping[str, Any]) -> ReplyChannelConfig:
+    """``reply_channel`` of a valid config; an absent or null key takes the dataclass default ("" stays "")."""
+    base = ReplyChannelConfig()
+
+    def text(key: str) -> str:
+        value = rc.get(key)
+        return str(getattr(base, key)) if value is None else str(value)
+
+    return ReplyChannelConfig(
+        platforms=tuple(rc.get("platforms") or ()),
+        turn_line=text("turn_line"),
+        app_name=text("app_name"),
+        stub_text=text("stub_text"),
+        failed_text=text("failed_text"),
+        app_copy=text("app_copy"),
+    )
+
+
+def _attachments(own: Mapping[str, Any]) -> AttachmentsConfig:
+    """``attachments`` of a valid config; an absent or null key takes the dataclass default (0 stays 0)."""
+    base = AttachmentsConfig()
+    values = {key: own[key] for key in base.__dataclass_fields__ if own.get(key) is not None}
+    return replace(base, **values)
 
 
 VOICE_TOKEN_TTL_DEFAULT_S = 60

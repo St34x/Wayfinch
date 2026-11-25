@@ -9,6 +9,8 @@ internal val itemLimits: Map<String, Int> =
     mapOf(
         "welcome:lanes" to 32,
         "welcome:agents" to 32,
+        "reply.channel:channels" to 16,
+        "msg.in:attachments" to 32,
         "approval.request:choices" to 2,
         "clarify.request:choices" to 4,
         "skill.manifest:skills" to 256,

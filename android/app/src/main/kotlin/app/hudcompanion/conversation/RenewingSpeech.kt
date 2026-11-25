@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package app.hudcompanion.conversation
 
-import app.hudcompanion.audio.Lc3Decoder
-import app.hudcompanion.audio.Lc3Packets
 import app.hudcompanion.audio.stt.FillerFilter
 import app.hudcompanion.audio.stt.SonioxStreamParams
 import app.hudcompanion.audio.stt.SttAssembly
@@ -25,8 +23,10 @@ import app.hudcompanion.audio.stt.SttEvent as SonioxEvent
  *
  * The words of the turn are the words of every stream in order. Only the running stream's end of utterance ends the
  * turn (the session's pause rule); a finished stream's end is ours, not his. A refused key, a stream that cannot be
- * opened, a refused upgrade (HTTP 4xx), a provider error frame or a revocation close fails the turn with
- * [NativeAiFailure.SPEECH]; no LC3 decoder also fails it. Every decoded frame passes the window's [SpeechGate] first
+ * opened, a refused upgrade (HTTP 300-599, its status on the exception), a provider error frame or a revocation close
+ * fails the turn with
+ * [NativeAiFailure.SPEECH]; no frame source ([SpeechPorts.frames]: the glasses' LC3 decoder by default, the phone
+ * microphone's PCM for a dictation) also fails it. Every decoded frame passes the window's [SpeechGate] first
  * (pass-through by default); while it holds audio back the open stream gets a keepalive every
  * [SpeechPorts.sttKeepaliveMs]. Trace lines carry counts, sizes and timings only, never a word or a key; `speech: end`
  * gives the PCM bytes the window sent to the provider and the keepalives.
@@ -36,7 +36,7 @@ internal class RenewingSpeech(
 ) : NativeAiSpeech {
     override fun transcribe(audio: Flow<ByteArray>): Flow<SttEvent> =
         channelFlow {
-            val decoder = ports.decoder() ?: ports.fail("speech: no lc3 decoder")
+            val decoder = ports.frames() ?: ports.fail("speech: no lc3 decoder")
             val run = SpeechRun(ports, this, decoder)
             try {
                 launch {
@@ -55,10 +55,13 @@ internal class RenewingSpeech(
         }
 }
 
-/** Traces why (no word, no key) and fails the turn with the speech error screen. */
-private fun SpeechPorts.fail(line: String): Nothing {
+/** Traces why (no word, no key) and fails the turn with the speech error screen; [httpStatus] of a refused upgrade. */
+private fun SpeechPorts.fail(
+    line: String,
+    httpStatus: Int? = null,
+): Nothing {
     trace(line)
-    throw NativeAiException(NativeAiFailure.SPEECH)
+    throw NativeAiException(NativeAiFailure.SPEECH, httpStatus)
 }
 
 /** One `decode_err` line per this many refused LC3 frames (and at the first). */
@@ -94,8 +97,10 @@ internal class SpeechSegment(
     val key: SpeechKey,
     val openedAt: Long,
     fillers: FillerFilter? = null,
+    pingMs: Long = 0,
 ) {
     val assembly = SttAssembly(SonioxStreamParams(key.model), fillers)
+    val pulse = StreamPulse(pingMs, openedAt)
     var stream: SpeechStream? = null
     var said: String = ""
     var words: String = ""
@@ -121,10 +126,9 @@ private fun SpeechSegment.settledText(): String = listOf(said, settled).filter {
 private class SpeechRun(
     private val ports: SpeechPorts,
     private val out: ProducerScope<SttEvent>,
-    private val decoder: Lc3Decoder,
+    private val decoder: SpeechFrames,
 ) {
     val inbox = Channel<SpeechInput>(Channel.UNLIMITED)
-    private val packets = Lc3Packets()
     private val segments = mutableListOf<SpeechSegment>()
     private val held = ArrayDeque<ByteArray>()
     private val gate = ports.gate()
@@ -133,6 +137,7 @@ private class SpeechRun(
     private var asking = false
     private var audioEnded = false
     private var decodeErrors = 0L
+    private var errorRun = 0
 
     /** PCM bytes that reached a provider stream in this window, the keepalives sent, the time of the last of either. */
     private var bytes = 0L
@@ -175,8 +180,7 @@ private class SpeechRun(
      */
     private fun audio(packet: ByteArray) {
         var holding = false
-        for (frame in packets.frames(packet)) {
-            val pcm = decoder.decode(frame)
+        for (pcm in decoder.pcm(packet)) {
             if (pcm != null) {
                 val passed = gate.offer(pcm)
                 if (passed.isEmpty()) holding = true
@@ -186,9 +190,31 @@ private class SpeechRun(
             }
         }
         if (holding) keepAlive()
+        pulse()
         val running = current ?: return
         val due = ports.clock() - running.openedAt >= running.key.capMs - ports.renewLeadMs
         if (due && !asking) ask(renewal = true)
+    }
+
+    /**
+     * G1: the running stream gets its Soniox ping when one is due; a ping nobody answered by the time the next is due
+     * means the socket is dead without a close (a Wi-Fi to LTE switch): the stream is cancelled and handled as an
+     * early close, so the existing path asks a new key and hands the held audio to the next stream.
+     */
+    private fun pulse() {
+        val running = current ?: return
+        val stream = running.stream ?: return
+        val now = ports.clock()
+        if (running.pulse.late(now)) {
+            ports.trace("speech: pong late streams=${segments.size}")
+            stream.cancel()
+            closed(running, STALLED_CLOSE)
+        } else {
+            running.pulse.nextPing(now)?.let { id ->
+                val sent = stream.ping(id)
+                if (sent && id == 1) ports.trace("speech: ping every_ms=${ports.sttPingMs}") // once per stream
+            }
+        }
     }
 
     /** Soniox ends a stream with no audio for 20 s (408): a keepalive at least every [keepaliveMs] while held back. */
@@ -225,7 +251,7 @@ private class SpeechRun(
         asking = false
         if (audioEnded) return // the mic ended while the key was asked: no new stream
         key ?: fail("speech: key refused")
-        val segment = SpeechSegment(key, ports.clock(), ports.fillers())
+        val segment = SpeechSegment(key, ports.clock(), ports.fillers(), ports.sttPingMs)
         val events =
             object : SpeechStreamEvents {
                 override fun frame(text: String) {
@@ -254,15 +280,25 @@ private class SpeechRun(
         segment: SpeechSegment,
         text: String,
     ): List<SttEvent> {
+        segment.pulse.heard() // any frame, a pong too, shows the socket alive
         val events =
             try {
                 segment.assembly.accept(text)
             } catch (e: SttStreamException) {
-                fail("speech: provider error failure=${e.failure.name.lowercase()} code=${e.providerCode}")
+                // G2: 408 and 5xx: the stream failed, not the request; renew it (renew limit 0 = no limit)
+                val limit = ports.sttRenewLimit
+                if (!e.recoverable || (++errorRun > limit && limit > 0)) {
+                    fail("speech: provider error failure=${e.failure.name.lowercase()} code=${e.providerCode}")
+                }
+                ports.trace("speech: provider error recoverable code=${e.providerCode} n=$errorRun")
+                segment.stream?.cancel()
+                closed(segment, STALLED_CLOSE)
+                return emptyList()
             }
         return events.mapNotNull { event ->
             when (event) {
                 is SonioxEvent.Words -> {
+                    errorRun = 0 // the stream speaks again: the next error counts from one
                     segment.words = event.text
                     segment.settled = segment.assembly.settled
                     val said = segments.map { it.text() }.filter { it.isNotBlank() }.joinToString(" ")
@@ -285,12 +321,18 @@ private class SpeechRun(
         ports.trace("speech: stream closed code=$code current=${segment === current}")
         ports.trace("speech: stt_close code=$code failure=${SttFailure.forClose(code)?.name?.lowercase() ?: "none"}")
         if (SttFailure.forClose(code) == SttFailure.REVOKED) fail("speech: revoked")
-        // a refused upgrade (HTTP 4xx): a new key would be refused the same way, so the turn ends (no mint loop)
-        if (code in HTTP_REFUSED_FIRST..HTTP_REFUSED_LAST) fail("speech: provider error failure=speech code=$code")
+        // a refused upgrade (HTTP 300-599: a redirect is never followed, a 4xx or 5xx refuses): a new key would meet
+        // the same answer, so the turn ends with that status (no mint loop)
+        if (code in HTTP_REFUSED_FIRST..HTTP_REFUSED_LAST) {
+            ports.fail("speech: provider error failure=speech code=$code", httpStatus = code)
+        }
         if (segment === current && !asking && !audioEnded) ask(renewal = true) // early close: PCM held
     }
 }
 
-/** HTTP statuses of a refused upgrade (4xx); close codes start at 1000, so the two never overlap. */
-private const val HTTP_REFUSED_FIRST = 400
-private const val HTTP_REFUSED_LAST = 499
+/** HTTP statuses of a refused upgrade (3xx, 4xx, 5xx); close codes start at 1000, so the two never overlap. */
+private const val HTTP_REFUSED_FIRST = 300
+private const val HTTP_REFUSED_LAST = 599
+
+/** The close code of a stream we ended ourselves (a late pong, a recoverable error): OkHttp's 1006 of a dead socket. */
+private const val STALLED_CLOSE = 1006

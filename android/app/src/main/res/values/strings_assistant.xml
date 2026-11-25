@@ -24,6 +24,57 @@
     <string name="app_assistant_label">%1$s · %2$s</string>
     <string name="app_assistant_read_only">You can’t write to %1$s from this phone</string>
     <string name="app_assistant_earlier_unreadable">Earlier messages could not be read</string>
+    <!-- The composer's mic (dictation into the field, spec assistant-chat 15; operator 2026-11-21 20:02 / 20:04): the
+         accessible names idle / listening, the TalkBack announcements of start and stop, and the ONE short line the
+         composer may show (permission refused, voice not available, the glasses holding the voice). -->
+    <string name="app_assistant_mic">Speak a message</string>
+    <string name="app_assistant_mic_stop">Stop listening</string>
+    <string name="app_assistant_listening">Listening</string>
+    <string name="app_assistant_stopped">Stopped</string>
+    <string name="app_assistant_mic_denied">Microphone not allowed</string>
+    <string name="app_assistant_voice_unavailable">Voice input not available</string>
+    <string name="app_assistant_voice_busy">Voice is in use on the glasses</string>
+    <!-- The speech service answered the upgrade with an HTTP status 300-599: the dictation ended (an error end, not a
+         cap). Same slot and look as the line above. -->
+    <string name="app_assistant_voice_refused">Speech service refused the connection</string>
+    <!-- The message field's full-screen editor (COMPOSER-EXPAND spec section 8): the accessible names of the expand and
+         collapse glyphs (an icon button's name, as app_assistant_mic and app_assistant_send); nothing here is drawn.
+         The spec's two screen-reader announcements are not built: TalkBack work is rejected (rejected.md, 2026-11-23). -->
+    <string name="app_assistant_expand">Expand message editor</string>
+    <string name="app_assistant_collapse">Collapse message editor</string>
+    <!-- Attachments in the composer (the attachments UX, strings table; operator 2026-11-22): the attach glyph's
+         accessible name, a pending chip (`name · size`, its accessible name and its x), the TalkBack word after a pick,
+         the ONE reason line for a file over the server's cap, and the units the cap is written in (1024 steps). -->
+    <string name="app_assistant_attach">Attach a file</string>
+    <string name="app_assistant_attach_remove">Remove %1$s</string>
+    <string name="app_assistant_attach_added">Added %1$s</string>
+    <string name="app_assistant_attach_chip">%1$s, %2$s</string>
+    <string name="app_assistant_file_meta">%1$s · %2$s</string>
+    <string name="app_assistant_file_too_large">Too large. The limit is %1$s.</string>
+    <string name="app_assistant_file_progress">%1$s of %2$s</string>
+    <string name="app_assistant_file_card">File %1$s, %2$s</string>
+    <string name="app_assistant_file_share">Share</string>
+    <string name="app_assistant_file_save">Save</string>
+    <string name="app_assistant_file_save_failed">Could not save the file.</string>
+    <string name="app_assistant_file_open">Open in another app</string>
+    <string name="app_assistant_file_more">More options</string>
+    <string name="app_assistant_preview_truncated">Showing the first 1 MB.</string>
+    <string name="app_assistant_file_no_app">No app on this phone opens this file.</string>
+    <string name="app_assistant_file_expired">This file has expired on the server.</string>
+    <string name="app_assistant_file_download_failed">Download failed</string>
+    <string name="app_assistant_kind_image">Image</string>
+    <string name="app_assistant_kind_video">Video</string>
+    <string name="app_assistant_kind_audio">Audio</string>
+    <string name="app_assistant_kind_document">Document</string>
+    <string name="app_assistant_refused_offline">no connection</string>
+    <string name="app_assistant_refused_too_large">file too large</string>
+    <string name="app_assistant_refused_server_full">server is full</string>
+    <string name="app_assistant_refused_upload_failed">upload failed</string>
+    <string name="app_assistant_refused_file_gone">file no longer available</string>
+    <string name="app_assistant_size_bytes">%1$s B</string>
+    <string name="app_assistant_size_kb">%1$s kB</string>
+    <string name="app_assistant_size_mb">%1$s MB</string>
+    <string name="app_assistant_size_gb">%1$s GB</string>
     <!-- The agent picker (the robot button of the top bar and its sheet): which agents are in the chat. A switch is
          a filter inside what the server offers; the home agent is locked on, the last one on stays on. -->
     <string name="app_agents_title">Agents</string>
@@ -36,4 +87,6 @@
     <string name="app_agents_empty_body">The list comes from your server when the phone connects.</string>
     <string name="app_agents_new">New</string>
     <string name="app_agents_new_summary">New · %1$s</string>
+    <!-- RC-N (operator 2026-11-21): the notification channel of agent replies, as the system settings list it. -->
+    <string name="app_assistant_replies_channel">Assistant replies</string>
 </resources>

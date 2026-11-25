@@ -246,11 +246,12 @@ def set_session_reader(read: SessionReader) -> None:
     _bound.read = read
 
 
-def _session_chat(hub: StatusHub) -> str | None:
+def session_chat(cfg: GlassesConfig) -> str | None:
+    """The hooks' session filter: this turn's chat when it is platform ``glasses`` and a configured lane, else None."""
     if _bound.read("HERMES_SESSION_PLATFORM") != PLATFORM_NAME:
         return None
     chat_id = _bound.read("HERMES_SESSION_CHAT_ID")
-    return chat_id if lane_of_chat(chat_id, hub.deps.cfg) is not None else None
+    return chat_id if lane_of_chat(chat_id, cfg) is not None else None
 
 
 def _hop(method: str, *args: object) -> None:
@@ -259,7 +260,7 @@ def _hop(method: str, *args: object) -> None:
         hub, loop = _bound.hub, _bound.loop
         if hub is None or loop is None:
             return
-        chat_id = _session_chat(hub)
+        chat_id = session_chat(hub.deps.cfg)
         if chat_id is not None:
             loop.call_soon_threadsafe(getattr(hub, method), chat_id, *args)
     except Exception as exc:  # noqa: BLE001 - a hook never breaks the agent turn

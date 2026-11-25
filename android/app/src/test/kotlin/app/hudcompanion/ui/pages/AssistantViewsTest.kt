@@ -20,16 +20,6 @@ class AssistantViewsTest {
     }
 
     @Test
-    fun `the paper plane points right, its tip is the right-most point and sits on the middle line`() {
-        val plane = GlyphShape.PLANE
-        assertEquals(4, plane.size)
-        val tip = plane.maxBy { it.x }
-        assertEquals(GlyphShape.MID, tip.y)
-        assertEquals(1, plane.count { it.x == tip.x })
-        assertTrue(plane.first().y < plane.last().y, "the top wing is drawn first")
-    }
-
-    @Test
     fun `the speech bubble has a tail under its box and the alert mark is centred with the dot below the bar`() {
         val (corner, far) = GlyphShape.CHAT_BOX
         assertTrue(corner.x < far.x && corner.y < far.y)

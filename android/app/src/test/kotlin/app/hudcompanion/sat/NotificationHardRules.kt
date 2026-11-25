@@ -77,7 +77,7 @@ internal object NotificationHardRules {
         mapOf(
             SBN to setOf("getKey", "getPackageName", "getPostTime", "getNotification"),
             NOTIFICATION to
-                setOf("flags", "visibility", "extras", "category", "getGroup") +
+                setOf("flags", "visibility", "extras", "category", "getGroup", "getChannelId") +
                 setOf("EXTRA_TITLE", "EXTRA_TEXT", "EXTRA_BIG_TEXT", "EXTRA_CONVERSATION_TITLE", "EXTRA_MESSAGES") +
                 setOf("FLAG_GROUP_SUMMARY", "FLAG_ONGOING_EVENT", "FLAG_FOREGROUND_SERVICE", "FLAG_LOCAL_ONLY") +
                 setOf("VISIBILITY_SECRET"),

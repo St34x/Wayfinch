@@ -22,6 +22,7 @@ import app.hudcompanion.state.GlassesMirrorInput.Revoked
 import app.hudcompanion.state.GlassesMirrorInput.ScreenReleased
 import app.hudcompanion.state.GlassesMirrorInput.ScreenTaken
 import app.hudcompanion.state.GlassesMirrorInput.Silent
+import app.hudcompanion.state.GlassesMirrorInput.Unread
 import app.hudcompanion.state.GlassesMirrorInput.WidgetsSent
 import app.hudcompanion.state.GlassesMirrorInput.Worn
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -49,6 +50,7 @@ class GlassesMirrorDerivedTest {
             Silent(true, 1),
             Firmware(ArmSide.RIGHT, "1.0", 1),
             InCase(true, 1),
+            Unread(3, 1),
             Worn(true, 1),
             DisplayOn(true, 1),
             ScreenTaken(page, 1),

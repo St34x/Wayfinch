@@ -24,11 +24,14 @@ internal object GlassesControls {
 
     /**
      * A new report from the port: kept, then every listener runs. The adapter logs each read reply and push itself
-     * (`settings: read ...`, `ForwardingHooks`), so a report equal to the last one is logged too.
+     * (`settings: read ...`, `ForwardingHooks`), so a report equal to the last one is logged too. NOTIF-COUNT: its
+     * unread count goes to the process mirror (`GlassesMirrorInput.Unread`); the port's UNKNOWN after a link drop
+     * makes the mirror's count unknown again (Home: `--`).
      */
     fun publish(next: GlassesSettings) {
         state = next
         listeners.forEach { it() }
+        GlassesMirrorProcess.holder.apply(GlassesMirrorInput.Unread(next.unread, System.currentTimeMillis()))
     }
 
     /**

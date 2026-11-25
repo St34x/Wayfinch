@@ -25,7 +25,7 @@ ULID2 = "01JXYZ0123456789ABCDEFGHJK"
 TS = "2026-10-03T18:00:00Z"
 
 # S→D types outside the outbox numbering: no seq (T1.09a, T1.351a, T1.164; the weather answers)
-UNNUMBERED = {"welcome", "agent.status", "voice.token", "weather.current", "weather.unavailable"}
+UNNUMBERED = {"welcome", "agent.status", "reply.channel", "voice.token", "weather.current", "weather.unavailable"}
 
 # type -> direction (D→S = device to server, S→D = server to device, both)
 DESIGN_TYPES = {
@@ -52,6 +52,8 @@ DESIGN_TYPES = {
     "card.state": "S→D",
     "hud.state": "S→D",
     "agent.status": "S→D",
+    "reply.channel": "S→D",
+    "reply.channel.set": "D→S",
     "skill.manifest": "D→S",
     "skill.call": "S→D",
     "skill.result": "D→S",
@@ -107,6 +109,8 @@ VALID_BODIES = {
     "card.state": {"approvalId": "appr-1", "state": "answered"},
     "hud.state": {"hermes": "up", "pendingApprovals": 0, "unreadPushes": 2},
     "agent.status": {"chatId": "glasses:assistant", "state": "thinking"},
+    "reply.channel": {"current": "glasses", "channels": [{"platform": "telegram", "label": "Telegram"}]},
+    "reply.channel.set": {"platform": "telegram"},
     "skill.manifest": {"manifestVersion": 1, "skills": [{"name": "device.status"}]},
     "skill.call": {
         "callId": ULID,

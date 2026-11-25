@@ -125,16 +125,16 @@ configured STT provider is used only when streaming STT is not configured on the
 refused, provider unreachable, stream failed, daily usage cap reached). A revoked device gets no token and sends no
 fallback clip. On the fallback path, answer latency depends mainly on the deployer's STT provider and model.
 
-### 2.2 Long answers → chat channel
+### 2.2 Long answers and the reply channel
 
-When a reply is longer than a configurable threshold (default 280 characters, never more than 2048 UTF-8 bytes), or
-contains a table, code, several links or an attachment, the plugin does two things. It sends the glasses at once a
-one-line pointer with the first sentence (≤512 B) and a phone-side copy (≤4096 B). Its outbox worker then delivers the
-**complete** text asynchronously to the home channel of the profile that owns the lane (default platform: Telegram).
-Delivery status (`sent` / `retrying` / `failed`) follows as `long.status`. A permanent failure leaves the answer saved
-on the phone. The agent needs no tool for this: the plugin is the only mechanism. Built today (T1.09b): the outbox and
-the send path; a reply over 2048 B is cut to 2045 B plus `…` until this long-reply router (planned, T1.41) replaces
-the cut.
+The **reply channel** is where answers and hand-off results reach the operator: the Wayfinch app (`glasses`, default,
+always offered) or a platform Hermes reports as enabled and configured with a home channel of the default profile
+(narrowed by `reply_channel.platforms`; names and registry labels only). Built: `reply.channel` / `.set` at protocol
+level 3, the choice in `<state dir>/reply-channel.json` (atomic, 0600; the host's card-result sweep reads it; anything
+odd = the app), a per-turn line naming it (RC-2a); with another platform chosen at `send()` time, a final answer goes
+once, whole, to ONE profile's bot and home channel (the lane's route-table profile if it has both, else the default's;
+nothing in the answer picks the target) and the app gets one stub with `longRef`, or on failure a `notice` and the
+full answer (RC-2b, `reply_delivery.py`; details: `hermes-plugin/glasses/README.md`). T1.41's router is planned.
 
 ### 2.3 Slow work and later pushes
 
@@ -226,7 +226,7 @@ T1.09b); the Android codec is built (`android/protocol/.../codec/`, T1.18a: `dec
 - **Limits:** frame caps are checked before parsing (64 KiB; 32 KiB for audio). String limits are **UTF-8 byte**
   limits. A test proves that every schema-valid frame fits its cap even with worst-case escaping.
 - **Close codes:** `4400` unsupported version, `4401` unauthorised, `4403` revoked, `4409` replaced by a newer
-  connection. Authentication failures before the upgrade are plain HTTP `401`/`403`.
+  connection, `4410` reconnect now (certificate superseded or granted lanes changed). Pre-upgrade auth: HTTP `401`/`403`.
 - **Reconnect (phone; the T1.24g policy, used by `HermesLink` since T1.24h):** the waits are 1, 2, 4 ... 60 s, each
   shortened by up to a fifth (jitter); the step goes back to 1 s only when a drop comes at least 60 s after a `welcome`;
   that up time keeps counting across a `4410` reconnect (the gap up to the next `welcome` included) until the next drop

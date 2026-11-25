@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "msg.out",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "kind": "answer",
+    "text": "File: report.pdf",
+    "chatId": "glasses:assistant",
+    "final": true,
+    "file": {
+      "fileId": "01JABCDEFGHJKMNPQRSTVWXYZ1",
+      "name": "report.pdf",
+      "size": 3145728,
+      "mime": "application/pdf",
+      "kind": "document",
+      "expiresAt": "2026-10-04T18:00:00Z"
+    }
+  },
+  "seq": 8
+}

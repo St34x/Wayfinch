@@ -9,7 +9,6 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
-import java.net.URI
 
 /** What one speech-provider socket reports, on OkHttp's thread: a text frame, or its end (close code or failure). */
 public interface SpeechSocketListener {
@@ -52,6 +51,13 @@ public class SpeechSockets internal constructor(
 ) {
     public constructor(trace: (String) -> Unit = {}) : this(speechClient(), trace = trace)
 
+    /**
+     * OkHttp's own WebSocket ping interval in ms for each socket opened from now on, read at each [open]: a ping with
+     * no pong fails the socket (a close with 1006, [SpeechSocketListener.closed]), so a silent drop of the network
+     * ends it. 0 = off.
+     */
+    public var pingMs: () -> Long = { 0 }
+
     public fun open(
         endpoint: String,
         key: String,
@@ -59,7 +65,8 @@ public class SpeechSockets internal constructor(
         listener: SpeechSocketListener,
     ): SpeechSocket? {
         val request = if (allowed(endpoint)) request(endpoint, key) else rejected(endpoint)
-        val socket = request?.let { client.newWebSocket(it, Relay(listener)) }
+        val http = speechClient(pingMs(), client)
+        val socket = request?.let { http.newWebSocket(it, Relay(listener)) }
         return socket?.let { if (it.send(withKey(start, key))) SpeechSocket(it) else null.also { _ -> it.cancel() } }
     }
 
@@ -86,10 +93,20 @@ public class SpeechSockets internal constructor(
                 (speechPort == SPEECH_PORT && endpoint == "wss://$host$SPEECH_PATH")
         }
 
-    /** One trace line with the host only (never the key); `java.net.URI` gives a host of name characters or none. */
+    /**
+     * One trace line with the host only (never the key). The host is read by OkHttp's own parser, the one that builds
+     * every request here, so the line names the host a request would dial; it gives a canonical host of name
+     * characters (lower case, IDN as punycode) or none.
+     */
     private fun rejected(endpoint: String): Request? {
-        val host = runCatching { URI(endpoint).host }.getOrNull()
-        trace("speech: endpoint rejected host=${host ?: "none"}")
+        val parsed =
+            runCatching {
+                Request
+                    .Builder()
+                    .url(endpoint)
+                    .build()
+            }.getOrNull()
+        trace("speech: endpoint rejected host=${parsed?.url?.host ?: "none"}")
         return null
     }
 

@@ -5,17 +5,23 @@ import app.hudcompanion.hermeslink.link.LaneRefusal
 import app.hudcompanion.hermeslink.link.LinkAgents
 import app.hudcompanion.hermeslink.link.LinkReply
 import app.hudcompanion.hermeslink.link.LinkStatus
+import app.hudcompanion.hermeslink.link.files.OutgoingFile
+import app.hudcompanion.hermeslink.link.files.UploadFailure
+import app.hudcompanion.hermeslink.link.files.UploadSource
 import app.hudcompanion.hermeslink.link.session.LinkSend
 import app.hudcompanion.hermeslink.link.state.LinkState
 import app.hudcompanion.protocol.generated.MsgOutBody
 import app.hudcompanion.service.LinkChange
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * What the conversation uses of the server link: exactly `state`, `messages`, `refusals`, `agents` and `send` of the
@@ -53,6 +59,16 @@ internal interface ConversationLink {
             null -> send(text)?.let { LinkSend.Sent(it) } ?: LinkSend.NotConnected
             else -> LinkSend.LaneNotEnrolled
         }
+
+    /** A typed `msg.in` to [lane] with [fileIds] as `attachments` (protocol 4); a link without files sends no file. */
+    fun sendTo(
+        text: String,
+        lane: String?,
+        fileIds: List<String>,
+    ): LinkSend = if (fileIds.isEmpty()) sendTo(text, lane) else LinkSend.NotConnected
+
+    /** The link's `/files/` uploader now, or null (no plan, no link); reads the stores: off the main thread. */
+    fun uploader(): FileUpload? = null
 }
 
 /** The agents of a link that reports none. */
@@ -90,10 +106,14 @@ internal interface ConversationEvents {
 
 /**
  * The spoken side of the conversation: the one [mic] owner (T1.430b) and the route of each `msg.out` by its `corr`
- * to the native AI window's spoken turn ([SpokenRoute], T1.452/T1.455). The default has no spoken turn.
+ * to the native AI window's spoken turn ([SpokenRoute], T1.452/T1.455). The default has no spoken turn. [replyPage]
+ * is the switch `glasses.reply_page` (default off, operator 2026-11-24): a reply that is not the open turn's own
+ * (typed, late or started by the agent) reaches the glasses only as the reply notification's pop-up; on, it is also
+ * drawn on our full-screen text page.
  */
 internal class ConversationVoice(
     val mic: MicLease = MicLease(),
+    val replyPage: () -> Boolean = { false },
     val route: (LinkReply) -> SpokenRoute = { SpokenRoute.NONE },
 )
 
@@ -109,13 +129,18 @@ internal class ConversationVoice(
  * revocation) is a new identity: it starts not revoked and the chat log records again. The scope runs on the main
  * dispatcher.
  */
+@Suppress("LongParameterList") // reason: the four owner ports plus the upload's IO dispatcher (a test seam)
 internal class ConversationController(
     private val store: ConversationStore,
     private val scope: CoroutineScope,
     private val events: ConversationEvents,
     private val voice: ConversationVoice = ConversationVoice(),
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val mic: MicLease get() = voice.mic
+
+    /** His messages whose files are between Send and the `msg.in`, by their listed id (memory only; main thread). */
+    private val outbox = mutableMapOf<String, OutgoingMessage>()
 
     /** The link whose flows are collected (once per link object; the caller's worker only). */
     private var collected: ConversationLink? = null
@@ -149,12 +174,16 @@ internal class ConversationController(
         scope.launch { bound.state.collect { linked(it) } }
     }
 
-    /** The open spoken turn takes its own answer; a late spoken answer is listed only; a typed one is also drawn. */
+    /**
+     * The open spoken turn takes its own answer; every other reply is listed (its notification is the chat log's);
+     * only with [ConversationVoice.replyPage] on does a typed or agent-started one also go to the owner's page.
+     */
     private fun routed(reply: LinkReply) {
+        val text = reply.body.text
         when (voice.route(reply)) {
             SpokenRoute.TURN -> Unit
-            SpokenRoute.LATE -> store.update { it.answered(reply.body.text) }
-            SpokenRoute.NONE -> answered(reply.body.text)
+            SpokenRoute.LATE -> store.update { it.answered(text) }
+            SpokenRoute.NONE -> if (voice.replyPage()) answered(text) else store.update { it.answered(text) }
         }
     }
 
@@ -180,6 +209,76 @@ internal class ConversationController(
         return id != null
     }
 
+    /**
+     * His message [text] with [files] to the agent of the view [to] (attachments UX steps 8-10): listed at once with
+     * one card per file, the files uploaded one after the other off the main thread, and the `msg.in` with their
+     * `fileId`s sent only after the last `201`; a failure lists it as not sent with the reason word and sends nothing.
+     * False: nothing was listed (no link, no chat log, the glasses hold the voice, no file).
+     */
+    @Suppress("LongParameterList") // reason: the typed send's four parameters plus the picked files
+    fun sendFiles(
+        text: String,
+        files: List<UploadSource>,
+        available: Boolean,
+        via: ConversationLink?,
+        to: ChatFilter = ChatFilter.All,
+    ): Boolean {
+        val chat = via?.chat?.takeIf { files.isNotEmpty() }
+        val refused = mic.holder == MicOwner.NATIVE_AI || !store.value.linkOpen(available)
+        if (via == null || chat == null || refused) return false
+        val lane = chat.addressee(to)
+        val listed = chat.uploading(text, lane, files.map { ChatFile(it.name, it.size, it.mime) })
+        if (listed != null) {
+            outbox[listed.id] = OutgoingMessage(text, lane, files.map(::OutgoingFile))
+            upload(listed.id, via)
+        }
+        return listed != null
+    }
+
+    /**
+     * Retry of his not-sent message [id] with files: the missing files again with their own upload ids, then one
+     * `msg.in`. A message this process no longer holds the picked files of reads `file no longer available`.
+     */
+    fun retryFiles(
+        id: String,
+        via: ConversationLink?,
+    ): Boolean {
+        val chat = via?.chat
+        if (via == null || chat == null) return false
+        val held = outbox[id] != null
+        if (held) {
+            chat.uploadingAgain(id)
+            upload(id, via)
+        } else {
+            chat.uploadFailed(id, NotSentReason.FILE_GONE)
+        }
+        return held
+    }
+
+    private fun upload(
+        id: String,
+        via: ConversationLink,
+    ) {
+        val out = outbox[id] ?: return
+        val chat = via.chat ?: return
+        scope.launch {
+            val progress = sharedProgress(out.files) { share -> store.update { it.moving(id, share) } }
+            val failure =
+                withContext(io) {
+                    val port = via.uploader() ?: return@withContext UploadFailure.NO_CONNECTION
+                    port.uploadAll(out.files, progress)
+                }
+            store.update { it.uploaded(id) }
+            if (failure != null) return@launch chat.uploadFailed(id, notSentOf(failure))
+            val sent = via.sendTo(out.text, out.lane, out.files.mapNotNull { it.fileId })
+            chat.filesSent(id, sent)
+            if (sent is LinkSend.Sent) {
+                outbox.remove(id)
+                store.update { it.asked(out.text, sent.id) }
+            }
+        }
+    }
+
     private fun answered(text: String) {
         store.update { it.answered(text) }
         events.answered(text)
@@ -194,6 +293,7 @@ internal class ConversationController(
         val was = store.value.link.connected
         store.update { it.copy(link = status) }
         if (status.state == LinkState.REVOKED && !store.value.revoked) {
+            outbox.clear() // the picked files of a revoked device go with its chat (attachments ATT-AC-32)
             store.update { it.revokedNow() }
             events.revoked()
         }

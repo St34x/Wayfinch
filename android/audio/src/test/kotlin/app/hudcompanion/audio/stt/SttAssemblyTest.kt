@@ -101,6 +101,23 @@ class SttAssemblyTest {
     }
 
     @Test
+    fun `408 and every 5xx error response is recoverable, every other code and a bad frame is not`() {
+        listOf(408, 500, 502, 503, 504, 599).forEach {
+            assertTrue(failure("""{"error_code":$it,"error_message":"x"}""").recoverable, "$it")
+        }
+        listOf(400, 401, 402, 403, 404, 407, 429, 499, 600).forEach {
+            assertFalse(failure("""{"error_code":$it,"error_message":"x"}""").recoverable, "$it")
+        }
+        assertFalse(failure("[").recoverable, "a bad frame has no provider code")
+        assertFalse(SttStreamException(SttFailure.SPEECH).recoverable)
+    }
+
+    @Test
+    fun `a pong frame gives no words and no failure`() {
+        assertEquals(emptyList<SttEvent>(), assembly.accept("""{"type":"pong","id":3}"""))
+    }
+
+    @Test
     fun `a bad frame is SPEECH and its text never reaches the message`() {
         val frames =
             listOf(

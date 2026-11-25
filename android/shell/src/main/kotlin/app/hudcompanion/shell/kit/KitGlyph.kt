@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.view.View
 
@@ -61,6 +62,26 @@ public enum class KitGlyph(
     // the Assistant top bar's Agents button (operator 2026-11-16: a button like a robot); redrawn by a data edit only
     ROBOT(PixelGlyphs.ROBOT),
 
+    // the chat composer's mic (operator 2026-11-21, G1): outline = idle, filled = listening
+    MIC(PixelGlyphs.MIC),
+
+    // the chat's files (attachments sheet 3, 2026-11-22): the composer's paperclip and the file card's page
+    ATTACH(PixelGlyphs.ATTACH),
+    FILE(PixelGlyphs.FILE),
+
+    // the x that removes a pending file chip (11 x 11, 16 dp box)
+    CLOSE(PixelGlyphs.CLOSE),
+
+    // the composer's expand and collapse (COMPOSER-EXPAND, spec section 7): two diagonal arrows out, and the same in
+    EXPAND(PixelGlyphs.EXPAND),
+    COLLAPSE(PixelGlyphs.COLLAPSE),
+
+    // the chat composer's Send (operator 2026-11-22, I-118): the paper plane as pixels, outline form
+    SEND(PixelGlyphs.SEND),
+
+    // the file card's three dots that open its menu (attachments UX section 6, sheet 4 frame 1)
+    MORE(PixelGlyphs.MORE),
+
     // the 11 x 11 pill glyphs (16 dp box)
     BATTERY16(PixelGlyphs.BATTERY16),
     CASE16(PixelGlyphs.CASE16),
@@ -111,12 +132,41 @@ public class KitGlyphDrawable internal constructor(
             invalidateSelf()
         }
 
+    /**
+     * True: the cells are whole-pixel squares, floor(box / n) each, the grid centred in the bounds' smaller side, as a
+     * [GlyphView] draws the set (the chat composer's Send, I-118); false (the default): a cell is the bounds' width
+     * over n, fractional, as an image slot always drew it.
+     */
+    public var wholePixels: Boolean = false
+        set(value) {
+            field = value
+            invalidateSelf()
+        }
+
     override fun draw(canvas: Canvas) {
         val area = bounds
         val shape = glyph.shapeFor(rtl)
+        if (wholePixels) {
+            drawWhole(canvas, shape, area)
+            return
+        }
         val squares = shape.fillSquares(filled, area.left.toFloat(), area.top.toFloat(), area.width().toFloat())
         for (square in squares) {
             canvas.drawRect(square.left, square.top, square.right, square.bottom, paint)
+        }
+    }
+
+    /** The cells of [shape] as [GlyphView] draws them, in the square of the smaller side of [area], centred in it. */
+    private fun drawWhole(
+        canvas: Canvas,
+        shape: GlyphShape,
+        area: Rect,
+    ) {
+        val box = minOf(area.width(), area.height())
+        val left = (area.left + (area.width() - box) / 2).toFloat()
+        val top = (area.top + (area.height() - box) / 2).toFloat()
+        for (run in shape.inkRuns(filled, box)) {
+            canvas.drawRect(left + run.left, top + run.top, left + run.right, top + run.bottom, paint)
         }
     }
 

@@ -189,12 +189,21 @@ internal object KitGeometry {
     /**
      * The agent chip (design system 5.1, mockup v2): a chip-high pill (`size.phone.chip_h`, fully round) with the chip
      * side padding, centred in a 48 dp band; the picked name in `label`, the neighbours peeking 16 dp in `caption`; the
-     * open strip sits 4 dp above the band (its bottom about 28 dp above a finger at the band's centre).
+     * open strip takes the chip's place in the same band (the chip loop of 2026-11-22).
      */
     const val AGENT_PILL_DP: Int = Size.Phone.CHIP_H_DP
     const val AGENT_PILL_SIDE_DP: Int = Component.Chip.PADDING_X_DP
+
+    /**
+     * The open strip's glass pill is the [AGENT_PILL_DP] name fill plus [AGENT_FILL_GAP_DP] on each side (row P-CH,
+     * the operator's word of 2026-11-23: the fill touched the glass's edges); the band stays 48 dp, the closed chip
+     * (no fill) stays [AGENT_PILL_DP]. The gap is `space.phone.xs` (4 dp) as [BACK_INSET_DP], the inset of a filled
+     * control inside its container, already is: a second read of the token would grow the ui-literals ratchet of
+     * this file, which new code never may; `KitAgentGlassTest` pins the two to the token.
+     */
+    const val AGENT_FILL_GAP_DP: Int = BACK_INSET_DP
+    const val AGENT_GLASS_DP: Int = AGENT_PILL_DP + AGENT_FILL_GAP_DP + AGENT_FILL_GAP_DP
     const val AGENT_PEEK_DP: Int = Space.Phone.M_DP
-    const val AGENT_STRIP_GAP_DP: Int = Space.Phone.XS_DP
     const val AGENT_EDGE_DP: Int = Stroke.Phone.HAIRLINE_DP
     const val AGENT_NAME_SP: Int = Type.Phone.LABEL_SP
     const val AGENT_NAME_LINE_SP: Int = Type.Phone.LABEL_LINE_SP

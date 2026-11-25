@@ -51,8 +51,8 @@ def test_schema_covers_every_key_and_defaults_match():
     assert set(props) == set(gcfg.DEFAULTS)
     for key, default in gcfg.DEFAULTS.items():
         assert props[key]["default"] == default, key
-    for section in ("long_answers", "signer", "edge"):
-        nested = {k: v["default"] for k, v in props[section]["properties"].items()}
+    for section in ("long_answers", "signer", "edge"):  # a key without a schema default has none in DEFAULTS
+        nested = {k: v["default"] for k, v in props[section]["properties"].items() if "default" in v}
         assert nested == gcfg.DEFAULTS[section], section
 
 

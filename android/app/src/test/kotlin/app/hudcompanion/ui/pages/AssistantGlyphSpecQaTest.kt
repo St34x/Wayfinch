@@ -12,7 +12,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 /**
- * T1.384c QA: the glyphs of PS-30 as the spec draws them (send 24, chat 48, alert 16, each inside its box with its
+ * T1.384c QA: the glyphs of PS-30 as the spec draws them (chat 48, alert 16, each inside its box with its
  * stroke) and what no JVM rig can run of the views, pinned in the source (no Robolectric here; nothing mounts the
  * views before T1.384c2).
  */
@@ -28,22 +28,6 @@ class AssistantGlyphSpecQaTest {
         val x = point.x * box
         val y = point.y * box
         return x - pad >= -eps && x + pad <= box + eps && y - pad >= -eps && y + pad <= box + eps
-    }
-
-    @Test
-    fun `the paper plane is a filled shape inside the 24 box, centred, symmetric about the middle line`() {
-        val plane = GlyphShape.PLANE
-        assertTrue(plane.all { inside(it, AssistantGeometry.SEND_GLYPH_DP, 0.0) }, "$plane")
-        val width = plane.maxOf { it.x } - plane.minOf { it.x }
-        val height = plane.maxOf { it.y } - plane.minOf { it.y }
-        assertTrue(width >= 0.7f && height >= 0.7f, "the plane fills most of its box: $width x $height")
-        assertTrue(abs((plane.maxOf { it.x } + plane.minOf { it.x }) / 2 - GlyphShape.MID) < 0.1f)
-        assertTrue(abs((plane.maxOf { it.y } + plane.minOf { it.y }) / 2 - GlyphShape.MID) < 0.1f)
-        assertEquals(1f, plane[0].y + plane[2].y, eps, "the two wings mirror about the middle line")
-        assertEquals(plane[0].x, plane[2].x, eps)
-        assertEquals(GlyphShape.MID, plane[1].y, "tip")
-        assertEquals(GlyphShape.MID, plane[3].y, "notch")
-        assertTrue(plane[3].x > plane[0].x && plane[3].x < plane[1].x, "the notch lies between the wings and the tip")
     }
 
     @Test
@@ -87,9 +71,9 @@ class AssistantGlyphSpecQaTest {
     }
 
     @Test
-    fun `there are 13 named points in all and every one is a fraction in 0 to 1`() {
+    fun `there are 9 named points in all and every one is a fraction in 0 to 1`() {
         val all = GlyphShape.all()
-        assertEquals(13, all.size)
+        assertEquals(9, all.size)
         assertTrue(all.all { it.x in 0f..1f && it.y in 0f..1f })
     }
 
@@ -122,8 +106,18 @@ class AssistantGlyphSpecQaTest {
     @Test
     fun `a long press copies the answer text, marks the clip sensitive before it is set, labels it with nothing`() {
         val copy = views.substringAfter("private fun copy(")
-        assertEquals(1, Regex("""setOnLongClickListener""").findAll(views).count(), "only the answer card has one")
-        assertTrue(between(views, "fun answerCard(", "fun marker(").contains("setOnLongClickListener { copy(text) }"))
+        val card = between(views, "fun answerCard(", "fun marker(")
+        assertEquals(
+            2,
+            Regex("""setOnLongClickListener""").findAll(views).count(),
+            "only the answer card has one: on the card and on its words",
+        )
+        assertEquals(
+            2,
+            Regex("""setOnLongClickListener \{ copy\(text\) \}""").findAll(card).count(),
+            "both copy the text as received",
+        )
+        assertTrue(card.contains("setOnLongClickListener { copy(text) }"))
         assertTrue(copy.contains("ClipData.newPlainText(\"\", text)"), "an empty label: no text in the label")
         val sensitive = copy.indexOf("EXTRA_IS_SENSITIVE, true")
         val set = copy.indexOf("setPrimaryClip(clip)")
@@ -147,10 +141,21 @@ class AssistantGlyphSpecQaTest {
     }
 
     @Test
+    fun `the Not sent mark is the set's warning glyph in the 16 box, drawn as a decorative drawable`() {
+        assertEquals(16, AssistantGeometry.MARKER_ICON_DP)
+        val notSent = between(views, "is AssistantMarker.NotSent", "addView(caption(")
+        assertTrue(notSent.contains("glyph(KitGlyph.WARNING, style.critical, AssistantGeometry.MARKER_ICON_DP)"))
+        val helper = between(views, "private fun glyph(", "fun bubble(")
+        assertTrue(helper.contains("background = glyph.drawable(style, colour)"))
+        assertTrue(helper.contains("importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO"))
+        assertFalse(views.contains("AssistantGlyph"), "no drawn glyph in the message list")
+    }
+
+    @Test
     fun `colours by role, Not sent in critical with the alert glyph, Sent and the offline and empty words in muted`() {
         val marker = between(views, "fun marker(", "fun offlineCaption(")
         val notSent = marker.substringAfter("is AssistantMarker.NotSent")
-        assertTrue(notSent.contains("AssistantGlyph.Kind.ALERT") && notSent.contains("MARKER_ICON_DP"))
+        assertTrue(notSent.contains("KitGlyph.WARNING") && notSent.contains("MARKER_ICON_DP"))
         assertEquals(2, Regex("""style\.critical""").findAll(notSent).count(), "icon and words")
         assertTrue(between(marker, "AssistantMarker.Sent ->", "is AssistantMarker.NotSent").contains("style.muted"))
         assertTrue(between(views, "fun offlineCaption(", "fun empty(").contains("caption(style.muted)"))
@@ -181,18 +186,34 @@ class AssistantGlyphSpecQaTest {
     }
 
     @Test
-    fun `every glyph is decorative, send is filled and the other two are stroked`() {
+    fun `every drawn glyph is decorative and stroked, the plane of Send is gone`() {
         assertTrue(glyph.contains("importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO"))
-        assertTrue(glyph.contains("if (kind == Kind.SEND) Paint.Style.FILL else Paint.Style.STROKE"))
+        assertTrue(glyph.contains("this.style = Paint.Style.STROKE"))
         assertTrue(glyph.contains("Stroke.Phone.MEDIUM_DP"))
         val kinds = AssistantGlyph.Kind.entries.map { it.name }
-        assertEquals(setOf("SEND", "CHAT", "ALERT"), kinds.toSet())
+        assertEquals(setOf("CHAT", "ALERT"), kinds.toSet())
     }
 
     @Test
-    fun `agent text reaches a view only as plain text, set as text or as a format argument, never parsed`() {
+    fun `agent text reaches a view only through the one Markdown helper, no html, no linkify, no selectable text`() {
         assertFalse(views.contains("Html.") || views.contains("fromHtml") || views.contains("Linkify"))
-        assertFalse(views.contains("setTextIsSelectable") || views.contains("autoLink"))
-        assertFalse(views.contains("Spanned") || views.contains("SpannableString"))
+        assertFalse(
+            views.contains("setTextIsSelectable") || views.contains("autoLink"),
+            "a selectable text takes the copy press",
+        )
+        val markdown = code("ChatMarkdown.kt")
+        assertFalse(Regex("""import io\.noties\.markwon\.(image|html|linkify)""").containsMatchIn(views + markdown))
+        assertFalse(markdown.contains("Html.") || markdown.contains("fromHtml") || markdown.contains("Linkify"))
+        assertFalse(views.contains("usePlugin"), "the views build no Markwon of their own")
+        assertEquals(
+            listOf("usePlugin(httpsLinkPlugin(open, look)"),
+            Regex("""usePlugin\([^)]*\)?""")
+                .findAll(markdown)
+                .map {
+                    it.value
+                }.toList(),
+        )
+        assertTrue(views.contains("markdown.show(this, text, inBubble = true)"))
+        assertTrue(views.contains("markdown.show(words, text)"))
     }
 }

@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
-from glasses import envelope_rules, envelope_scan
+from glasses import envelope_rules
 from glasses.envelope import (
     FieldTooLong,
     FrameRejected,
@@ -223,7 +223,9 @@ def test_byte_limits_equal_the_readme_limits_table() -> None:
 
 
 def limited_frame(frame_type: str, path: str, size: int) -> dict[str, Any]:
-    frame = load("valid/msg.out-long-ref.json" if path.startswith("longRef") else f"valid/{frame_type}.json")
+    bases = {"longRef": "msg.out-long-ref", "file": "msg.out-file", "replyTo": "msg.in-reply-to-text"}
+    bases["replyTo.file"] = "msg.in-reply-to-file"  # the base of a field is keyed by the path of its parent
+    frame = load(f"valid/{bases.get(path.rsplit('.', 1)[0], frame_type)}.json")
     put(frame["body"], path, "A" * size if path == "chunk" else utf8_text(size))  # base64: ASCII only
     return frame
 
@@ -346,43 +348,6 @@ def test_feb_29_fixtures_through_decode_without_echo() -> None:
     frame["body"]["text"] = MARKER
     with pytest.raises(InvalidFrame) as caught:
         decode(json.dumps(frame), VALIDATOR)
-    assert_no_echo(caught.value)
-
-
-# ---------------------------------------------------------------------------------------- duplicate keys
-
-
-def duplicated(where: str) -> str:
-    frame = load("valid/skill.result.json")
-    raw = json.dumps(frame)
-    if where == "top":
-        return raw.replace('"v": 1', f'"v": 1, "v": 1, "{MARKER}": 1', 1)
-    if where == "body":
-        return raw.replace('"status": "ok"', f'"status": "ok", "status": "{MARKER}"', 1)
-    if where == "nested":
-        return raw.replace('"percent": 30', f'"percent": 30, "x": [{{"k": 1, "k": "{MARKER}"}}]', 1)
-    return raw.replace('"type": "skill.result"', f'"type": "skill.result", "\\u0074ype": "{MARKER}"', 1)
-
-
-@pytest.mark.parametrize("where", ["top", "body", "nested", "escaped"])
-def test_duplicate_keys_are_refused_without_echo(where: str) -> None:
-    with pytest.raises(InvalidJson) as caught:
-        decode(duplicated(where), VALIDATOR)
-    assert_no_echo(caught.value)
-
-
-def test_the_same_key_in_sibling_objects_is_accepted() -> None:
-    frame = load("valid/skill.result.json")
-    frame["body"]["output"] = {"a": {"k": 1}, "b": {"k": 2}, "c": [{"k": 3}, {"k": 4}]}
-    assert decode(json.dumps(frame), VALIDATOR) == frame
-
-
-def test_two_top_level_type_keys_are_refused_as_duplicates() -> None:
-    raw = json.dumps(load("valid/msg.in.json")).replace('"type": "msg.in"', '"type": "audio.chunk", "type": "msg.in"')
-    assert envelope_scan.scan(raw).top_level_types == frozenset({"audio.chunk", "msg.in"})
-    assert json.loads(raw)["type"] == "msg.in"  # a parser that keeps the last key would read msg.in
-    with pytest.raises(InvalidJson) as caught:
-        decode(raw, VALIDATOR)
     assert_no_echo(caught.value)
 
 

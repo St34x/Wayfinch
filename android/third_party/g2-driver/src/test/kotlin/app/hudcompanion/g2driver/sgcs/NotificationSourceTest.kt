@@ -74,6 +74,6 @@ class NotificationSourceTest {
         assertTrue("if (notificationConfig.enabled) restartNotificationSession()" in connect, connect)
         assertEquals(1, Regex("""restartNotificationSession\(\)""").findAll(connect).count())
         val calls = Regex("""(?<!fun )restartNotificationSession\(\)""").findAll(g2).count()
-        assertEquals(2, calls, "the connect restart and configureNativeNotifications, nothing else")
+        assertEquals(3, calls, "the connect restart, configureNativeNotifications and the re-arm of a dead session")
     }
 }

@@ -166,11 +166,19 @@ and the tools `git`, `curl`, `tar`, `ss`, `setsid` and `pgrep`/`pkill` (the pref
 ```sh
 sh tools/lab/clean-install.sh            # from a checkout: installs `git archive HEAD` of it
 sh tools/lab/clean-install.sh tree.tar   # or from a tar of the repository tree
+LAB_MODE=upgrade LAB_UPGRADE_FROM=live.tar sh tools/lab/clean-install.sh candidate.tar   # upgrade over a live tree
 ```
+
+The lab helpers (`lab_material.py`, `lab_edge.py`, `lab_phone.py`) and the mock LLM are copied from the checkout that
+holds the script (`LAB_TOOLS_SRC`), not from the installed tree, so one checkout of the script can test older trees.
+In the upgrade mode the live tree is installed first (its venv list, its plugin) and runs the `populate` phone
+session, then its plugin is replaced in place by the candidate's; config, `outbox.sqlite`, `last-seen.json` and
+`devices.json` stay. The Hermes venv is the live tree's (a plugin upgrade does not rebuild Hermes' venv).
 
 Steps, one `PASS <step>` line each; the first `FAIL <step>: <reason>` ends the run with exit 1:
 
-1. `preflight` — tools, free ports, a run dir that does not exist yet; `source` — the tree unpacked into the run dir.
+1. `preflight` — tools, free ports, a run dir that does not exist yet; `source` — the tree(s) unpacked into the run
+   dir, the lab helpers copied, the smoke's random file (`LAB_UPLOAD_BYTES`) made.
 2. `hermes-fetch` — the pinned commit (`HERMES_COMMIT`, the pin of this page) from GitHub, checked with `rev-parse`.
 3. `venv` — the recipe of [One-time setup](#one-time-setup) with an empty pip cache, `--only-binary :all:` for the
    frozen list, and `pip check` = exactly the one known line.
@@ -180,24 +188,40 @@ Steps, one `PASS <step>` line each; the first `FAIL <step>: <reason>` ends the r
    own registry writer) and a loopback edge certificate; `devices.json` and `device-ca.pem` are published into
    `signer.public_dir` owned by a throwaway signer user, mode 0640. The real signer is a separate service, not in this
    repository; this is a stand-in for the test only.
-6. `config` — the default profile carries the glasses platform only (no other messaging platform, long answers to
-   `app`), the lane is routed to a second profile (`LAB_PROFILE`, `desk`), both answer through the mock LLM;
+6. `config` — the default profile carries the glasses platform (long answers to `app`) and one loopback reply channel
+   (`LAB_REPLY_CHANNEL`, Hermes' `api_server` on `127.0.0.1:LAB_API_PORT` with a throwaway key and a home channel, so
+   `reply.channel` offers a second channel; no messaging platform), the lane is routed to a second profile
+   (`LAB_PROFILE`, `desk`), both answer through the mock LLM;
    `config-check` — `glasses.admin config check`, static and `--live`, both with exit 0.
 7. `gateway-start` — mock LLM, `hermes gateway run`, then `lab_edge.py` as the throwaway edge user: TLS with client
-   certificates on `127.0.0.1:LAB_EDGE_PORT`, forwarding the verified certificate as `X-Client-Cert` to `edge.socket`.
-8. `phone` — `lab_phone.py`: upgrade with the device certificate and token, `hello` -> `welcome` (device id, lane),
-   one `msg.in` -> the `msg.out` of the routed profile (`MOCK[desk] ...`), `ack`; `last-seen.json` lists the device.
-   A Hermes notice before the answer (the home-channel hint on a first message) is printed as a `NOTE` line.
-9. `teardown` (always, also after a FAIL) — process groups stopped, both users removed, the run dir deleted; the log
+   certificates on `127.0.0.1:LAB_EDGE_PORT`, forwarding the verified certificate as `X-Client-Cert` to `edge.socket`
+   (a plain `/files/` request goes upstream with `Connection: close`: one request per connection).
+8. Upgrade mode only: `populate` — `lab_phone.py --mode populate` on the live tree (`hello` level 1, one round trip,
+   no `ack`); `upgrade-swap` — gateway and edge stopped, the state files checked, the live plugin moved out and the
+   candidate's copied in; `config-check-upgraded` — static and `--live` again; `gateway-restart`.
+9. `phone` — `lab_phone.py --mode smoke`: upgrade with the device certificate and token, `hello` (level 5) ->
+   `welcome` (device id, lane); in the upgrade mode first the live tree's unacked answer replayed from the outbox;
+   one `msg.in` -> the `msg.out` of the routed profile (`MOCK[desk] ...`); `POST /files/` of the random file (`201`
+   with its size and sha256) and a `msg.in` with that `fileId`; a `msg.in` `MEDIA:<the same file>` (the mock LLM
+   echoes it, so Hermes sends the file) -> `msg.out.file` -> `GET /files/<fileId>` with the same sha256; a `msg.in`
+   with `replyTo` (the answer echoes the quote); `reply.channel.set` of `LAB_REPLY_CHANNEL` -> the pushed
+   `reply.channel` names it and `reply-channel.json` is a 0600 file with exactly one key; `ack`; `last-seen.json`
+   lists the device. A Hermes notice before an answer (the home-channel hint) is printed as a `NOTE` line.
+   `reply-quote-runner` — a request in the mock LLM's log carries Hermes' `[Replying to ...]` context with the quote.
+10. `teardown` (always, also after a FAIL) — process groups stopped, both users removed, the run dir deleted; the log
    `$LAB_ROOT/logs/<run-id>.log` keeps every command's output and the tails of the gateway and Hermes logs.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `LAB_ROOT` | `$HOME/lab` | Parent of the run dirs and of `logs/` |
+| `LAB_MODE`, `LAB_UPGRADE_FROM` | `fresh`, empty | `upgrade`: install the tree `LAB_UPGRADE_FROM` (tar or checkout) first, then upgrade it to `SRC` |
+| `LAB_TOOLS_SRC` | the script's directory | Where `lab_*.py` come from (the mock LLM from `../mock-llm` beside it) |
 | `HERMES_URL`, `HERMES_COMMIT` | upstream, `bf0203a794...` | Where and which Hermes commit to fetch |
 | `CONSTRAINTS`, `PIP_CHECK_KNOWN` | `tools/test-hermes/constraints-bf0203a.txt`, the browser-harness line | Frozen list and the one accepted `pip check` line |
 | `PYTHON` | `python3.14` | Interpreter of the venv, the mock LLM and the edge stand-in |
-| `LAB_LLM_PORT`, `LAB_EDGE_PORT` | `18180`, `18743` | Loopback ports of the mock LLM and the edge stand-in |
+| `LAB_LLM_PORT`, `LAB_EDGE_PORT`, `LAB_API_PORT` | `18180`, `18743`, `18642` | Loopback ports of the mock LLM, the edge stand-in and the reply channel platform |
+| `LAB_REPLY_CHANNEL` | `api_server` | The platform configured beside glasses with a home channel (one that connects on loopback with `extra.key/host/port`) |
+| `LAB_UPLOAD_BYTES` | `3145728` (3 MiB) | Size of the smoke's file for `POST /files/` and the download |
 | `LAB_LANE`, `LAB_PROFILE` | `assistant`, `desk` | The lane and the profile it is routed to |
 | `LAB_START_TIMEOUT_S`, `LAB_REPLY_TIMEOUT_S` | `120`, `180` | Wait for `edge.socket`, wait for the answer |
 | `LAB_EDGE_USER`, `LAB_SIGNER_USER` | `glab-e-<hex>`, `glab-s-<hex>` | Throwaway system users made and removed per run |

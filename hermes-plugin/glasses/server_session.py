@@ -36,14 +36,16 @@ from typing import TYPE_CHECKING, cast
 
 from aiohttp import WSCloseCode, WSMessage, WSMsgType, web
 
+from . import reply_channel_io
 from .config import MAX_LANES
 from .connections import CLOSE_REVOKED as CLOSE_REVOKED  # one constant: the phone wipes on this code
 from .connections import ByteBudget, Connection
 from .envelope import FrameRejected, InvalidFrame, decode, error_frame
 from .envelope_encode import encode
 from .generated.protocol_types import Frame, HelloFrame, WelcomeFrame
-from .lane_agents import AgentNames
+from .lane_agents import ATTACHMENTS_PROTOCOL, AgentNames
 from .registry import Device
+from .reply_quote import REPLY_PROTOCOL
 from .server_auth import AuthDeps, TryAgainLater, note_revoked, revoked_now
 
 if TYPE_CHECKING:  # annotations only: server imports this module
@@ -65,6 +67,15 @@ def _ulid() -> str:
 
 def _now() -> str:
     return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def max_upload(deps: ServerDeps, protocol: int) -> int | None:
+    """``welcome.limits.maxUpload`` (ATT-4): ``attachments.max_upload_bytes`` (0 = no cap of ours) for a device of
+    protocol level 4 or more while ``/files/`` is routed and on; ``None`` (the key is absent) otherwise."""
+    store = deps.file_store
+    if store is None or not store.settings.enabled or protocol < ATTACHMENTS_PROTOCOL:
+        return None
+    return store.settings.max_upload_bytes
 
 
 def _welcome(device: Device, resume: int, max_audio_sec: int, names: AgentNames | None) -> WelcomeFrame:
@@ -151,7 +162,8 @@ class _Session:
             await self.deps.on_frame(self.device, frame)
 
     async def _hello(self, hello: HelloFrame) -> None:
-        """``welcome``, the ``agent.status`` snapshot of the device's lanes, then the replayed frames in ``seq`` order,
+        """``welcome``, the ``agent.status`` snapshot of the device's lanes, ``reply.channel`` (``hello.protocol`` 3 or
+        more), then the replayed frames in ``seq`` order,
         queued with no await in between (no live frame of the outbox can come first). The device's ``protocol`` is
         recorded first (``deps.agent_names``): it decides ``welcome.agents`` and the ``agent`` of its ``msg.out``."""
         acked, replay = hello["body"]["lastAckedSeq"], list[str]()
@@ -163,8 +175,16 @@ class _Session:
             resume, replay = await self.deps.on_hello(device_id, acked, self.conn)
         if names is not None:
             replay = names.replay(device_id, replay, self.deps.schema)  # protocol 1: no stored agent name
-        _reply(self.conn, _welcome(self.device, resume, self.deps.max_audio_sec, names), self.deps)
+        welcome = _welcome(self.device, resume, self.deps.max_audio_sec, names)
+        upload = max_upload(self.deps, hello["body"]["protocol"])
+        if upload is not None:  # attachments on and a level-4 device (ATT-4): its cap; else the key is left out
+            cast(dict[str, dict[str, object]], welcome["body"])["limits"]["maxUpload"] = upload
+        quote = names.quote_max_chars if names is not None else None
+        if quote is not None and hello["body"]["protocol"] >= REPLY_PROTOCOL:  # the server reads msg.in.replyTo
+            cast(dict[str, dict[str, object]], welcome["body"])["limits"]["maxQuoteChars"] = quote
+        _reply(self.conn, welcome, self.deps)
         snapshot = self.deps.status_snapshot(self.device) if self.deps.status_snapshot is not None else []
+        snapshot = [*snapshot, *reply_channel_io.snapshot(device_id)]  # reply.channel: level 3 or more only
         if not all(self.conn.send(text) for text in [*snapshot, *replay]):
             self.conn.refused()
         self.welcomed = True

@@ -28,6 +28,8 @@ import app.hudcompanion.glasses.text.link.LinkHint
  *   about open or closed (one toggle for both edges): [dashboardOpen] stays null until probe P2 proves the edges.
  * @property widgets the dashboard widget texts WE sent to the glasses, in order (empty = none sent); the widget
  *   experiment (row Q24) fills it through [GlassesMirrorInput.WidgetsSent].
+ * @property unread the glasses' own unread notification count (settings tag 19) of their last settings report on this
+ *   link (NOTIF-COUNT, [GlassesMirrorInput.Unread]); null = not read yet or the link dropped, so Home shows `--`.
  */
 internal data class GlassesMirror(
     val link: GlassesState? = null,
@@ -49,6 +51,7 @@ internal data class GlassesMirror(
     val ai: AiMirror = AiMirror(),
     val lastGesture: GestureMirror? = null,
     val widgets: List<String> = emptyList(),
+    val unread: Int? = null,
     val updatedAt: Map<MirrorField, Long> = emptyMap(),
 ) {
     /**
@@ -209,4 +212,5 @@ internal enum class MirrorField {
     AI_TEXT,
     GESTURE,
     WIDGETS,
+    UNREAD,
 }

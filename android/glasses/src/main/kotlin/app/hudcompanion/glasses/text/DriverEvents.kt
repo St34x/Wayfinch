@@ -43,6 +43,9 @@ internal interface DriverEvents {
     /** T1.462: the display settings of a read reply or a silent push (null = not in that message). */
     fun deviceSettings(settings: GlassesSettings) {}
 
+    /** NOTIF-COUNT: the glasses took one notification (delivery status `delivered`): their unread count changed. */
+    fun notificationDelivered() {}
+
     /** A caseInfo the glasses sent on `0x81` ([CaseInfo]), decoded from the driver's raw payload. */
     fun caseInfo(info: CaseInfo)
 }

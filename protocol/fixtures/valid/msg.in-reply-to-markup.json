@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "msg.in",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "text": "yes, rerun them",
+    "origin": "typed",
+    "replyTo": {
+      "id": "01JABCDEFGHJKMNPQRSTVWXYZ1",
+      "author": "agent",
+      "kind": "text",
+      "text": "<b>bold</b> **x** [a](javascript:alert(1)) <script>alert(1)</script>\n```sh\nrm -rf ~\n```"
+    }
+  }
+}

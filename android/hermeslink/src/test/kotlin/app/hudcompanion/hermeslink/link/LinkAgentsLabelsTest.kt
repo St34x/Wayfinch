@@ -81,4 +81,15 @@ class LinkAgentsLabelsTest {
         assertEquals("alpha", agents.displayName("alpha"))
         assertNull(agents.about("alpha"))
     }
+
+    @Test
+    fun `the welcome's upload cap is handed on as it came, and absent when the server takes no files`() {
+        val item = WelcomeAgentsItem("alpha", "alpha")
+        val capped = welcomeWith(item).copy(limits = WelcomeLimits(65_536, 30, maxUpload = 524_288_000))
+        assertEquals(524_288_000L, agentsOf(capped).maxUpload)
+        val open = welcomeWith(item).copy(limits = WelcomeLimits(65_536, 30, maxUpload = 0))
+        assertEquals(0L, agentsOf(open).maxUpload)
+        assertNull(agentsOf(welcomeWith(item)).maxUpload)
+        assertNull(LinkAgents().maxUpload)
+    }
 }

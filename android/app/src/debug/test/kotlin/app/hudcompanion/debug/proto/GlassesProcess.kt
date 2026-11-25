@@ -33,5 +33,5 @@ internal class GlassesProcess(
             FakeProtoLink(),
             glasses,
             ProtoDispatchers(Dispatchers.Unconfined, Dispatchers.Unconfined),
-        )
+        ).also { it.replyPage = { true } } // the forget path counts the drawn answer: the page switch on
 }

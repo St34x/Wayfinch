@@ -71,6 +71,7 @@ internal class LinkConnection(
             is Step.LaneRefused -> session.setup.events.laneRefused(step.id, step.code)
             is Step.VoiceToken -> session.setup.events.voiceToken(step.frame)
             is Step.Weather -> session.setup.events.weather(step.frame)
+            is Step.ReplyChannel -> session.replyChannel(this, step.frame)
             is Step.End -> end(step)
             is Step.Refuse -> refuse(step)
         }

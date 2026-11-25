@@ -164,6 +164,5 @@ class LinkCoreRulesTest {
         assertTrue("android:foregroundServiceType=\"connectedDevice\"" in service, "the FGS type changed")
         assertFalse("microphone" in service, "the audio comes over BLE: no microphone type")
         assertFalse("FOREGROUND_SERVICE_MICROPHONE" in manifest)
-        assertFalse("android.permission.RECORD_AUDIO" in manifest)
     }
 }

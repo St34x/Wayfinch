@@ -1,32 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package app.hudcompanion.core.settings
 
-/** `display.clock_24h`: follow the phone's system setting, or force 24 h (`ON`) or 12 h (`OFF`). */
-public enum class Clock24h { SYSTEM, ON, OFF }
-
-/** `dashboard.face_side`: the side of the glasses page that holds the face. */
-public enum class FaceSide { LEFT, RIGHT }
-
-/** `talk.after_answer`: whether the microphone opens again by itself after an answer (`LISTEN`) or on a press. */
-public enum class AfterAnswer { LISTEN, PRESS }
-
-/** `widget.empty_mode`: with no entry of ours, hide the right part of the dashboard (`HIDE`) or show `No tasks`. */
-public enum class WidgetEmptyMode { HIDE, NO_TASKS }
-
-/**
- * `voice.follow_up_rearm`: when the phone puts the Even AI window back to listening after an answer (ENTER again):
- * after the glasses' STREAM_COMPLETE (`AFTER_COMPLETE`), on his first words (`ON_WORDS`), or never (`OFF`).
- */
-public enum class FollowUpRearm { AFTER_COMPLETE, ON_WORDS, OFF }
-
-/** One typed settings key: its dotted [name] and the value it reads when nothing is stored ([default]). */
-public class SettingKey<T> internal constructor(
-    public val name: String,
-    internal val codec: SettingCodec<T>,
-) {
-    public val default: T get() = codec.default
-}
-
 private val packId = Regex("(user\\.)?[a-z0-9-]{3,32}")
 private val moduleId = Regex("[a-z][a-z0-9-]{1,31}")
 private val slotId = Regex("[a-z0-9]{1,8}")
@@ -43,8 +17,6 @@ private val fillerWord = Regex("[\\p{L}\\p{N}'’-]+( [\\p{L}\\p{N}'’-]+)*")
 private val storedFillerWord = Regex(fillerWord.pattern + "( @unit)?")
 private val whitespace = Regex("\\s+")
 
-private const val FILLER_WORDS = "voice.filler_words."
-private const val FACE_SLOTS = "face.slots."
 private const val MAX_SLOTS = 4
 private const val MAX_CARDS = 3
 
@@ -108,6 +80,14 @@ public object SettingKeys {
     public val WIDGET_EXPERIMENT: SettingKey<Boolean> = SettingKey("glasses.widget_experiment", BoolCodec(true))
 
     /**
+     * `glasses.reply_page` (LATE-REPLY-NOTIF-ONLY, operator 2026-11-24): an agent reply that is not the answer of his
+     * open voice turn (a typed question's answer, a late answer, a message the agent started) is also drawn on our
+     * full-screen text page. OFF (the default): it reaches the glasses only as the reply notification's pop-up. No
+     * phone UI.
+     */
+    public val GLASSES_REPLY_PAGE: SettingKey<Boolean> = SettingKey("glasses.reply_page", BoolCodec(false))
+
+    /**
      * `widget.empty_mode` (operator 2026-11-16): what the widget run sends when the app's entry list is empty: `hide`
      * (the default) = the display settings with no widget, `no_tasks` = one entry `No tasks`. No phone UI.
      */
@@ -166,6 +146,30 @@ public object SettingKeys {
      */
     public val VOICE_STT_KEEPALIVE_MS: SettingKey<Int> =
         SettingKey("voice.stt_keepalive_ms", IntRangeCodec(1_000..19_000, 10_000))
+
+    /** `voice.stt_ping_ms`: a Soniox ping and an OkHttp socket ping every this many ms (default 5000, 0 = off). */
+    public val VOICE_STT_PING_MS: SettingKey<Int> =
+        SettingKey("voice.stt_ping_ms", IntRangeCodec(0..60_000, 5_000))
+
+    /** `voice.stt_retries`: retries of a timed-out or offline speech key request (3, 0 = none). */
+    public val VOICE_STT_RETRIES: SettingKey<Int> =
+        SettingKey("voice.stt_retries", IntRangeCodec(0..20, 3))
+
+    /** `voice.stt_retry_backoff_ms`: the wait before the first key retry, doubled each time (500, 1000, 2000 ms). */
+    public val VOICE_STT_RETRY_BACKOFF_MS: SettingKey<Int> =
+        SettingKey("voice.stt_retry_backoff_ms", IntRangeCodec(0..60_000, 500))
+
+    /** `voice.stt_renew_limit`: 408 or 5xx provider errors in a row that renew the stream (0 = no limit, default). */
+    public val VOICE_STT_RENEW_LIMIT: SettingKey<Int> =
+        SettingKey("voice.stt_renew_limit", IntRangeCodec(0..1_000, 0))
+
+    /**
+     * `voice.dictation_silence_s`: the phone-chat dictation stops after this many seconds with no new word (Lead
+     * decision 2026-11-21 on the operator's rules R10/D5: no stop by default). 0 = Never, the default; the planned
+     * choices are Never, 15, 30 and 60 s (no screen yet). Range 0..3600.
+     */
+    public val VOICE_DICTATION_SILENCE_S: SettingKey<Int> =
+        SettingKey("voice.dictation_silence_s", IntRangeCodec(0..3_600, 0))
 
     /**
      * `voice.vad_*` (VOICE-VAD-SILERO): the noise gate in front of the speech stream. [VOICE_VAD_SILERO] on = the
@@ -311,6 +315,16 @@ public object SettingKeys {
         SettingKey("notifications.queue_max", IntRangeCodec(0..Int.MAX_VALUE, 0))
 
     /**
+     * `notifications.reply_screen_chars` (REPLY-ONE-SCREEN, operator 2026-11-24, R16): how many characters of an agent
+     * reply our own reply notification carries, so that the glasses' pop-up shows it on one screen without the
+     * firmware's scroll mark. Default 150 (about three lines of 48 characters; no reference gives the pop-up's
+     * capacity, so this stands in until one lens measurement); 0 = no cut (the driver's 511-byte cap still applies).
+     * Read at every post. No screen for it yet.
+     */
+    public val NOTIFICATION_REPLY_SCREEN_CHARS: SettingKey<Int> =
+        SettingKey("notifications.reply_screen_chars", IntRangeCodec(0..Int.MAX_VALUE, 150))
+
+    /**
      * `weather.refresh_minutes` (WEATHER-PHONE, Lead 2026-11-16): minutes between two weather requests to our server
      * while the app or the link service runs (besides the request on connect and on a move of about 1 km). Default
      * 30; any positive value, no upper bound of ours. No screen for it yet.
@@ -323,6 +337,24 @@ public object SettingKeys {
      * dashboard. Default ON; OFF keeps the weather on the phone only and sends no weather frame. No screen for it yet.
      */
     public val WEATHER_GLASSES: SettingKey<Boolean> = SettingKey("weather.glasses", BoolCodec(true))
+
+    /**
+     * `ui.composer_max_lines` (COMPOSER-EXPAND, operator 2026-11-22 13:13, R16): the most text lines the chat's
+     * message field shows before it scrolls inside. Default 6; 0 = no line cap (the share rule still applies); 1 and
+     * 2 count as 3, the layout floor. Phone-local; read at every layout pass.
+     */
+    public val UI_COMPOSER_MAX_LINES: SettingKey<Int> =
+        SettingKey("ui.composer_max_lines", IntRangeCodec(0..Int.MAX_VALUE, 6))
+
+    /**
+     * `ui.composer_max_share`: the most of the space between the app bar and the keyboard (the bottom bar with no
+     * keyboard) the composer block (agent chip band, field, gap) may take, in percent. Default 50; 0 = no share rule.
+     */
+    public val UI_COMPOSER_MAX_SHARE: SettingKey<Int> =
+        SettingKey("ui.composer_max_share", IntRangeCodec(0..100, 50))
+
+    /** `ui.composer_expand`: the expand glyph and the full-screen message editor. Default ON; OFF = neither. */
+    public val UI_COMPOSER_EXPAND: SettingKey<Boolean> = SettingKey("ui.composer_expand", BoolCodec(true))
 
     internal val fixed: List<SettingKey<*>> =
         listOf(
@@ -340,6 +372,7 @@ public object SettingKeys {
             BRIGHTNESS_AUTO,
             HUD_PAUSED,
             WIDGET_EXPERIMENT,
+            GLASSES_REPLY_PAGE,
             WIDGET_EMPTY_MODE,
             VOICE_KEY_WAIT_MS,
             VOICE_CONTINUE_AFTER_REPLY,
@@ -350,6 +383,11 @@ public object SettingKeys {
             VOICE_PHRASE_MIN_WORDS,
             VOICE_PHRASE_MIN_CHARS,
             VOICE_STT_KEEPALIVE_MS,
+            VOICE_STT_PING_MS,
+            VOICE_STT_RETRIES,
+            VOICE_STT_RETRY_BACKOFF_MS,
+            VOICE_STT_RENEW_LIMIT,
+            VOICE_DICTATION_SILENCE_S,
             VOICE_VAD_SILERO,
             VOICE_VAD_OPEN_PCT,
             VOICE_VAD_CLOSE_PCT,
@@ -374,8 +412,12 @@ public object SettingKeys {
             NOTIFICATION_MASK_CODES,
             NOTIFICATION_INCLUDE_ONGOING,
             NOTIFICATION_QUEUE_MAX,
+            NOTIFICATION_REPLY_SCREEN_CHARS,
             WEATHER_REFRESH_MINUTES,
             WEATHER_GLASSES,
+            UI_COMPOSER_MAX_LINES,
+            UI_COMPOSER_MAX_SHARE,
+            UI_COMPOSER_EXPAND,
         )
 
     /**
@@ -407,11 +449,3 @@ public object SettingKeys {
             .joinToString(" ")
             .takeIf { fillerWord.matches(it) }
 }
-
-/** The key behind a stored `voice.filler_words.<language>` name, or null. */
-internal fun fillerWordsKey(name: String): SettingKey<List<String>>? =
-    if (name.startsWith(FILLER_WORDS)) SettingKeys.fillerWords(name.removePrefix(FILLER_WORDS)) else null
-
-/** The key behind a stored `face.slots.<pack id>` name, or null. */
-internal fun faceSlotsKey(name: String): SettingKey<Map<String, String>>? =
-    if (name.startsWith(FACE_SLOTS)) SettingKeys.faceSlots(name.removePrefix(FACE_SLOTS)) else null

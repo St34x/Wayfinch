@@ -22,6 +22,7 @@ private val calendarRows =
         "approval.request:requestedAt",
         "voice.token:grant.expiresAt",
         "weather.current:fetched_at",
+        "msg.out:file.expiresAt",
     ).map { it to Unit }
 
 /** The first rule [frame] breaks after it decoded, in the server codec's order, or null. */

@@ -52,6 +52,10 @@ class NativeAiTimingTest {
         store.set(SettingKeys.VOICE_PHRASE_MIN_WORDS, 3)
         store.set(SettingKeys.VOICE_PHRASE_MIN_CHARS, 5)
         store.set(SettingKeys.VOICE_STT_KEEPALIVE_MS, 5_000)
+        store.set(SettingKeys.VOICE_STT_PING_MS, 3_000)
+        store.set(SettingKeys.VOICE_STT_RETRIES, 5)
+        store.set(SettingKeys.VOICE_STT_RETRY_BACKOFF_MS, 250)
+        store.set(SettingKeys.VOICE_STT_RENEW_LIMIT, 7)
         val timing = nativeAiTiming(store)
         val expected =
             NativeAiTiming(
@@ -64,8 +68,27 @@ class NativeAiTimingTest {
                 phraseMinWords = 3,
                 phraseMinChars = 5,
                 sttKeepaliveMs = 5_000,
+                sttPingMs = 3_000,
+                sttRetries = 5,
+                sttRetryBackoffMs = 250,
+                sttRenewLimit = 7,
             )
         assertEquals(expected, timing)
+        assertEquals(KeyRetryPolicy(retries = 5, backoffMs = 250), timing.keyRetry())
+    }
+
+    @Test
+    fun `the resilience defaults are a 5 s ping, 3 retries and a 0_5 s backoff, 0 turns each off`() {
+        val timing = nativeAiTiming(store)
+        assertEquals(5_000L, timing.sttPingMs)
+        assertEquals(3, timing.sttRetries)
+        assertEquals(500L, timing.sttRetryBackoffMs)
+        assertEquals(0, timing.sttRenewLimit, "renew limit 0 = no limit, its own setting")
+        assertEquals(KeyRetryPolicy(3, 500), timing.keyRetry())
+        store.set(SettingKeys.VOICE_STT_PING_MS, 0)
+        store.set(SettingKeys.VOICE_STT_RETRIES, 0)
+        assertEquals(0L, nativeAiTiming(store).sttPingMs)
+        assertEquals(0, nativeAiTiming(store).keyRetry().retries)
     }
 
     @Test

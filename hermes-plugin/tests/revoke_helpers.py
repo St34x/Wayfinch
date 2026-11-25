@@ -117,12 +117,25 @@ class SignerRig:
         os.chmod(tmp, mode)
         os.replace(tmp, self.target)
 
+    def put_lanes(self, i: int, lanes: list[str], revoked_at: str | None = None) -> None:
+        """Store *lanes* for device *i* (and *revoked_at*, when given) as the signer's lane change writes the file:
+        ``good`` becomes that content, replaced by an atomic rename."""
+        doc = json.loads(self.good)
+        tombstone = {} if revoked_at is None else {"revokedAt": revoked_at, "tokenSha256": None}  # the signer's revoke
+        for entry in doc["devices"]:
+            if entry["deviceId"] == self.devices[i][0]:
+                entry.update(lanes=lanes, **tombstone)
+        self.good = json.dumps(doc, indent=2, sort_keys=True).encode()
+        self.put(self.good)
+
     def headers(self, i: int) -> dict[str, str]:
         _id, token, fp = self.devices[i]
         return {**upgrade_headers(), **creds(token, fp)}
 
 
-def signer_rig(tmp_path: Path, n: int) -> SignerRig:
+def signer_rig(tmp_path: Path, n: int, grant: tuple[str, ...] | None = None) -> SignerRig:
+    """*n* enrolled devices on the lane ``main``; *grant*: the config lanes the reader grants against (as
+    ``signer_file_registry``), None = the lanes as stored."""
     source = Registry(tmp_path / "source")
     devices = []
     for i, fp in enumerate(new_fingerprints(n)):
@@ -130,7 +143,7 @@ def signer_rig(tmp_path: Path, n: int) -> SignerRig:
         devices.append((device.device_id, token, fp))
     make_public_dir(tmp_path)
     overlay = DenyOverlay(tmp_path / "state")
-    registry = SignerFileRegistry(tmp_path / "public", SIGNER_UID, overlay)
+    registry = SignerFileRegistry(tmp_path / "public", SIGNER_UID, overlay, grant)
     alerts: list[str] = []
     revoker = Revoker(overlay.deny, lambda d: any(v.device_id == d for v in registry.list()), alert=alerts.append)
     reads = [0]
@@ -174,9 +187,12 @@ async def _ignore_frame(_device: Device, _frame: Any) -> None:
 
 
 @asynccontextmanager
-async def signer_served(s: SignerRig) -> AsyncIterator[int]:
-    """As ``adapter._start_edge``: the first read, the app over the reader, the revoker and the frame check bound."""
+async def signer_served(s: SignerRig, **changes: Any) -> AsyncIterator[int]:
+    """As ``adapter._start_edge``: the first read, the app over the reader, the revoker and the frame check bound;
+    ``lanes_live_refresh=True`` also wires the live lanes refresh as the setting does; *changes* go to the deps."""
     await s.ids.load()
+    refresh = changes.pop("lanes_live_refresh", False)
+    changes.setdefault("granted_now", s.ids.granted if refresh else None)
     deps = ServerDeps(
         gate_ok_async=always(True),
         registry=s.registry,
@@ -186,11 +202,14 @@ async def signer_served(s: SignerRig) -> AsyncIterator[int]:
         on_frame=_ignore_frame,
         schema=SCHEMA,
         max_audio_sec=30,
+        **changes,
     )
     app = build_app(deps)
     async with serving(app) as port:
         s.revoker.bind(app[CONNECTIONS])
         s.ids.bind(s.revoker.backstop_close, lambda _id: None, s.revoker.registry_state)
+        if refresh:
+            s.ids.watch_lanes(app[CONNECTIONS].close_regranted)
         try:
             yield port
         finally:

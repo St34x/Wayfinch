@@ -8,8 +8,20 @@ import app.hudcompanion.uitokens.generated.Radius
 import app.hudcompanion.uitokens.generated.Size
 import app.hudcompanion.uitokens.generated.Space
 
-/** What a lane refusal says in words (CODE-DIFF 27): the raw code (`lane_unrouted`) is never shown. */
-internal enum class RefusalWords { UNROUTED, FORBIDDEN, OTHER }
+/**
+ * What a refusal says in words (CODE-DIFF 27): the raw code (`lane_unrouted`) is never shown; the five upload words
+ * of the attachments UX (section 2 step 10), never a status code.
+ */
+internal enum class RefusalWords {
+    UNROUTED,
+    FORBIDDEN,
+    OTHER,
+    NO_CONNECTION,
+    TOO_LARGE,
+    SERVER_FULL,
+    UPLOAD_FAILED,
+    FILE_GONE,
+}
 
 /** The server's refusal [code] in words; a code this app does not know reads as [RefusalWords.OTHER]. */
 internal fun refusalWords(code: String): RefusalWords =
@@ -25,6 +37,11 @@ internal fun refusalWordRes(why: RefusalWords): Int =
         RefusalWords.UNROUTED -> R.string.app_assistant_refused_unrouted
         RefusalWords.FORBIDDEN -> R.string.app_assistant_refused_forbidden
         RefusalWords.OTHER -> R.string.app_assistant_refused_other
+        RefusalWords.NO_CONNECTION -> R.string.app_assistant_refused_offline
+        RefusalWords.TOO_LARGE -> R.string.app_assistant_refused_too_large
+        RefusalWords.SERVER_FULL -> R.string.app_assistant_refused_server_full
+        RefusalWords.UPLOAD_FAILED -> R.string.app_assistant_refused_upload_failed
+        RefusalWords.FILE_GONE -> R.string.app_assistant_refused_file_gone
     }
 
 /** The line under the last question (PS-30 2c): it left, or it did not and why. */
@@ -36,17 +53,24 @@ internal sealed interface AssistantMarker {
     ) : AssistantMarker
 }
 
-/** One entry of the message list: a question bubble (with its marker) or an answer card, with its label line. */
+/**
+ * One entry of the message list: a question bubble (with its marker) or an answer card, with its label line. A
+ * question's [Question.id] is the listed message's id (Retry of a message with files names it), its
+ * [Question.files] his file cards (attachments UX step 8); an empty text with files draws no bubble.
+ */
 internal sealed interface AssistantItem {
     data class Question(
         val text: String,
         val marker: AssistantMarker?,
         val label: AssistantLabel? = null,
+        val id: String? = null,
+        val files: List<AssistantFileCard> = emptyList(),
     ) : AssistantItem
 
     data class Answer(
         val text: String,
         val label: AssistantLabel? = null,
+        val files: List<AgentFileCard> = emptyList(),
     ) : AssistantItem
 }
 
@@ -110,6 +134,9 @@ internal object AssistantGeometry {
     const val BUBBLE_SIDE_DP: Int = Space.Phone.SM_DP
     const val BUBBLE_VERTICAL_DP: Int = Space.Phone.S_DP
     const val MARKER_GAP_DP: Int = Space.Phone.XS_DP
+
+    /** 8 dp above each of his file cards (attachments UX section 5: 8 between his cards). */
+    const val FILE_GAP_DP: Int = Space.Phone.S_DP // ui-literal-ok: the 8 dp between his cards (UX section 5)
 
     /** The composer (mockup v2): 16 dp from both edges, 8 above the bottom bar; Send at 38 % while it cannot send. */
     const val MARGIN_DP: Int = Space.Phone.MARGIN_DP

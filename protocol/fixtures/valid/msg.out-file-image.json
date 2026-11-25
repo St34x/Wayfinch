@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "msg.out",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "kind": "answer",
+    "text": "File: \u0424\u043e\u0442\u043e 2026-10-03.jpg",
+    "chatId": "glasses:assistant",
+    "final": true,
+    "file": {
+      "fileId": "01JABCDEFGHJKMNPQRSTVWXYZ1",
+      "name": "\u0424\u043e\u0442\u043e 2026-10-03.jpg",
+      "size": 0,
+      "mime": "image/jpeg",
+      "kind": "image",
+      "expiresAt": "2026-10-04T18:00:00Z"
+    }
+  },
+  "seq": 8
+}

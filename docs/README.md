@@ -59,4 +59,5 @@ Each module states its purpose, public API and invariants:
 - [Security tools](../tools/security/README.md) — `tools/security/`
 - [Design tokens](../android/ui-tokens/README.md) — `android/ui-tokens/`, tokens and their generated Kotlin constants
 - [Glasses module](../android/glasses/README.md) — `android/glasses/`, the G2 text link: gate, veto, pinned pair, masked log
+- [Glasses link: log port detail](glasses-link.md) — the three driver value lines `LogMask` keeps whole, the per-arm WAKE_UP and audio lines.
 - [To-do module](../android/modules/todo/README.md) — `android/modules/todo/`, the local list, its sealed store and wipe

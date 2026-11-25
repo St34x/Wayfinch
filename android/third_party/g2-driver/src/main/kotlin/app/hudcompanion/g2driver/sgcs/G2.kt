@@ -3997,10 +3997,10 @@ class G2 : SGCManager() {
                 notificationError = error.message ?: "configuration_failed"
                 publishNotificationStatus()
             } finally {
-                queue.close()
+                val dead = epoch == notificationEpoch; if (!dead) queue.close() // hunk N2: a failed start keeps the queue, the next send re-arms
                 while (true) {
                     val value = queue.tryReceive().getOrNull() ?: break
-                    reportNotification(value, "cancelled", "session_changed")
+                    reportNotification(value, if (dead) "failed" else "cancelled", if (dead) "session_dead" else "session_changed")
                 }
             }
         }
@@ -4037,7 +4037,7 @@ class G2 : SGCManager() {
                 reportNotification(notification, "dropped", "blocked_app")
             } else if (!notificationConfig.enabled || DeviceStore.get("glasses", "fullyBooted") != true) {
                 reportNotification(notification, "dropped", "disabled_or_disconnected")
-            } else if (notificationQueue?.trySend(notification)?.isSuccess != true) {
+            } else if ((notificationQueue?.takeIf { notificationJob?.isActive == true } ?: run { restartNotificationSession(); notificationQueue })?.trySend(notification)?.isSuccess != true) { // hunk N1: re-arm a dead session
                 reportNotification(notification, "dropped", "queue_full_or_unavailable")
             }
         }

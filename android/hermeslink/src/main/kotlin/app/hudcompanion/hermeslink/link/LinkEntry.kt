@@ -6,6 +6,12 @@ import android.content.pm.ApplicationInfo
 import android.os.Looper
 import app.hudcompanion.hermeslink.enroll.EnrolEntry
 import app.hudcompanion.hermeslink.enroll.LinkLog
+import app.hudcompanion.hermeslink.link.files.FileDownloader
+import app.hudcompanion.hermeslink.link.files.FileUploader
+import app.hudcompanion.hermeslink.link.files.ReceivedFiles
+import app.hudcompanion.hermeslink.link.files.UploadSettings
+import app.hudcompanion.hermeslink.link.files.filesDownloader
+import app.hudcompanion.hermeslink.link.files.filesUploader
 import app.hudcompanion.hermeslink.link.session.HelloInfo
 import app.hudcompanion.hermeslink.link.session.SessionLog
 import app.hudcompanion.hermeslink.link.state.LinkState
@@ -99,6 +105,18 @@ public class LinkEntry internal constructor(
     public fun onSwapped(action: () -> Unit) {
         enrol.swapLinks.onStarted(action)
     }
+
+    /**
+     * The `/files/` uploader of the process's link now: its mTLS plan over the same stores, or null while [link] gives
+     * no link (its rules: enrolled, not debuggable, not revoked) or the stores give no connectable plan. Off the main
+     * thread only (it reads the stores).
+     */
+    public fun uploader(settings: UploadSettings = UploadSettings()): FileUploader? =
+        owner.link()?.let { filesUploader(parts().source, settings) }
+
+    /** The `/files/<fileId>` downloader into [received] over the same plan as [uploader]; null as there. Off main. */
+    public fun downloader(received: ReceivedFiles): FileDownloader? =
+        owner.link()?.let { filesDownloader(parts().source, received) }
 
     private fun parts(): LinkParts {
         val stores = enrol.identity

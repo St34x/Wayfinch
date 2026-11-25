@@ -74,12 +74,22 @@ private val itemBounds =
     listOf(
         Bound("welcome.json", "lanes", 32) { n -> listOfText(n) { "l$it" } },
         Bound("welcome.json", "agents", 32) { n -> laneAgents(n) },
+        Bound("reply.channel.json", "channels", 16) { n ->
+            JsonArray(
+                List(n) { JsonObject(mapOf("platform" to JsonPrimitive("p$it"), "label" to JsonPrimitive("P $it"))) },
+            )
+        },
         Bound("clarify.request.json", "choices", 4) { n -> listOfText(n) { "c$it" } },
         Bound("approval.request.json", "choices", 2) { n -> listOfText(n) { if (it % 2 == 0) "once" else "deny" } },
         Bound("skill.manifest.json", "skills", 256) { n -> JsonArray(List(n) { members(1) }) },
         Bound("meeting.start.json", "langHints", 8) { n -> listOfText(n) { "a${'a' + it}" } },
         Bound("meeting.start.json", "prepTerms", 50) { n -> listOfText(n) { "t$it" } },
         Bound("voice.token.json", "grant.config.languageHints", 8) { n -> listOfText(n) { "a${'a' + it}" } },
+        Bound("msg.in.json", "attachments", 32) { n ->
+            JsonArray(
+                List(n) { JsonObject(mapOf("fileId" to JsonPrimitive("01JABCDEFGHJKMNPQRSTV${"%05d".format(it)}"))) },
+            )
+        },
     )
 private val propertyBounds =
     listOf(

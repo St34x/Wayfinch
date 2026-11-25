@@ -75,6 +75,7 @@ internal object ProtoProcess {
         val wait = { Duration.ofMillis(settings.get(SettingKeys.VOICE_KEY_WAIT_MS).toLong()) } // T1.460
         return ProtoController({ chatLink(app, wait) }, glasses, dispatchers)
             .also { c -> c.voiceTimings = { nativeAiTiming(settings) } }
+            .also { c -> c.replyPage = { settings.get(SettingKeys.GLASSES_REPLY_PAGE) } } // LATE-REPLY-NOTIF-ONLY
             .also { c -> scope.launch(dispatchers.worker) { LinkEntry.get(app).onSwapped(c::restart) } }
             .also { c -> c.voice.fillers = fillersOf(app) } // T1.459: filler words out of what he says
             .also { c -> c.voice.chat = voiceChat() } // Q106-VOICE: his spoken questions into the chat
@@ -116,7 +117,9 @@ internal object ProtoProcess {
         app: Context,
         wait: () -> Duration,
     ): ProtoLink? =
-        ChatEntry.first(app) { LinkEntry.get(app).link() }?.let { HermesProtoLink(it, wait, ChatEntry.get(app).log) }
+        ChatEntry.first(app) { LinkEntry.get(app).link() }?.let {
+            HermesProtoLink(it, wait, ChatEntry.get(app).log) { LinkEntry.get(app).uploader() }
+        }
 
     /** The idle hook first, then the new adapter's native AI window goes to the controller's voice chain. */
     private fun ((G2GlassesText) -> Unit).withVoice(controller: () -> ProtoController?): (G2GlassesText) -> Unit =

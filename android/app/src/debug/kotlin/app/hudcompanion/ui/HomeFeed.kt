@@ -13,6 +13,7 @@ import app.hudcompanion.service.GlassesFactsReader
 import app.hudcompanion.service.LinkBattery
 import app.hudcompanion.service.LinkService
 import app.hudcompanion.service.LinkWish
+import app.hudcompanion.service.glassesCharging
 import app.hudcompanion.state.EnrolState
 import app.hudcompanion.state.GlassesMirror
 import app.hudcompanion.state.GlassesMirrorProcess
@@ -38,8 +39,10 @@ import kotlinx.coroutines.launch
  * outside `:hermeslink` yet, so the host is null. A revoked link opens enrolment ([ReEnrolRoute],
  * as the Prototype screen did) until T1.382c observes it on every shell screen. GS-4: the mirror draws the phone's own
  * copy of the glasses screen from the process's glasses mirror ([mirror]); the battery is the mirror's when it has
- * one, else the link service's reading. The case level (Home's C line, shown only in the case) is the link service's
- * reading's (`LinkBattery.Reading.caseLevel`, from the caseInfo push). The release twin reads no link.
+ * one, else the link service's reading, and so does the glasses' own charging flag ([glassesCharging]: settings
+ * field 13, never a fixed false). The case level (Home's C line, shown only in the case) is the link service's
+ * reading's (`LinkBattery.Reading.caseLevel`, from the caseInfo push; 0 % when a docked push leaves soc out).
+ * The release twin reads no link.
  */
 internal object HomeFeed {
     @Volatile
@@ -62,7 +65,8 @@ internal object HomeFeed {
         val link = linkRowState(enrol, wish, LinkService.linkRunning, ui.link)
         val known = mirror()
         val level = known.battery ?: LinkBattery.reading.g2
-        val battery = batteryPill(level, charging = known.charging == true, wasLow = wasLow)
+        val charging = glassesCharging(known.charging, LinkBattery.reading)
+        val battery = batteryPill(level, charging = charging, wasLow = wasLow)
         wasLow = lowMarkAfter(wasLow, battery)
         val facts = GlassesFactsReader.read(screen, controller.glasses, battery)
         val glasses = deriveGlassesState(facts)

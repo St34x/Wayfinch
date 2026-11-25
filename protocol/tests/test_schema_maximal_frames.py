@@ -26,11 +26,16 @@ SCHEMA = json.loads(base.SCHEMA_PATH.read_text(encoding="utf-8"))
 README = (base.SCHEMA_PATH.parent / "README.md").read_text(encoding="utf-8")
 TYPES = SCHEMA["properties"]["type"]["enum"]
 OPEN_OBJECT_TYPES = {"skill.call", "skill.result", "skill.manifest"}
-# README exception: the agent labels of `welcome` fit the cap as the server sends them (raw UTF-8), not escaped
-_UTF8_ONLY_TYPES = {"welcome"}
+# README exception: the agent labels of `welcome` and the channel labels of `reply.channel` fit the cap as the server
+# sends them (raw UTF-8), not escaped
+_UTF8_ONLY_TYPES = {"welcome", "reply.channel"}
 
 # The schema text of one agent label character (`welcome.agents[].name` / `.about`), as the JSON file holds it.
 _AGENT_LABEL_CHAR = r"^[^\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]"
+# The same for a reply channel's label (`reply.channel.channels[].label`), which also refuses the bidi marks.
+_CHANNEL_LABEL_CHAR = r"^[^\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]"
+# The same for a file's display name (`msg.out.file.name`), which also refuses `/` and `\`.
+_FILE_NAME_CHAR = r"^[^\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069/\\]"
 
 # Maximal ASCII value per known pattern (hand-written, not derived from the schema's own maxLength).
 PATTERN_MAX = {
@@ -53,6 +58,9 @@ PATTERN_MAX = {
     # the agent label patterns refuse only control and bidi override characters: free text, worst as astral emoji
     _AGENT_LABEL_CHAR + "{1,64}$": lambda i: emoji_text(64, i),
     _AGENT_LABEL_CHAR + "{1,120}$": lambda i: emoji_text(120, i),
+    _CHANNEL_LABEL_CHAR + "{1,64}$": lambda i: emoji_text(64, i),
+    _FILE_NAME_CHAR + "{1,255}$": lambda i: emoji_text(255, i),
+    "^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$": lambda i: "a" * 127 + "/" + "b" * 127,
 }
 TS_MAX = "2026-10-03T18:00:00.123456789+14:00"
 
@@ -278,6 +286,8 @@ def _seed_body(t, path):
         b["status"] = "error"
     if t == "clarify.response":
         b.pop("dismiss", None)
+    if t == "msg.in" and path[0] == "replyTo":  # the quoted message's fields the text needs (kind text)
+        b["replyTo"] = {"id": "01JABCDEFGHJKMNPQRSTVWXYZ0", "author": "agent", "kind": "text"}
     return b
 
 

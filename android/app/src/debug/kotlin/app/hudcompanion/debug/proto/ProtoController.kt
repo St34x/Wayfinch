@@ -9,11 +9,17 @@ import app.hudcompanion.conversation.ConversationEvents
 import app.hudcompanion.conversation.ConversationState
 import app.hudcompanion.conversation.ConversationStore
 import app.hudcompanion.conversation.ConversationVoice
+import app.hudcompanion.conversation.DictationWiring
+import app.hudcompanion.conversation.MicLease
 import app.hudcompanion.conversation.NativeAiEnv
 import app.hudcompanion.conversation.NativeAiTiming
+import app.hudcompanion.conversation.PhoneDictation
+import app.hudcompanion.conversation.UploadShare
 import app.hudcompanion.conversation.VoiceChain
+import app.hudcompanion.core.settings.SettingsStore
 import app.hudcompanion.glasses.text.GlassesTextState
 import app.hudcompanion.hermeslink.link.LinkStatus
+import app.hudcompanion.hermeslink.link.files.UploadSource
 import app.hudcompanion.hermeslink.link.state.LinkState
 import app.hudcompanion.home.IdleScreen
 import app.hudcompanion.service.LinkBattery
@@ -59,8 +65,9 @@ internal data class ProtoUi(
     val revoked: Boolean = false,
     val forgetFailed: Boolean = false,
     val glassesForgotten: Boolean = false,
+    val uploads: Map<String, UploadShare> = emptyMap(),
 ) {
-    fun conversation() = ConversationState(link, held, sentId, entries, refusal, revoked)
+    fun conversation() = ConversationState(link, held, sentId, entries, refusal, revoked, uploads)
 
     fun withConversation(c: ConversationState) =
         copy(
@@ -70,6 +77,7 @@ internal data class ProtoUi(
             entries = c.entries,
             refusal = c.refusal,
             revoked = c.revoked,
+            uploads = c.uploads,
         )
 }
 
@@ -113,7 +121,14 @@ internal class ProtoController(
 
     /** T1.377b: what `LinkService` hears when the server link comes up or drops (its ring line). */
     @Volatile
-    private var onLink: (LinkChange) -> Unit = {}
+    private var serviceLink: (LinkChange) -> Unit = {}
+
+    /** The one link listener: a drop first stops the followed dictation (its words stay), then the service hears it. */
+    private val onLink: (LinkChange) -> Unit
+        get() = { change ->
+            if (!change.up) dictating?.linkLost()
+            serviceLink(change)
+        }
 
     @Volatile
     private var wasRefused = false
@@ -137,7 +152,24 @@ internal class ProtoController(
     @Volatile
     var voiceTimings: () -> NativeAiTiming = { NativeAiTiming() }
 
+    /**
+     * `glasses.reply_page` from the settings (set by [ProtoProcess]; off until then): a reply that is not the open
+     * voice turn's own is also drawn on our full-screen text page ([ConversationVoice.replyPage]).
+     */
+    @Volatile
+    var replyPage: () -> Boolean = { false }
+
     private val voiceEnv = NativeAiEnv({ System.nanoTime() / NANOS_PER_MS }, VoiceLog::line) { voiceTimings() }
+
+    /** The one voice lease: the glasses turn and the phone dictation both take it, whoever came first keeps it. */
+    val voiceMic: MicLease get() = voiceEnv.mic
+
+    /**
+     * The composer mic's dictation the shell bound ([follow], cleared by [unfollow]); the link drop and the revocation
+     * below stop it.
+     */
+    @Volatile
+    private var dictating: PhoneDictation? = null
 
     /**
      * T1.452: "Hey Even" through our app: [ProtoProcess] hands each new glasses adapter's native AI window to it.
@@ -156,6 +188,7 @@ internal class ProtoController(
                     override fun answered(text: String) = glasses.show(text)
 
                     override fun revoked() {
+                        dictating?.revoked() // the stream, its key and the recorder go in this run
                         glasses.clear()
                         glasses.dropPages() // T1.263 S-1: no old answer for Home, also with the glasses away
                         onEnd()
@@ -164,7 +197,7 @@ internal class ProtoController(
                     override fun linkChanged(change: LinkChange) = onLink(change)
                 },
             ),
-            ConversationVoice(voiceEnv.mic) { voice.agent.offer(it, voice.listening) }, // T1.452/T1.455: by corr
+            ConversationVoice(voiceEnv.mic, { replyPage() }) { voice.agent.offer(it, voice.listening) }, // by corr
         )
 
     val ui: StateFlow<ProtoUi> = shown
@@ -173,7 +206,23 @@ internal class ProtoController(
     override val revoked: Boolean get() = conversation.revoked
 
     override fun watchLink(changed: (LinkChange) -> Unit) {
-        onLink = changed
+        serviceLink = changed
+    }
+
+    /**
+     * The running link's dictation over [voiceEnv], so it shares the glasses turn's lease; null while no link runs.
+     * Its keys go over the link running at each request ([liveHermes]), so a re-enrolment swap ([restart]) needs no
+     * new binding.
+     */
+    override fun dictation(store: SettingsStore): DictationWiring? =
+        liveHermes()?.let { DictationWiring(::liveHermes, store, voiceEnv) }
+
+    private fun liveHermes() = synchronized(this) { live }?.hermes()
+
+    override fun follow(phone: PhoneDictation): PhoneDictation = phone.also { dictating = it }
+
+    override fun unfollow(phone: PhoneDictation) {
+        synchronized(this) { if (dictating === phone) dictating = null }
     }
 
     /**
@@ -308,6 +357,16 @@ internal class ProtoController(
         text: String,
         to: ChatFilter,
     ): Boolean = conversation.send(text, shown.value.available, link, to)
+
+    /** His message [text] with [files] to the agent of the view [to]: listed, uploaded, then one `msg.in`. */
+    fun sendFiles(
+        text: String,
+        files: List<UploadSource>,
+        to: ChatFilter,
+    ): Boolean = conversation.sendFiles(text, files, shown.value.available, link, to)
+
+    /** Retry of his not-sent message [id] with files (the missing files, then one `msg.in`). */
+    fun retryFiles(id: String): Boolean = conversation.retryFiles(id, link)
 
     fun connectGlasses() {
         shown.update { it.copy(glassesForgotten = false) }

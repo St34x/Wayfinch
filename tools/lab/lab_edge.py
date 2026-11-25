@@ -4,8 +4,11 @@
 Listens on ``127.0.0.1:PORT`` with TLS, requires a client certificate issued by the device CA, drops any
 ``X-Client-Cert`` header the client sent, adds the verified certificate as that header (``pem-urlescaped``, like
 nginx ``$ssl_client_escaped_cert``) and relays the connection to the plugin's ``edge.socket``. Must run as the
-configured ``edge.user`` (the plugin admits only that uid on the socket). One request per connection (the ``/ws``
-upgrade), then a plain byte relay. Lab tool, not a product edge: no rate limits, no access log.
+configured ``edge.user`` (the plugin admits only that uid on the socket). One request head per connection, then a
+plain byte relay: the ``/ws`` upgrade, or one ``/files/`` request (upload body or download), which goes upstream with
+``Connection: close`` so a kept-alive second request can never pass without the rewritten header. No body cap of its
+own (the plugin's ``attachments.max_upload_bytes`` applies). Lab tool, not a product edge: no rate limits, no access
+log.
 
 Usage: ``lab_edge.py PORT EDGE_DIR SOCKET`` (EDGE_DIR holds server.pem, server.key, device-ca.pem).
 """
@@ -37,6 +40,8 @@ async def _pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> N
 def _head_with_cert(head: bytes, der: bytes) -> bytes:
     lines = head[:-4].split(b"\r\n")
     kept = [line for line in lines[1:] if not line.lower().startswith(HEADER + b":")]
+    if not any(line.lower().startswith(b"upgrade:") for line in kept):  # a plain request: one per connection
+        kept = [line for line in kept if not line.lower().startswith(b"connection:")] + [b"Connection: close"]
     pem = ssl.DER_cert_to_PEM_cert(der)
     kept.append(b"X-Client-Cert: " + quote(pem, safe="").encode("ascii"))
     return b"\r\n".join([lines[0], *kept]) + b"\r\n\r\n"

@@ -24,6 +24,7 @@ class NotificationCanaryTest {
             sender = "$CANARY sender",
             title = "$CANARY title",
             conversation = "$CANARY chat",
+            subText = "$CANARY sub",
             latest = "$CANARY latest 482913",
             bigText = "$CANARY big",
             text = "$CANARY text",

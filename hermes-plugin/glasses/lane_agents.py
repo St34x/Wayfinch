@@ -16,7 +16,9 @@
   do ``agent`` and ``welcome`` give names: a protocol-1 phone refuses an unknown body key, so it gets byte-identical
   frames as before; ``replay`` drops ``agent`` from a stored ``msg.out`` replayed to it (stored while the device last
   said 2). Unknown devices (none since the start) get no names. Names are looked up once per (device, lane). Each
-  ``welcome`` item also carries the lane's ``name`` / ``about`` from the config (``agents``), when set.
+  ``welcome`` item also carries the lane's ``name`` / ``about`` from the config (``agents``), when set. The same
+  levels gate ``msg.out.file`` (``ATTACHMENTS_PROTOCOL``, 4; protocol/README.md, "Attachments"): ``drops_file`` for
+  a frame built for a device that said less, and ``replay`` drops a stored ``file`` for it.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ from .envelope_encode import encode
 from .generated.protocol_types import Frame, WelcomeAgentsItem
 
 AGENT_NAMES_PROTOCOL = 2  # the lowest hello.protocol that reads msg.out.agent and welcome.agents
+ATTACHMENTS_PROTOCOL = 4  # the lowest hello.protocol that reads msg.out.file and welcome.limits.maxUpload
 PROFILE_NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,63}")  # envelope.schema.json $defs/profile
 _KEY_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
 # welcome.agents[].name / .about (envelope.schema.json): 1-64 / 1-120 code points, none a control or bidi override
@@ -76,15 +79,27 @@ class AgentNames:
     routes: Routes | None = None
     labels: Mapping[str, str] = field(default_factory=dict)
     about: Mapping[str, str] = field(default_factory=dict)
+    # reply.quote_max_chars: welcome.limits.maxQuoteChars for a device of level 5 or more; None = left out
+    quote_max_chars: int | None = None
     _readers: set[str] = field(default_factory=set)
     _names: dict[tuple[str, str], str | None] = field(default_factory=dict)
+    _levels: dict[str, int] = field(default_factory=dict)
 
     def hello(self, device_id: str, protocol: int) -> None:
         """Record the device's ``hello.protocol``: 2 or more reads names from now on, 1 does not."""
+        self._levels[device_id] = protocol
         if protocol >= AGENT_NAMES_PROTOCOL:
             self._readers.add(device_id)
         else:
             self._readers.discard(device_id)
+
+    def level(self, device_id: str) -> int:
+        """The device's last ``hello.protocol`` since the start; 0 for a device that sent none."""
+        return self._levels.get(device_id, 0)
+
+    def at_least(self, protocol: int) -> list[str]:
+        """The devices whose last ``hello.protocol`` was *protocol* or more."""
+        return [device_id for device_id, level in self._levels.items() if level >= protocol]
 
     def agent(self, device_id: str, lane: str) -> str | None:
         """``msg.out.agent`` for the device: the lane's profile, or ``None`` (field left out)."""
@@ -112,23 +127,41 @@ class AgentNames:
             items.append(item)
         return items
 
+    def drops_file(self, device_id: str) -> bool:
+        """Whether a ``msg.out`` built now for the device leaves out ``file``: its last ``hello.protocol`` was below
+        ``ATTACHMENTS_PROTOCOL`` (a lower phone refuses the unknown key). A device with no ``hello`` since the start
+        keeps it in the stored frame: ``replay`` decides at its next ``hello``."""
+        level = self._levels.get(device_id)
+        return level is not None and level < ATTACHMENTS_PROTOCOL
+
     def replay(self, device_id: str, texts: list[str], schema: FrameSchema) -> list[str]:
-        """The stored frames to replay: unchanged for a device that reads names, else each without ``agent``."""
-        if device_id in self._readers:
+        """The stored frames to replay: unchanged for a device that reads names and files, else each without the
+        ``agent`` (below level 2) and ``file`` (below level 4) keys it does not read."""
+        keys: tuple[str, ...] = () if device_id in self._readers else ("agent",)
+        if self.drops_file(device_id):
+            keys = (*keys, "file")
+        if not keys:
             return texts
-        return [plain(text, schema) for text in texts]
+        return [_without(text, schema, keys) for text in texts]
 
 
 def plain(text: str, schema: FrameSchema) -> str:
     """An encoded ``msg.out`` without its ``agent`` key, byte-identical to the frame built without it (``agent`` is
     the last key of the body and ``encode`` keeps key order); any other text unchanged."""
-    if '"agent"' not in text:
+    return _without(text, schema, ("agent",))
+
+
+def _without(text: str, schema: FrameSchema, keys: tuple[str, ...]) -> str:
+    """An encoded ``msg.out`` without the body *keys* it has, byte-identical to the frame built without them
+    (``encode`` keeps key order); any other text unchanged."""
+    if not any(f'"{key}"' in text for key in keys):
         return text
     frame = json.loads(text)
     body = frame.get("body") if isinstance(frame, dict) and frame.get("type") == "msg.out" else None
-    if not isinstance(body, dict) or "agent" not in body:
+    if not isinstance(body, dict) or not any(key in body for key in keys):
         return text
-    del body["agent"]
+    for key in keys:
+        body.pop(key, None)
     return encode(cast(Frame, frame), schema)
 
 

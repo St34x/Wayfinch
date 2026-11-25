@@ -34,8 +34,17 @@ gateway:
         long_threshold: 280
         answer_max_bytes: 0
         approval_ttl_s: 120
+        lanes_live_refresh: true
         long_answers:
-          platform: "telegram"
+        reply_channel:
+          platforms: []
+          turn_line: "Reply channel: {channel}. Your answers and hand-off results reach the operator there; when you say where a reply will come, name this channel."
+          app_name: "the Wayfinch app"
+          stub_text: "Answer sent to {channel}."
+          failed_text: "Could not send to {channel}; the answer is here."
+          app_copy: "stub"
+        reply:
+          quote_max_chars: 500
         signer:
           socket: ""
           user: ""
@@ -75,6 +84,15 @@ gateway:
           timeout_s: 5
           per_minute: 10
           per_hour: 120
+        attachments:
+          enabled: true
+          max_upload_bytes: 524288000
+          max_download_bytes: 524288000
+          ttl_hours: 24
+          min_free_bytes: 1073741824
+          upload_bytes_per_s: 0
+          file_line: "File: {name}"
+          failed_text: "Could not send the file {name}."
 ```
 
 ## Keys
@@ -97,8 +115,18 @@ gateway:
 | `long_threshold` | integer | `280` | 1–512 | `280` | **Planned** — accepted and validated, no effect yet. Characters (1-512 = msg.out.text 2048 B // 4) above which an answer goes to the long-answer platform; UTF-8 bytes \> 2048 also count as long. |
 | `answer_max_bytes` | integer | `0` | 0–16777216 | `0` | Optional limit of one answer in UTF-8 bytes; 0 = no limit (the default): the whole answer goes out as consecutive msg.out parts of at most 2048 B. When set, a longer answer is cut to it and ended by an ellipsis. |
 | `approval_ttl_s` | integer | `120` | 30–900 | `120` | How long an approval request can be answered on the phone, in seconds (30-900, default 120). Every card expires: there is no 'off' value, and an unanswered request is denied when it expires. Keep it at most the routed profile's approvals.timeout (config check --live warns otherwise). |
-| `long_answers` | mapping or null | `{"platform": "telegram"}` | — | — | **Planned** — accepted and validated, no effect yet. Where long answers go. |
-| `long_answers.platform` | string | `"telegram"` | length ≤ 32; pattern `^[a-z][a-z0-9_-]{0,31}$`; not `"glasses"` | `"telegram"` | **Planned** — accepted and validated, no effect yet. Hermes platform that receives long answers (never glasses itself). |
+| `lanes_live_refresh` | boolean | `true` | — | `true` | Apply a change of a device's granted lanes in the signer's devices.json to its open session: when the 0.5 s poll of that file reads other lanes for a device than its session was admitted with, the session is closed 4410 (reconnect now) within about a second and the phone reconnects at once and gets a new welcome with the new lanes and agents. false = an open session keeps its lanes until it reconnects. |
+| `long_answers` | mapping or null | `{}` | — | — | **Planned** — accepted and validated, no effect yet. Where long answers go. |
+| `long_answers.platform` | string | — | length ≤ 32; pattern `^[a-z][a-z0-9_-]{0,31}$`; not `"glasses"` | — | **Planned** — accepted and validated, no effect yet. Hermes platform that receives long answers (never glasses itself). |
+| `reply_channel` | mapping or null | `{}` | — | — | The reply channel (where answers and hand-off results reach the operator): the phone picks one of the offered channels, the plugin stores the pick in \<state dir\>/reply-channel.json and adds one line to every glasses turn. The app (glasses) is always offered and is the default. |
+| `reply_channel.platforms` | list or null of string | `[]` | unique; each: length ≤ 32; pattern `^[a-z][a-z0-9_-]{0,31}$`; not `"glasses"` | `[]` | Which other platforms the phone may pick. Empty = every platform the gateway has enabled and configured AND for which the default profile has a home channel; a non-empty list narrows that set, it never adds a platform. Platform names only. |
+| `reply_channel.turn_line` | string or null | `"Reply channel: {channel}. Your answers and hand-off results reach the operator there; when you say where a reply will come, name this channel."` | — | `"Reply channel: {channel}. Your answers and hand-off results reach the operator there; when you say where a reply will come, name this channel."` | The line added to every glasses turn of a configured lane; {channel} = the chosen channel's label, or app\_name for the app. Empty = no line. |
+| `reply_channel.app_name` | string or null | `"the Wayfinch app"` | — | `"the Wayfinch app"` | What {channel} says when the app is chosen. |
+| `reply_channel.stub_text` | string or null | `"Answer sent to {channel}."` | — | `"Answer sent to {channel}."` | **Planned** — accepted and validated, no effect yet. What the app shows when an answer went to another channel ({channel} = its label). |
+| `reply_channel.failed_text` | string or null | `"Could not send to {channel}; the answer is here."` | — | `"Could not send to {channel}; the answer is here."` | **Planned** — accepted and validated, no effect yet. The notice in the app when an answer could not be sent to the chosen channel ({channel} = its label). |
+| `reply_channel.app_copy` | string or null | `"stub"` | one of `"stub"`, `"full"`, `null` | `"stub"` | **Planned** — accepted and validated, no effect yet. Whether the app also keeps the full text of an answer sent to another channel: stub (no) or full. |
+| `reply` | mapping or null | `{}` | — | — | Reply to a message (protocol level 5): a msg.in.replyTo from a level-5 device becomes Hermes' own reply context (\[Replying to: "..."\] above the operator's text for the agent). The quoted text is plain text from the phone (often the agent's own earlier answer): control characters are removed, it is never rendered or run, and only its id is logged. |
+| `reply.quote_max_chars` | integer | `500` | 0–2048 | `500` | Characters (code points) of a quoted text the plugin keeps; a longer one is cut and ends with an ellipsis. Sent to a level-5 phone as welcome.limits.maxQuoteChars so it cuts the quote before sending. 0 = no cut of the plugin (the protocol bound of 2048 UTF-8 bytes still applies). |
 | `signer` | mapping or null | `{"socket": "", "user": "", "public_dir": ""}` | — | — | The device-CA signer: a separate local service (planned, built outside this repository) that the plugin asks to issue and revoke device certificates. Used today: socket and user by glasses-admin crl and glasses-admin revoke, public\_dir by glasses-admin crl --check, user and public\_dir by glasses-admin list (it only reads). |
 | `signer.socket` | string or null | `""` | length ≤ 107 | `""` | Absolute path of the signer's unix socket, at most 107 bytes UTF-8 (the AF\_UNIX limit, not characters); the plugin refuses it unless it is a socket owned by signer.user; empty = unset. |
 | `signer.user` | string or null | `""` | pattern `^([a-z_][a-z0-9_-]{0,31})?$`; no line breaks | `""` | System user the signer runs as: the owner of its socket and the peer uid the plugin requires; not root and not the plugin's own user; empty = unset. |
@@ -138,3 +166,12 @@ gateway:
 | `weather.timeout_s` | integer | `5` | 1–30 | `5` | Deadline of one HTTP attempt in seconds; a timeout, a network error or a 5xx is retried once after a short backoff, then the answer is weather.unavailable{reason: upstream}. |
 | `weather.per_minute` | integer | `10` | 0–10000 | `10` | Limit of weather.request per device per 60 s (cache hits count); over it = weather.unavailable{reason: rate}. A security limit against a flooding device, on by default; 0 = no limit. |
 | `weather.per_hour` | integer | `120` | 0–100000 | `120` | Limit of weather.request per device per 3600 s, like per\_minute; 0 = no limit. |
+| `attachments` | mapping or null | `{}` | — | — | Files from the phone chat to the agent and back (POST /files/, GET /files/\<fileId\> on the plugin socket, beside /ws; the edge needs its own /files/ location: deploy/examples/attachments/). Files are stored under \<state dir\>/files/ (0600), never parsed or run by the plugin; the log carries ids, sizes and kinds only. |
+| `attachments.enabled` | boolean | `true` | — | `true` | Serve /files/ and announce welcome.limits.maxUpload; false = /files/ answers 404, no maxUpload, and a file from the agent goes out as the failed\_text notice. |
+| `attachments.max_upload_bytes` | integer | `524288000` | 0–9007199254740991 | `524288000` | Largest uploaded file in bytes (checked on Content-Length and while reading; 413 above it); 0 = no cap of the plugin (the edge's client\_max\_body\_size still applies). |
+| `attachments.max_download_bytes` | integer | `524288000` | 0–9007199254740991 | `524288000` | Largest file from the agent in bytes; a larger one is not copied and goes out as the failed\_text notice; 0 = no cap. |
+| `attachments.ttl_hours` | integer | `24` | 1–9007199254740991 | `24` | Hours a file stays in the plugin's store (in and out); then the sweep deletes it and a download answers 410. A file handed to the agent then follows Hermes' own 24 h cache sweep. |
+| `attachments.min_free_bytes` | integer | `1073741824` | 0–9007199254740991 | `1073741824` | Free space in bytes that must remain on the store's filesystem; an upload or a copy that would leave less is refused (507 / the failed\_text notice), so a full disk never breaks Hermes' databases; 0 = no guard. |
+| `attachments.upload_bytes_per_s` | integer | `0` | 0–9007199254740991 | `0` | Optional per-device read rate of an upload in bytes per second (a switchable security limit); 0 = off. |
+| `attachments.file_line` | string | `"File: {name}"` | length 1–448 | `"File: {name}"` | msg.out text of a file from the agent without a caption; {name} is the file's name. At most 448 characters, so the text with a 255-byte name fits msg.out.text (2048 bytes). |
+| `attachments.failed_text` | string | `"Could not send the file {name}."` | length 1–448 | `"Could not send the file {name}."` | msg.out notice when a file from the agent cannot be sent (too big, not a regular file, disk, attachments off); {name} is the file's name. At most 448 characters, as file\_line. |

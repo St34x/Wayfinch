@@ -74,8 +74,11 @@ internal class OutgoingFrames(
     private companion object {
         const val VERSION = 1L
 
-        /** Protocol level 2: this phone reads `welcome.agents` and `msg.out.agent` (the server sends them then). */
-        const val PROTOCOL = 2L
+        /**
+         * Protocol level 4: this phone reads `welcome.agents` and `msg.out.agent` (level 2), `reply.channel`, sends
+         * `reply.channel.set` (level 3), reads `welcome.limits.maxUpload` and sends `msg.in.attachments` (level 4).
+         */
+        private const val PROTOCOL = 4L
         const val CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
         const val ULID_CHARS = 26
         const val TIME_CHARS = 10

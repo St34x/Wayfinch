@@ -37,6 +37,8 @@ class ThemeColoursMatchTokensTest {
             "token_critical" to Color.Phone.CRITICAL,
             "token_attention" to Color.Phone.ATTENTION,
             "token_icon_tint" to Color.Phone.ICON_TINT,
+            "token_composer_outline" to Color.Phone.COMPOSER_OUTLINE,
+            "token_composer_icon" to Color.Phone.COMPOSER_ICON,
             "token_surface_well" to Color.Phone.SURFACE_WELL,
             "token_slider_fill" to Color.Phone.SLIDER_FILL,
         )
@@ -54,6 +56,8 @@ class ThemeColoursMatchTokensTest {
             "token_critical" to Color.PhoneDark.CRITICAL,
             "token_attention" to Color.PhoneDark.ATTENTION,
             "token_icon_tint" to Color.PhoneDark.ICON_TINT,
+            "token_composer_outline" to Color.PhoneDark.COMPOSER_OUTLINE,
+            "token_composer_icon" to Color.PhoneDark.COMPOSER_ICON,
             "token_surface_well" to Color.PhoneDark.SURFACE_WELL,
             "token_slider_fill" to Color.PhoneDark.SLIDER_FILL,
         )

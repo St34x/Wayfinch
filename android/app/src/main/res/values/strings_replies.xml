@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- RC-3b: the Settings > Assistant row `Replies` and its sheet (spec reply-channel section 6). The channel names
+     (Telegram, ...) come from the server's `reply.channel` labels, never from resources; `App` is the app itself. -->
+<resources>
+    <string name="app_replies_title">Replies</string>
+    <string name="app_replies_app">App</string>
+</resources>

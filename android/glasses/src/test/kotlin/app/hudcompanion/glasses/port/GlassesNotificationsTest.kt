@@ -316,6 +316,52 @@ class GlassesNotificationsTest {
         assertTrue(stored.all(Char::isDigit) && stored.toInt() >= id, stored)
     }
 
+    /**
+     * The driver's dead session of the diag of 2026-11-24, played by hand: the controls of the link-up got no answer
+     * from the glasses, so the driver refuses the item in flight at once with `queue_full_or_unavailable`.
+     */
+    private fun refusedAfterDeadLinkUp(): String {
+        connected = true
+        on()
+        notifications.linkUp()
+        val first = key("dead")
+        postSynthetic(first)
+        notifications.delivered(first, "dropped", "queue_full_or_unavailable")
+        return first
+    }
+
+    @Test
+    fun `no controls reply at link-up - the next send re-arms the session and every notification is sent`() {
+        val first = refusedAfterDeadLinkUp()
+        assertEquals(3, writer.configs.size, "the master tap, the link-up and one re-arm: ${writer.configs}")
+        assertEquals(listOf(first, first), writer.sent.map { it["notificationId"] }, "the item was not offered again")
+        notifications.delivered(first, "delivered", "")
+        val next = key("next")
+        postSynthetic(next)
+        notifications.delivered(next, "delivered", "")
+        assertEquals(2, lines.count { it.startsWith("notif sent ") }, lines.joinToString("\n"))
+        assertEquals(0, lines.count { it.startsWith("notif fail ") }, lines.joinToString("\n"))
+        assertEquals(1, lines.count { it.matches(Regex("notif retry msg_id=[0-9]+ reason=session_dead")) })
+        assertEquals(3, lines.count { it == "notif ctrl enable=1 auto=0 time=5 dnd=1" })
+    }
+
+    @Test
+    fun `glasses that never answer - each item goes once more after one re-arm, then fails as session_dead`() {
+        val first = refusedAfterDeadLinkUp()
+        notifications.delivered(first, "dropped", "queue_full_or_unavailable")
+        val next = key("next")
+        postSynthetic(next)
+        repeat(2) { notifications.delivered(next, "dropped", "queue_full_or_unavailable") }
+        assertEquals(2, lines.count { it.startsWith("notif retry ") })
+        assertEquals(2, lines.count { it.matches(Regex("notif fail msg_id=[0-9]+ reason=session_dead")) })
+        assertEquals(4, writer.configs.size, "the master tap, the link-up and one re-arm per item")
+        assertEquals(4, writer.sent.size)
+        notifications.delivered(key("late"), "dropped", "queue_full_or_unavailable")
+        assertEquals(4, writer.configs.size, "an event for a key not in flight re-armed the session")
+        connected = false
+        assertTrue(lines.none { SYNTHETIC_APP in it || "|" in it }, "$lines")
+    }
+
     private companion object {
         private val serial = AtomicInteger()
     }

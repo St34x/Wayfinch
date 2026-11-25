@@ -16,8 +16,11 @@ import app.hudcompanion.core.settings.SettingsStore
 import app.hudcompanion.glasses.port.GlassesSettings
 import app.hudcompanion.kit.allSwitchRows
 import app.hudcompanion.settings.PrefsSettingsStorage
+import app.hudcompanion.shell.kit.KitStyle
 import app.hudcompanion.shell.kit.ListRow
 import app.hudcompanion.state.GlassesControls
+import app.hudcompanion.ui.pages.SettingsPage
+import app.hudcompanion.ui.pages.settingsStore
 import app.hudcompanion.ui.pages.versionText
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -127,16 +130,14 @@ class SettingsTreeInstrumentedTest {
     @Test
     fun aTheRootIsTheTreeOfTheDesignWithChevronRowsOnly() {
         val activity = settings()
+        // the roster comes from the data the page is built from (RC-3b added Settings > Assistant > Replies)
         val want =
-            listOf(
-                R.string.app_settings_glasses,
-                R.string.app_settings_display,
-                R.string.app_notifications_title,
-                R.string.app_settings_voice,
-                R.string.app_settings_weather_units,
-                R.string.app_settings_background,
-                R.string.app_about_title,
-            ).map { string(it) }
+            rig.onMain {
+                SettingsPage
+                    .sections(activity, KitStyle(activity), settingsStore(activity), {})
+                    .flatMap { section -> section.rows.map { it.titleView.text.toString() } }
+            }
+        assertEquals(string(R.string.app_replies_title), want[want.indexOf(string(R.string.app_settings_voice)) + 1])
         assertEquals(want, titles(activity))
         val words = rig.onMain { texts(rig.page(activity)) }
         val headers =

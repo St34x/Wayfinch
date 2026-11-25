@@ -331,6 +331,132 @@
       "type": "weather.unavailable",
       "dir": "s2d",
       "note": "rate without corr"
+    },
+    {
+      "file": "reply.channel.json",
+      "type": "reply.channel",
+      "dir": "s2d",
+      "note": "level 3: the app in effect, one offered channel; no seq (ephemeral)"
+    },
+    {
+      "file": "reply.channel-app-only.json",
+      "type": "reply.channel",
+      "dir": "s2d",
+      "note": "level 3: a server that offers nothing besides the app (0 channels)"
+    },
+    {
+      "file": "reply.channel-sixteen.json",
+      "type": "reply.channel",
+      "dir": "s2d",
+      "note": "level 3: 16 channels (the maximum), a label of 64 characters (the maximum)"
+    },
+    {
+      "file": "reply.channel.set.json",
+      "type": "reply.channel.set",
+      "dir": "d2s",
+      "note": "level 3: the phone picks an offered platform"
+    },
+    {
+      "file": "reply.channel.set-glasses.json",
+      "type": "reply.channel.set",
+      "dir": "d2s",
+      "note": "level 3: the phone picks the app"
+    },
+    {
+      "file": "error-reply-channel-unavailable.json",
+      "type": "error",
+      "dir": "both",
+      "note": "the server's refusal of a reply.channel.set: connection-scoped, no seq, corr = the set frame's id"
+    },
+    {
+      "file": "welcome-max-upload.json",
+      "type": "welcome",
+      "dir": "s2d",
+      "note": "level 4: limits.maxUpload = the server's upload cap (2 GiB here; the plugin default is 500 MiB)"
+    },
+    {
+      "file": "welcome-max-upload-zero.json",
+      "type": "welcome",
+      "dir": "s2d",
+      "note": "level 4: limits.maxUpload 0 = no cap of the server's own"
+    },
+    {
+      "file": "msg.in-attachments.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "level 4: a text with two attachments (fileIds of POST /files/ answers)"
+    },
+    {
+      "file": "msg.in-attachments-empty-text.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "level 4: an empty text is valid only with attachments"
+    },
+    {
+      "file": "msg.in-attachments-32.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "level 4: 32 attachments (the maximum)"
+    },
+    {
+      "file": "msg.out-file.json",
+      "type": "msg.out",
+      "dir": "s2d",
+      "note": "level 4: a file from the agent; text is the caption or attachments.file_line"
+    },
+    {
+      "file": "msg.out-file-image.json",
+      "type": "msg.out",
+      "dir": "s2d",
+      "note": "level 4: an image file with a non-ASCII name, size 0"
+    },
+    {
+      "file": "error-attachment-unknown.json",
+      "type": "error",
+      "dir": "both",
+      "note": "level 4: a msg.in naming an unknown, foreign, expired or used fileId; corr = the msg.in id"
+    },
+    {
+      "file": "msg.in-reply-to-text.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "level 5: a reply quoting an agent answer (kind text)"
+    },
+    {
+      "file": "msg.in-reply-to-file.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "level 5: a reply quoting his own file message (kind file)"
+    },
+    {
+      "file": "msg.in-reply-to-last-part.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "level 5: replyTo on the last part of a multi-part text (final true)"
+    },
+    {
+      "file": "msg.in-reply-to-markup.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "level 5: Markdown, HTML and a script tag in the quote are plain text (never rendered or run)"
+    },
+    {
+      "file": "msg.in-reply-to-text-2048.json",
+      "type": "msg.in",
+      "dir": "d2s",
+      "note": "level 5: a quoted text of 2048 characters (the maxLength)"
+    },
+    {
+      "file": "welcome-max-quote-chars.json",
+      "type": "welcome",
+      "dir": "s2d",
+      "note": "level 5: the server reads replyTo and keeps 500 characters"
+    },
+    {
+      "file": "welcome-max-quote-chars-zero.json",
+      "type": "welcome",
+      "dir": "s2d",
+      "note": "level 5: 0 = no cut of the server's own"
     }
   ],
   "invalid": [
@@ -681,6 +807,218 @@
     {
       "file": "welcome-agents-about-bidi.json",
       "reason": "welcome.agents item about with a bidi override character"
+    },
+    {
+      "file": "reply.channel-with-seq.json",
+      "reason": "reply.channel is ephemeral and never carries seq (README Delivery)"
+    },
+    {
+      "file": "reply.channel-extra-field.json",
+      "reason": "reply.channel body with an extra field (a home channel id)"
+    },
+    {
+      "file": "reply.channel-item-chat-id.json",
+      "reason": "reply.channel channels item with an extra field (a chat id)"
+    },
+    {
+      "file": "reply.channel-17-channels.json",
+      "reason": "reply.channel with 17 channels (at most 16)"
+    },
+    {
+      "file": "reply.channel-label-65.json",
+      "reason": "reply.channel label of 65 characters (at most 64)"
+    },
+    {
+      "file": "reply.channel-label-empty.json",
+      "reason": "reply.channel label empty (at least 1 character)"
+    },
+    {
+      "file": "reply.channel-label-bidi.json",
+      "reason": "reply.channel label with a bidi override character (U+202E)"
+    },
+    {
+      "file": "reply.channel-label-rlm.json",
+      "reason": "reply.channel label with a bidi mark (U+200F)"
+    },
+    {
+      "file": "reply.channel-label-newline.json",
+      "reason": "reply.channel label with a control character (line feed)"
+    },
+    {
+      "file": "reply.channel.set-chat-id.json",
+      "reason": "reply.channel.set with an extra field (a chat id): the phone may name only a platform"
+    },
+    {
+      "file": "reply.channel.set-platform-capital.json",
+      "reason": "reply.channel.set platform off the platform pattern (capital letter)"
+    },
+    {
+      "file": "reply.channel.set-no-platform.json",
+      "reason": "reply.channel.set without platform"
+    },
+    {
+      "file": "msg.in-empty-text-no-attachments.json",
+      "reason": "msg.in with an empty text and no attachments"
+    },
+    {
+      "file": "msg.in-attachments-bad-id.json",
+      "reason": "msg.in with two attachments, one fileId not a ULID"
+    },
+    {
+      "file": "msg.in-attachments-extra-key.json",
+      "reason": "msg.in attachments item with a key beside fileId"
+    },
+    {
+      "file": "msg.in-attachments-33.json",
+      "reason": "msg.in with 33 attachments (over maxItems 32)"
+    },
+    {
+      "file": "msg.in-attachments-empty-list.json",
+      "reason": "msg.in with an empty attachments list"
+    },
+    {
+      "file": "msg.in-attachments-duplicate.json",
+      "reason": "msg.in with the same fileId twice"
+    },
+    {
+      "file": "msg.in-with-file.json",
+      "reason": "msg.in (D->S) carrying a file object"
+    },
+    {
+      "file": "msg.out-file-name-slash.json",
+      "reason": "msg.out file name with a slash"
+    },
+    {
+      "file": "msg.out-file-name-backslash.json",
+      "reason": "msg.out file name with a backslash"
+    },
+    {
+      "file": "msg.out-file-name-nul.json",
+      "reason": "msg.out file name with NUL"
+    },
+    {
+      "file": "msg.out-file-name-newline.json",
+      "reason": "msg.out file name with a line feed"
+    },
+    {
+      "file": "msg.out-file-name-bidi.json",
+      "reason": "msg.out file name with a bidi override character"
+    },
+    {
+      "file": "msg.out-file-name-rlm.json",
+      "reason": "msg.out file name with a bidi mark (U+200F)"
+    },
+    {
+      "file": "msg.out-file-name-256.json",
+      "reason": "msg.out file name of 256 bytes (over 255)"
+    },
+    {
+      "file": "msg.out-file-name-empty.json",
+      "reason": "msg.out file name empty"
+    },
+    {
+      "file": "msg.out-file-mime-no-slash.json",
+      "reason": "msg.out file mime without a slash"
+    },
+    {
+      "file": "msg.out-file-mime-params.json",
+      "reason": "msg.out file mime with parameters"
+    },
+    {
+      "file": "msg.out-file-kind-unknown.json",
+      "reason": "msg.out file kind off the enum"
+    },
+    {
+      "file": "msg.out-file-url.json",
+      "reason": "msg.out file with a URL (the device builds the URL itself)"
+    },
+    {
+      "file": "msg.out-file-size-negative.json",
+      "reason": "msg.out file size negative"
+    },
+    {
+      "file": "msg.out-file-no-expiry.json",
+      "reason": "msg.out file without expiresAt"
+    },
+    {
+      "file": "welcome-max-upload-negative.json",
+      "reason": "welcome limits.maxUpload negative"
+    },
+    {
+      "file": "msg.in-reply-to-extra-key.json",
+      "reason": "msg.in replyTo with a key beside id, author, kind, text, file"
+    },
+    {
+      "file": "msg.in-reply-to-file-extra-key.json",
+      "reason": "msg.in replyTo file with a key beside name and size"
+    },
+    {
+      "file": "msg.in-reply-to-author-unknown.json",
+      "reason": "msg.in replyTo author off the enum"
+    },
+    {
+      "file": "msg.in-reply-to-kind-unknown.json",
+      "reason": "msg.in replyTo kind off the enum"
+    },
+    {
+      "file": "msg.in-reply-to-bad-id.json",
+      "reason": "msg.in replyTo id that is not a ULID"
+    },
+    {
+      "file": "msg.in-reply-to-no-id.json",
+      "reason": "msg.in replyTo without id"
+    },
+    {
+      "file": "msg.in-reply-to-text-without-text.json",
+      "reason": "msg.in replyTo kind text without text"
+    },
+    {
+      "file": "msg.in-reply-to-text-with-file.json",
+      "reason": "msg.in replyTo kind text with a file"
+    },
+    {
+      "file": "msg.in-reply-to-file-without-file.json",
+      "reason": "msg.in replyTo kind file without file"
+    },
+    {
+      "file": "msg.in-reply-to-file-with-text.json",
+      "reason": "msg.in replyTo kind file with a text"
+    },
+    {
+      "file": "msg.in-reply-to-empty-text.json",
+      "reason": "msg.in replyTo text empty"
+    },
+    {
+      "file": "msg.in-reply-to-text-2049.json",
+      "reason": "msg.in replyTo text of 2049 characters"
+    },
+    {
+      "file": "msg.in-reply-to-on-open-part.json",
+      "reason": "msg.in replyTo on a part with final false"
+    },
+    {
+      "file": "msg.in-reply-to-file-name-slash.json",
+      "reason": "msg.in replyTo file name with a /"
+    },
+    {
+      "file": "msg.in-reply-to-file-name-newline.json",
+      "reason": "msg.in replyTo file name with a line feed"
+    },
+    {
+      "file": "msg.in-reply-to-file-size-negative.json",
+      "reason": "msg.in replyTo file size negative"
+    },
+    {
+      "file": "msg.in-reply-to-null.json",
+      "reason": "msg.in replyTo null"
+    },
+    {
+      "file": "welcome-max-quote-chars-over.json",
+      "reason": "welcome maxQuoteChars over 2048"
+    },
+    {
+      "file": "welcome-max-quote-chars-negative.json",
+      "reason": "welcome maxQuoteChars negative"
     }
   ],
   "codec-valid": [
@@ -778,6 +1116,30 @@
       "dir": "d2s",
       "rule": "decimals in number fields are data",
       "field": "number"
+    },
+    {
+      "file": "s2d-msg-out-file-name-255b-cyrillic.json",
+      "dir": "s2d",
+      "rule": "byte limit, exactly 255 B",
+      "field": "msg.out.file.name",
+      "bytes": 255,
+      "limit": 255
+    },
+    {
+      "file": "d2s-msg-in-reply-text-2048b-cyrillic.json",
+      "dir": "d2s",
+      "rule": "byte limit, exactly 2048 B",
+      "field": "msg.in.replyTo.text",
+      "bytes": 2048,
+      "limit": 2048
+    },
+    {
+      "file": "d2s-msg-in-reply-file-name-255b-cyrillic.json",
+      "dir": "d2s",
+      "rule": "byte limit, exactly 255 B",
+      "field": "msg.in.replyTo.file.name",
+      "bytes": 255,
+      "limit": 255
     }
   ],
   "codec-invalid": [
@@ -905,6 +1267,36 @@
       "dir": "s2d",
       "rule": "3.0 in an integer field next to number fields",
       "field": "integer"
+    },
+    {
+      "file": "s2d-msg-out-file-name-256b-cyrillic.json",
+      "dir": "s2d",
+      "rule": "byte limit exceeded",
+      "field": "msg.out.file.name",
+      "bytes": 256,
+      "limit": 255
+    },
+    {
+      "file": "s2d-msg-out-file-expires-2027-02-29.json",
+      "dir": "s2d",
+      "rule": "Feb 29 in a non-leap year",
+      "field": "msg.out.file.expiresAt"
+    },
+    {
+      "file": "d2s-msg-in-reply-text-2050b-cyrillic.json",
+      "dir": "d2s",
+      "rule": "byte limit exceeded",
+      "field": "msg.in.replyTo.text",
+      "bytes": 2050,
+      "limit": 2048
+    },
+    {
+      "file": "d2s-msg-in-reply-file-name-256b-cyrillic.json",
+      "dir": "d2s",
+      "rule": "byte limit exceeded",
+      "field": "msg.in.replyTo.file.name",
+      "bytes": 256,
+      "limit": 255
     }
   ],
   "raw-invalid": [

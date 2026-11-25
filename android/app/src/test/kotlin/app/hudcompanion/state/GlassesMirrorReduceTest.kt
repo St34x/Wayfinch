@@ -3,6 +3,7 @@ package app.hudcompanion.state
 
 import app.hudcompanion.glasses.page.GlassesPicture
 import app.hudcompanion.glasses.port.Arm
+import app.hudcompanion.glasses.port.GlassesSettings
 import app.hudcompanion.glasses.text.link.LinkHint
 import app.hudcompanion.state.GlassesMirrorInput.AiPhase
 import app.hudcompanion.state.GlassesMirrorInput.AiText
@@ -22,6 +23,7 @@ import app.hudcompanion.state.GlassesMirrorInput.Revoked
 import app.hudcompanion.state.GlassesMirrorInput.ScreenReleased
 import app.hudcompanion.state.GlassesMirrorInput.ScreenTaken
 import app.hudcompanion.state.GlassesMirrorInput.Silent
+import app.hudcompanion.state.GlassesMirrorInput.Unread
 import app.hudcompanion.state.GlassesMirrorInput.WidgetsSent
 import app.hudcompanion.state.GlassesMirrorInput.Worn
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -121,6 +123,33 @@ class GlassesMirrorReduceTest {
         val m = after(Silent(true, 3))
         assertEquals(true, m.silent)
         assertEquals(3L, m.updatedAt(MirrorField.SILENT))
+    }
+
+    @Test
+    fun `Unread sets the glasses' count with its stamp, a null count makes it unknown again`() {
+        val m = after(Unread(4, 5))
+        assertEquals(4, m.unread)
+        assertEquals(5L, m.updatedAt(MirrorField.UNREAD))
+        assertEquals(0, after(Unread(4, 5), Unread(0, 6)).unread)
+        val gone = after(Unread(4, 5), Unread(null, 7))
+        assertNull(gone.unread)
+        assertEquals(7L, gone.updatedAt(MirrorField.UNREAD))
+    }
+
+    @Test
+    fun `the glasses' settings reports feed the process mirror's count, the link drop's UNKNOWN clears it`() {
+        GlassesMirrorProcess.holder.apply(Forgot(0))
+        try {
+            GlassesControls.publish(GlassesSettings(unread = 3))
+            assertEquals(3, GlassesMirrorProcess.holder.mirror.value.unread)
+            GlassesControls.publish(GlassesSettings(silent = true, unread = 3)) // the same count again
+            assertEquals(3, GlassesMirrorProcess.holder.mirror.value.unread)
+            GlassesControls.publish(GlassesSettings.UNKNOWN) // the port's report after a link drop
+            assertNull(GlassesMirrorProcess.holder.mirror.value.unread)
+        } finally {
+            GlassesControls.publish(GlassesSettings.UNKNOWN)
+            GlassesMirrorProcess.holder.apply(Forgot(0))
+        }
     }
 
     @Test

@@ -97,10 +97,12 @@ class DeviceSettingsSeamTest {
         // the captured reply (even-g2-protocol tests/test_g2_device_settings.py:63-64, :269-276): tag 1 = 1,
         // tag 8 = 30, no tag 7 (the glasses leave zero values out), no tags 4 and 14
         val captured = mapOf(1 to 1, 2 to 100, 3 to 6, 5 to byteArrayOf(1), 8 to 30, 10 to 1, 12 to 100, 18 to 1)
-        val read = DeviceSettings(level = 100, auto = true, height = 6, headUp = false, headUpAngle = 30)
+        val read = DeviceSettings(level = 100, auto = true, height = 6, headUp = false, headUpAngle = 30, unread = 0)
         assertEquals(read, Bridge.settingsOf(captured))
-        assertEquals(DeviceSettings(headUp = false, headUpAngle = 0), Bridge.settingsOf(mapOf(1 to 1, 12 to 87)))
-        assertEquals(DeviceSettings(headUp = true, headUpAngle = 45), Bridge.settingsOf(mapOf(1 to 1, 7 to 1, 8 to 45)))
+        val off = DeviceSettings(headUp = false, headUpAngle = 0, unread = 0)
+        assertEquals(off, Bridge.settingsOf(mapOf(1 to 1, 12 to 87)))
+        val on = DeviceSettings(headUp = true, headUpAngle = 45, unread = 0)
+        assertEquals(on, Bridge.settingsOf(mapOf(1 to 1, 7 to 1, 8 to 45)))
     }
 
     @Test
@@ -111,6 +113,18 @@ class DeviceSettingsSeamTest {
         assertEquals(read, Bridge.settingsOf(push))
         assertEquals(DeviceSettings(headUp = true), Bridge.settingsOf(mapOf(7 to 1)))
         assertNull(Bridge.settingsOf(mapOf(12 to 87, 13 to 1)), "a push with no settings tag is no event")
+    }
+
+    @Test
+    fun `tag 19 is the glasses' unread count, an absent one is 0 in a full snapshot and unknown in a push`() {
+        // the captured reply ends `98 01 01` (even-g2-protocol tests/test_g2_device_settings.py:63-64): tag 19 = 1
+        val captured =
+            mapOf(1 to 1, 2 to 100, 3 to 6, 5 to byteArrayOf(1), 8 to 30, 10 to 1, 12 to 100, 18 to 1, 19 to 1)
+        assertEquals(1, Bridge.settingsOf(captured)?.unread)
+        assertEquals(0, Bridge.settingsOf(mapOf(1 to 1, 12 to 87))?.unread, "a full snapshot leaves a 0 out")
+        assertEquals(DeviceSettings(unread = 4), Bridge.settingsOf(mapOf(19 to 4, 12 to 87)), "a push with the count")
+        assertNull(Bridge.settingsOf(mapOf(2 to 100))?.unread, "a push without tag 1 and 19 says nothing of the count")
+        assertEquals(0, Bridge.settingsOf(mapOf(1 to 1, 19 to byteArrayOf(1)))?.unread, "a non-varint 19 is not read")
     }
 
     @Test

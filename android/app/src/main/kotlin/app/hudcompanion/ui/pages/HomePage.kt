@@ -19,6 +19,7 @@ import app.hudcompanion.shell.kit.PluginTile
 import app.hudcompanion.shell.kit.PluginTileSpec
 import app.hudcompanion.shell.kit.StatusCard
 import app.hudcompanion.state.BatteryPill
+import app.hudcompanion.state.GlassesControls
 import app.hudcompanion.state.GlassesMirror
 import app.hudcompanion.state.LinkRowState
 import app.hudcompanion.state.QuickRowInputs
@@ -156,6 +157,7 @@ internal class HomePage(
             object : View.OnAttachStateChangeListener {
                 override fun onViewAttachedToWindow(v: View) {
                     frame.postDelayed(tick, TICK_MS)
+                    GlassesControls.port?.refreshSettings() // NOTIF-COUNT: the bell shows the glasses' count now
                 }
 
                 override fun onViewDetachedFromWindow(v: View) {
@@ -219,12 +221,13 @@ internal class HomePage(
 
     /**
      * The live corner values of the copy (MIRROR-DASH): the glasses level of the battery pill (the link's reading,
-     * the same one the glasses tile shows); no unread count source exists in the app yet (`--`). WEATHER-PHONE: the
-     * weather corner is [weather] (null: the cloud and `--`).
+     * the same one the glasses tile shows); NOTIF-COUNT: the bell's count is the glasses' own (settings tag 19, the
+     * mirror's `unread`; unknown: `--`). WEATHER-PHONE: the weather corner is [weather] (null: the cloud and `--`).
      */
     private fun mirrorStatus(facts: HomeFacts): MirrorStatus {
         val cell = weather().also { shownWeather = it }
-        return MirrorStatus((facts.battery as? BatteryPill.Level)?.percent, unread = null, temperature = cell)
+        val level = (facts.battery as? BatteryPill.Level)?.percent
+        return MirrorStatus(level, unread = mirror().unread, temperature = cell)
     }
 
     /** One grid cell: the whole row in the one-column mode, else half of it, the second one [gap] after the first. */

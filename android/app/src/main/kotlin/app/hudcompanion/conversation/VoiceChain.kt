@@ -36,6 +36,9 @@ internal enum class SpokenRoute { TURN, LATE, NONE }
 internal interface VoiceServer {
     suspend fun key(renewal: Boolean): SpeechKey?
 
+    /** How a key request that timed out or found no link is tried again (G3); a server without retries ignores it. */
+    fun retryWith(policy: () -> KeyRetryPolicy) = Unit
+
     fun sendSpoken(
         text: String,
         sessionId: String,
@@ -165,13 +168,21 @@ internal class HermesVoiceServer(
     private val link: HermesLink,
     private val trace: (String) -> Unit = {},
     private val keyWait: () -> Duration = { VOICE_GRANT_TIMEOUT },
+    private val origin: VoiceSessionOrigin = VoiceSessionOrigin.WAKE,
 ) : VoiceServer {
     init {
         link.voice.mirror(SessionLog(trace))
     }
 
+    private var retry: () -> KeyRetryPolicy = { KeyRetryPolicy() }
+
+    override fun retryWith(policy: () -> KeyRetryPolicy) {
+        retry = policy
+    }
+
     override suspend fun key(renewal: Boolean): SpeechKey? {
-        val result = link.voice.requestGrant(VoiceSessionOrigin.WAKE, followUp = renewal, wait = keyWait())
+        val result =
+            requestWithRetry(retry(), trace) { link.voice.requestGrant(origin, followUp = renewal, wait = keyWait()) }
         val granted = result as? VoiceGrantResult.Granted
         if (granted == null) trace("voice: key_refused renewal=$renewal code=${refusalCode(result)}")
         val grant = granted?.grant ?: return null
@@ -211,7 +222,12 @@ internal class HermesVoiceServer(
 /** [SpeechStreams] over [SpeechSockets]: one provider WebSocket per key. */
 internal class SocketSpeechStreams(
     private val sockets: SpeechSockets = SpeechSockets(),
+    pingMs: () -> Long = { 0 },
 ) : SpeechStreams {
+    init {
+        sockets.pingMs = pingMs // the interval is read at each open: the setting may change between windows
+    }
+
     override fun open(
         key: SpeechKey,
         start: String,
@@ -234,6 +250,8 @@ internal class SocketSpeechStreams(
             override fun cancel() = socket.cancel()
 
             override fun keepalive(): Boolean = socket.text(SonioxProtocol.keepaliveMessage())
+
+            override fun ping(id: Int): Boolean = socket.text(SonioxProtocol.pingMessage(id))
         }
     }
 }
@@ -276,12 +294,13 @@ internal class VoiceChain(
             SpeechKeys { renewal ->
                 val started = env.clock()
                 env.trace("voice: key_request renewal=$renewal")
-                server()?.key(renewal).also { k ->
+                server()?.also { it.retryWith { env.timing.keyRetry() } }?.key(renewal).also { k ->
                     if (k != null && !renewal) turn = k.sessionId to 0L
                     env.trace("voice: key renewal=$renewal ok=${k != null} ms=${env.clock() - started}")
                 }
             }
-        val streams = SocketSpeechStreams(SpeechSockets(trace = env.trace)) // a refused endpoint leaves a trace line
+        // a refused endpoint leaves a trace line; the socket pings at the setting's interval
+        val streams = SocketSpeechStreams(SpeechSockets(trace = env.trace)) { env.timing.sttPingMs }
         val speech =
             RenewingSpeech(
                 SpeechPorts(keys, streams, decoder, env).also {

@@ -145,9 +145,11 @@ class PrototypeSourceRulesTest {
     private val fromOwner =
         listOf(
             Regex("""ProtoController\(\{ chatLink\(app(, wait)?\) \}"""),
+            // ATT-5: the wrap may take the `/files/` uploader of the same owner, asked per send (LinkEntry.uploader)
             Regex(
-                """ChatEntry\.first\(app\) \{ LinkEntry\.get\(app\)\.link\(\) \}\?\.let \{ """ +
-                    """HermesProtoLink\(it(, wait)?, ChatEntry\.get\(app\)\.log\) \}""",
+                """ChatEntry\.first\(app\) \{ LinkEntry\.get\(app\)\.link\(\) \}\?\.let \{\s*""" +
+                    """HermesProtoLink\(it(, wait)?, ChatEntry\.get\(app\)\.log\)""" +
+                    """( \{ LinkEntry\.get\(app\)\.uploader\(\) \})?\s*\}""",
             ),
         )
     private val builds = Regex("""(?<!class )\bHermesLink\(""")
@@ -180,6 +182,8 @@ class PrototypeSourceRulesTest {
         }
     }
 
+    // Rule A6 covers the debug prototype screen only, which shows no chat Markdown. The Assistant tab (Markwon core,
+    // https links on a tap, no image, no raw HTML) is covered by its own source rules in ui/pages.
     private val rich =
         Regex("""Html\.|Linkify|autoLink|LinkMovementMethod|Markwon|Color\.parseColor|0x[Ff]{2}[0-9A-Fa-f]{6}""")
 

@@ -76,7 +76,7 @@ import kotlin.math.pow
  * clearly above red and blue; grey = the off ink of [PreviewInk] on the picture view. T1.263b r2 (darker zone): the
  * window shows the full-width zone round the mirror, no frame at its bounds (the rim is the zone) and an ink of 3:1 or
  * more on the zone, dark and light ([assertInZone]).
- * Screenshots (412 x 915): `T1380SHOT gs4-home-{on,off}-{dark,light}`.
+ * Screenshots (412 x 915): `T1380SHOT gs4-home-{on,off}-{dark,light}`, `notif-count-home-{before,after}` (NOTIF-COUNT).
  */
 class HomePictureInstrumentedTest {
     private val display = DisplayRig()
@@ -367,6 +367,38 @@ class HomePictureInstrumentedTest {
         feed(Forgot(2))
         waitForInk(activity, "forgot: the copy in grey") { greyCopy(it) }
     }
+
+    /**
+     * NOTIF-COUNT: the count of the glasses' settings report reaches the bell of the copy (bottom right of the left
+     * part, R45), and the link drop's UNKNOWN report brings `--` back (the read when Home opens: `HomeJoinTest`).
+     */
+    @Test
+    fun theBellShowsTheGlassesCountAndDashesAfterTheLinkDrop() {
+        val activity = connectedHome()
+        rig.onMain { checkNotNull(activity.home).weather = { FAKE_WEATHER } }
+        feed(Link(GlassesState.G5_CONNECTED, null, 1), Battery(55, false, 1))
+        rig.settle()
+        val dashes = bellCorner(activity)
+        shoot("notif-count-home-before")
+        GlassesControls.publish(GlassesSettings(unread = 4)) // what the port publishes for a reply with tag 19 = 4
+        waitFor("the bell redrawn with the count") { !bellCorner(activity).contentEquals(dashes) }
+        assertEquals(4, GlassesMirrorProcess.holder.mirror.value.unread)
+        assertFalse("the count did not reach the bell", bellCorner(activity).contentEquals(dashes))
+        shoot("notif-count-home-after")
+        GlassesControls.publish(GlassesSettings.UNKNOWN) // the port's report after a link drop
+        waitFor("the bell back to dashes") { bellCorner(activity).contentEquals(dashes) }
+        assertTrue("a link drop did not bring back --", bellCorner(activity).contentEquals(dashes))
+    }
+
+    /** The pixels of the bell corner of the copy: the bottom of the left part's right half (R45), no clock digit. */
+    private fun bellCorner(activity: ShellActivity): IntArray =
+        rig.onMain {
+            val view = pictureView(activity)
+            val all = drawn(view)
+            val (w, h) = view.width to view.height
+            val xs = w * 3 / 16 until w * 3 / 8
+            (h * 17 / 20 until h).flatMap { y -> xs.map { x -> all[y * w + x] } }.toIntArray()
+        }
 
     private fun feed(vararg inputs: GlassesMirrorInput) = inputs.forEach(GlassesMirrorProcess.holder::apply)
 

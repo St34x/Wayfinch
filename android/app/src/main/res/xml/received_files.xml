@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The agent's received files, the one path of ReceivedFileProvider (SAT-ATT-19): <cacheDir>/received/ only. -->
+<paths>
+    <cache-path name="received" path="received/" />
+</paths>

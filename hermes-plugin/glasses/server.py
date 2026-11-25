@@ -28,7 +28,9 @@ The ``/ws`` handler, in this order:
    The parser error (an ``HttpProcessingError``, or any ``ValueError`` of the parser's ``feed_data``, yarl's among
    them) is logged by type only (``server_runner``). A client that hangs up before the upgrade completes ends the
    request quietly (DEBUG line, access-log status 499; no error record or 500).
-5. The connection: a newer one of the same device replaces the older (closed ``4409``); ``deps.on_authenticated`` is
+5. The connection: a newer one of the same device replaces the older (closed ``4409``); a device revoked while it
+   upgraded is closed ``4403`` right after, one whose lanes the poll's current read grants otherwise (``granted_now``,
+   the live lanes refresh) ``4410``; ``deps.on_authenticated`` is
    called with the device; every frame the server sends goes through the connection's one send queue and writer.
 6. The session (``server_session``, T1.249): ``hello`` / ``welcome``, ``ping`` / ``pong``, the per-frame revocation
    check, ``deps.on_frame``, the read pause and the inbound byte budget.
@@ -69,6 +71,8 @@ from aiohttp import WSCloseCode, web
 from .connections import Connection, ConnectionTable, TooManyUpgrades, UpgradeCap
 from .enroll import BODY_CAP, EnrollRelay
 from .envelope import FrameSchema
+from .file_store import FileStore
+from .files_routes import FilesDeps, Transfers, add_files_routes
 from .generated.protocol_types import Frame
 from .lane_agents import AgentNames
 from .registry import Device
@@ -123,6 +127,13 @@ class ServerDeps:
     status_snapshot: Callable[[Device], list[str]] | None = None  # sent right after ``welcome`` (T1.351c)
     # Each hello's ``protocol`` is recorded here; 2 or more: ``welcome.agents`` and named ``msg.out`` (lane_agents)
     agent_names: AgentNames | None = None
+    # ``/files/`` (ATT-4, ``files_routes``): routed only with a store; ``is_image`` is Hermes' magic-byte check;
+    # ``file_transfers`` the running transfers a revocation stops (``Transfers.stop_device``)
+    file_store: FileStore | None = None
+    is_image: Callable[[bytes], bool] | None = None
+    file_transfers: Transfers | None = None
+    # ``RevokedIds.granted`` (the live lanes refresh, setting ``lanes_live_refresh``): the admit-time lanes check
+    granted_now: Callable[[str], frozenset[str] | None] | None = None
 
 
 CONNECTIONS = web.AppKey("connections", ConnectionTable)
@@ -170,16 +181,30 @@ def _revoked_since(auth: AuthDeps, device: Device) -> bool:
         return False
 
 
+async def _regranted(deps: ServerDeps, table: ConnectionTable, conn: Connection) -> bool:
+    """The admit-time lanes check, next to ``_revoked_since``: the poll's good read of the registry's current version
+    grants the device other lanes than it authenticated with (a change whose read ran while this connection upgraded,
+    before it was in the table): closed ``4410`` through the table's one cut, and the phone reconnects at once with
+    the lanes of that read. A pending, failed or older read answers None: the next read's cut sees this connection."""
+    lanes = deps.granted_now(conn.device_id) if deps.granted_now is not None else None
+    if lanes is None or lanes == conn.lanes:
+        return False
+    await table.close_regranted({conn.device_id: lanes})
+    return True
+
+
 async def _serve(request: web.Request, ws: web.WebSocketResponse, device: Device) -> web.WebSocketResponse:
     """The connection of an authenticated device: registered (replacing an older one), served, then forgotten."""
     app = request.app
     deps, table = app[_DEPS], app[CONNECTIONS]
-    conn = Connection(device.device_id, ws, request.transport)
+    conn = Connection(device.device_id, ws, request.transport, device.lanes)
     try:
         with conn.reads_paused():  # unread while admit waits for the replaced connection's close (up to 0.5 s)
             admitted = await table.admit(conn)
         if admitted and _revoked_since(app[_AUTH], device):  # revoked while it upgraded: close_device missed it
             await conn.close(CLOSE_REVOKED)
+            admitted = False
+        if admitted and await _regranted(deps, table, conn):  # its lanes changed while it upgraded
             admitted = False
         if admitted:  # the pause ended without a turn of the loop in between: the frame loop's first receive() is next
             _announce(deps, device)
@@ -254,6 +279,10 @@ def _no_signer() -> SignerClient:
     raise NotConfigured("signer")  # the relay answers 503 and logs the type only
 
 
+def _no_image(head: bytes) -> bool:
+    return False  # without Hermes' check no upload is kind image (fail closed: a document)
+
+
 def build_app(deps: ServerDeps) -> web.Application:
     """The ``/ws`` and ``/enroll`` application: exactly one ``AuthDeps`` (registry-hop pool), one connection table and
     one ``EnrollRelay`` per app, closed in ``on_cleanup``."""
@@ -267,6 +296,16 @@ def build_app(deps: ServerDeps) -> web.Application:
     app[_RELAY] = relay = EnrollRelay(deps.signer_client or _no_signer, peer_allowed=lambda r: _peer_ok(deps, auth, r))
     app.router.add_route("*", "/ws", _handle)  # every method: the peer check precedes the 405 (as for /enroll)
     app.router.add_route("*", "/enroll", relay.handle)  # every method: the relay's peer check precedes its 405
+    if deps.file_store is not None:  # /files/: the same peer check, certificate check and authenticate as /ws
+        files = FilesDeps(
+            deps.file_store,
+            auth,
+            lambda r: _peer_ok(deps, auth, r),
+            lambda r: _verified_fingerprint(deps, auth, r),
+            deps.is_image or _no_image,
+            deps.file_transfers or Transfers(),
+        )
+        add_files_routes(app, files)
     app.on_shutdown.append(_shutdown)  # before aiohttp waits (60 s) for the handlers of open sockets
     app.on_cleanup.append(_cleanup)
     return app

@@ -6,6 +6,8 @@ import app.hudcompanion.protocol.generated.ApprovalRequestChoicesItem
 import app.hudcompanion.protocol.generated.Body
 import app.hudcompanion.protocol.generated.CardStateBody
 import app.hudcompanion.protocol.generated.CardStateState
+import app.hudcompanion.protocol.generated.MsgInBody
+import app.hudcompanion.protocol.generated.MsgInReplyToKind
 import app.hudcompanion.protocol.generated.MsgOutBody
 import app.hudcompanion.protocol.generated.VoiceTokenBody
 import kotlinx.serialization.json.JsonArray
@@ -40,6 +42,8 @@ internal fun shapeRule(frame: ReadFrame): CodecResult.Refused? {
             ?: firstValue(frame, numberRows) { range, value -> value.isNumberOutside(range) }
             ?: firstBad(frame, bidiRows) { _, text -> bidiControls.containsMatchIn(text) }
             ?: conditionPath(frame.envelope.body)
+            ?: textOrAttachmentsPath(frame.envelope.body)
+            ?: replyToPath(frame.envelope.body)
     return bad?.let { refused(RefusalCode.INVALID_FRAME, it) }
 }
 
@@ -49,7 +53,8 @@ private fun tooManyMembers(frame: ReadFrame): String? =
 
 /**
  * The keywords of the schema that tie fields together: a card id and its states, `truncated` and `fullText`, and
- * exactly one of `grant` and `refused` in a token answer; and `contains: deny` of `approval.request.choices`.
+ * exactly one of `grant` and `refused` in a token answer; and `contains: deny` of `approval.request.choices` (the
+ * `msg.in` text and attachments rule is [textOrAttachmentsPath]).
  */
 private fun conditionPath(body: Body): String? =
     when {
@@ -59,6 +64,35 @@ private fun conditionPath(body: Body): String? =
         body is ApprovalRequestBody && ApprovalRequestChoicesItem.DENY !in body.choices -> "body.choices"
         else -> null
     }
+
+/**
+ * For a `msg.in`: `body.text` when the text is empty without attachments, `body.attachments` when they are empty or
+ * repeated; null for any other body.
+ */
+private fun textOrAttachmentsPath(body: Body): String? {
+    val files = (body as? MsgInBody)?.attachments
+    return when {
+        body !is MsgInBody -> null
+        files == null -> "body.text".takeIf { body.text.isEmpty() }
+        files.isEmpty() || files.toSet().size != files.size -> "body.attachments"
+        else -> null
+    }
+}
+
+/**
+ * For a `msg.in` with `replyTo` (level 5): `body.replyTo` when it rides on a part with `final` false, when `kind`
+ * `text` lacks its (non-empty) `text` or carries a `file`, or when `kind` `file` lacks its `file` or carries a `text`;
+ * null for any other body.
+ */
+private fun replyToPath(body: Body): String? {
+    val reply = (body as? MsgInBody)?.replyTo ?: return null
+    val fits =
+        when (reply.kind) {
+            MsgInReplyToKind.TEXT -> !reply.text.isNullOrEmpty() && reply.file == null
+            MsgInReplyToKind.FILE -> reply.file != null && reply.text == null
+        }
+    return "body.replyTo".takeIf { !fits || body.final == false }
+}
 
 private fun CardStateBody.fitsItsCard(): Boolean =
     (approvalId == null) != (clarifyId == null) && state in (if (approvalId != null) approvalStates else clarifyStates)

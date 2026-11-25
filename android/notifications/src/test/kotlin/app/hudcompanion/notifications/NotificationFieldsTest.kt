@@ -30,6 +30,34 @@ class NotificationFieldsTest {
     }
 
     @Test
+    fun `title is the app label when there is no sender and no title extra`() {
+        assertEquals("Sample app", build(text(title = null)).title)
+        assertEquals("Sample app", build(text(title = "")).title)
+        assertEquals("Sample app", build(text(title = null).copy(sender = "")).title)
+        assertEquals("Sample person", build(text(title = null).copy(sender = "Sample person")).title)
+        assertEquals("Sample sender", build(text()).title)
+    }
+
+    @Test
+    fun `subtitle is the conversation title, else the sub text, else empty`() {
+        val both = text().copy(conversation = "Sample group", subText = "Sample sub")
+        assertEquals("Sample group", build(both).subtitle)
+        assertEquals("Sample sub", build(both.copy(conversation = null)).subtitle)
+        assertEquals("Sample sub", build(both.copy(conversation = "")).subtitle)
+        assertEquals("", build(both.copy(conversation = null, subText = null)).subtitle)
+        assertEquals("", build(both.copy(conversation = null, subText = "")).subtitle)
+    }
+
+    @Test
+    fun `the app label used as title is not code-masked, the sub text is`() {
+        val out = build(text(title = null).copy(appLabel = "App 1234", subText = "Room 5512"))
+        assertEquals("App 1234", out.title)
+        assertEquals("Room ••••", out.subtitle)
+        assertEquals(1, out.masked)
+        assertEquals("App 1234", out.displayName)
+    }
+
+    @Test
     fun `message is the newest message, else the big text, else the text`() {
         val all = text().copy(latest = "Sample newest", bigText = "Sample big")
         assertEquals("Sample newest", build(all).message)

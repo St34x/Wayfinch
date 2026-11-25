@@ -35,6 +35,8 @@ ROLES = (
     "critical",
     "attention",
     "icon_tint",
+    "composer_outline",
+    "composer_icon",
     "surface_well",
     "slider_fill",
 )

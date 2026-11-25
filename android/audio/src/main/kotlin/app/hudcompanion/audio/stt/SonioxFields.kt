@@ -17,6 +17,8 @@ internal object SonioxFields {
     const val TYPE = "type"
     const val TYPE_FINALIZE = "finalize"
     const val TYPE_KEEPALIVE = "keepalive"
+    const val TYPE_PING = "ping"
+    const val ID = "id"
 
     const val TOKENS = "tokens"
     const val TEXT = "text"

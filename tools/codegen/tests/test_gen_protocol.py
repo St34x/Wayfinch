@@ -106,7 +106,7 @@ def test_generated_module_imports_and_matches_schema() -> None:
     assert {"hello", "ping", "error"} <= module.DEVICE_TO_SERVER
     assert {"welcome", "ping", "error"} <= module.SERVER_TO_DEVICE
     assert "welcome" not in module.DEVICE_TO_SERVER and "hello" not in module.SERVER_TO_DEVICE
-    assert module.MsgOutBody.__optional_keys__ == frozenset({"notice", "longRef", "agent"})
+    assert module.MsgOutBody.__optional_keys__ == frozenset({"notice", "longRef", "agent", "file"})
     assert module.WelcomeBody.__optional_keys__ == frozenset({"agents"})
     assert "seq" not in module.WelcomeFrame.__annotations__ and "seq" in module.MsgOutFrame.__required_keys__
     assert "seq" in module.ErrorFrame.__optional_keys__

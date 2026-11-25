@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+# The /files/ location for the glasses vhost (spec attachments.md section 2.1): the lines the host admin checked with
+# `nginx -t`, in two places of the existing glasses config. Example values, set your own: the access log path and the
+# plugin socket (the plugin's edge.socket, the same socket as the /ws location; the path of ../config.example.yaml).
+#
+# What the edge then does on /files/:
+# - no client certificate, or a revoked, unknown or expired one: 444 (the connection is closed with no answer);
+# - any method but GET and POST (HEAD too): 444, so the plugin's own 405 is never seen behind this edge;
+# - per client certificate 30 requests a minute, burst 10, nodelay, in its own zone (separate from the /ws zone);
+# - a body over client_max_body_size: 413 from the edge. With proxy_request_buffering off a chunked body that grows
+#   past it mid-stream is cut at the limit: the plugin sees the body end early and counts a failed upload (400
+#   cut_short, nothing kept). 500m = 524288000 bytes = the plugin default attachments.max_upload_bytes; keep the two
+#   equal (the smaller one wins);
+# - headers: X-Client-Cert is set here from the TLS connection (any client copy is replaced); Authorization,
+#   X-File-Name, X-Upload-Id and Content-Type pass through; Host is nginx's default (the plugin checks no Host).
+
+# 1. http {} level, after the existing log_format:
+limit_req_zone $ssl_client_fingerprint zone=glasses_files_fp:1m rate=30r/m;
+log_format glasses_files '[$time_local] verify=$ssl_client_verify fp=$ssl_client_fingerprint $request_method $uri $status out=$body_bytes_sent in=$request_length t=$request_time';
+
+# 2. In the glasses server {} block, before `location / { return 444; }`:
+location /files/ {
+    if ($ssl_client_verify != SUCCESS) { return 444; }
+    if ($request_method !~ ^(GET|POST)$) { return 444; }
+    limit_req zone=glasses_files_fp burst=10 nodelay;
+    access_log /var/log/nginx/glasses-files-access.log glasses_files;
+    client_max_body_size 500m;
+    client_body_timeout 60s;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_http_version 1.1;
+    proxy_set_header X-Client-Cert $ssl_client_escaped_cert;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 300s;
+    proxy_send_timeout 300s;
+    proxy_pass http://unix:/run/hermes-glasses/edge.sock:;
+}

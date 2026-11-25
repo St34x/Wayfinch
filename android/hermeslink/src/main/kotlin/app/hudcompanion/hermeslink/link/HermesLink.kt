@@ -18,6 +18,7 @@ import app.hudcompanion.hermeslink.link.state.LinkStates
 import app.hudcompanion.hermeslink.link.tls.LinkInputs
 import app.hudcompanion.hermeslink.link.tls.LinkPlan
 import app.hudcompanion.protocol.generated.Envelope
+import app.hudcompanion.protocol.generated.MsgInAttachmentsItem
 import app.hudcompanion.protocol.generated.MsgInBody
 import app.hudcompanion.protocol.generated.MsgInOrigin
 import app.hudcompanion.protocol.generated.MsgOutBody
@@ -88,11 +89,10 @@ public class HermesLink(
     public val replies: Flow<LinkReply> = inbound.receiveAsFlow().filter { !revoked }
 
     /**
-     * The `msg.out` frames, in `seq` order. A single-collector `Flow` (a channel, not a `SharedFlow`): collect it from
-     * one long-lived scope (the link's service), never from a lifecycle-bound UI collector. A second collector splits
-     * the frames, and a collector cancelled while a frame is handed to it loses that frame. A frame waits here until
-     * it is collected, and a full buffer suspends the drain, so the session inbox fills and ends the connection
-     * `BACKLOG_FULL` (server replays). After step 1 of a revocation nothing more comes out (SEC N-5, N-10).
+     * The `msg.out` frames in `seq` order, for ONE long-lived collector (the link's service), never a lifecycle-bound
+     * UI collector: a channel, not a `SharedFlow`; a second collector splits the frames, one cancelled mid-hand-off
+     * loses that frame. A frame waits until collected; a full buffer suspends the drain, the session inbox fills and
+     * ends the connection `BACKLOG_FULL` (server replays). After revocation step 1 nothing comes out (SEC N-5, N-10).
      */
     public val messages: Flow<MsgOutBody> = replies.map { it.body }
 
@@ -115,11 +115,15 @@ public class HermesLink(
     /** WEATHER-PHONE: `weather.request` -> `weather.current` / `weather.unavailable` on the live connection. */
     public val weather: WeatherLane = WeatherLane(session.frames::newId, session::sendWeather, parts.log)
 
+    /** Protocol level 3: the server's `reply.channel` (memory only) and `reply.channel.set` on the live connection. */
+    public val replyChannel: ReplyChannelLane = ReplyChannelLane(session.frames::newId, session::sendReplyChannel)
+
     init {
         parts.revoke.sequence.register(RevocationStep.STOP_SENDING) {
             halt()
             revoked = true
             known.value = LinkAgents()
+            replyChannel.revoked()
             voice.ended(revoked = true) // a waiting grant request ends `Revoked`, an unused grant is wiped
             weather.ended()
             var dropped = inbound.tryReceive().getOrNull() // SEC N-5: what the inbox holds is not handed on
@@ -174,9 +178,8 @@ public class HermesLink(
 
     /**
      * Stops the link and ends the backoff's up-time chain (the step is kept); the status is no longer started. With
-     * [retire] (a committed re-enrolment swap's stop hook, T1.376a QA I-1) every later revocation signal on this link
-     * is stale; a signal being decided right now (under the [LinkStates] object's lock, which [LinkStates.on] holds
-     * through the whole revocation sequence) finishes first, before the swap writes on.
+     * [retire] (a committed re-enrolment swap's stop hook, T1.376a QA I-1) every later revocation signal here is stale;
+     * one decided right now (under [LinkStates]' lock, held through the whole sequence) finishes first.
      */
     public fun stop(retire: Boolean = false) {
         if (retire) synchronized(states) { retired = true }
@@ -190,11 +193,11 @@ public class HermesLink(
 
     /**
      * T1.375 "retry now" (a tap, a network return): drops the pending wait (its attempt finds a newer epoch and does
-     * nothing) and makes one automatic attempt now. It still honours a hold (`4409`: no socket, the rest of the hold is
-     * armed). T1.411: false with nothing read and no status, epoch or backoff change unless started, while a connection
-     * is live (opened, welcomed or not), in `REENROL`, `UPDATE_APP` and `REVOKED`, and within [RETRY_NOW_FLOOR] of the
-     * last call that made an attempt (a dropped call keeps the pending wait and any hold). True when a socket was
-     * opened. It reads the stores: call it off the main thread.
+     * nothing) and makes one automatic attempt now, still honouring a hold (`4409`: no socket, the rest is armed).
+     * T1.411: false (nothing read; status, epoch, backoff unchanged) unless started, while a connection is live
+     * (opened, welcomed or not), in `REENROL`, `UPDATE_APP`, `REVOKED`, and within [RETRY_NOW_FLOOR] of the last call
+     * that made an attempt (a dropped call keeps the pending wait and any hold). True when a socket was opened. It
+     * reads the stores: call it off the main thread.
      */
     public fun retryNow(): Boolean {
         val idle = states.state !in NO_AUTOMATIC && !session.isLive() && !revoked // outside [lock]: own locks
@@ -204,9 +207,8 @@ public class HermesLink(
 
     /**
      * The re-enrol state's "Try again": one attempt granted by `LinkStates.tryAgain()` (only in `REENROL`, once per
-     * tap, never while the revocation runs); false otherwise, and then nothing is read or built (SEC SF-9). It reads
-     * the sealed stores and builds a client on the caller's thread: call it off the main thread. The attempt's
-     * decision follows the usual rules.
+     * tap, never while the revocation runs); else false, nothing read or built (SEC SF-9). It reads the sealed stores
+     * and builds a client on the caller's thread (call it off the main thread); the decision follows the usual rules.
      */
     public fun tryAgain(): Boolean {
         val mine = synchronized(lock) { epoch.takeIf { running } } ?: return false
@@ -216,11 +218,15 @@ public class HermesLink(
     /** Sends [text] as a typed `msg.in`: its id (a [refusals] item names it), or null unless a `welcome` is current. */
     public fun send(text: String): String? = session.send(MsgInBody(text, MsgInOrigin.TYPED))
 
-    /** Sends [text] as a typed `msg.in` to [lane] (null: the home lane); a lane not in `welcome.lanes` sends none. */
+    /** Sends a typed `msg.in` to [lane] (null: home; refused unless in `welcome.lanes`), [fileIds] as `attachments`. */
     public fun send(
         text: String,
         lane: String?,
-    ): LinkSend = session.sendTo(MsgInBody(text, MsgInOrigin.TYPED), lane)
+        fileIds: List<String> = emptyList(),
+    ): LinkSend {
+        val files = fileIds.map(::MsgInAttachmentsItem).ifEmpty { null } // level 4; text may be empty with files
+        return session.sendTo(MsgInBody(text, MsgInOrigin.TYPED, attachments = files), lane)
+    }
 
     private fun halt() =
         synchronized(lock) {
@@ -325,23 +331,16 @@ public class HermesLink(
         fun refused(forEpoch: Int) {
             val left = states.holdLeft()
             val state = states.state
+            val wait = maxOf(left, MIN_RETRY)
             when {
-                state == LinkState.REVOKED -> {
-                    show(forEpoch, revokedStatus(states.lastRevocation))
-                }
+                state == LinkState.REVOKED -> show(forEpoch, revokedStatus(states.lastRevocation))
 
-                state in NO_AUTOMATIC -> {
-                    show(forEpoch, LinkStatus(state))
-                }
+                state in NO_AUTOMATIC -> show(forEpoch, LinkStatus(state))
 
-                left > Duration.ZERO && current(forEpoch) -> {
-                    timing.waits.after(maxOf(left, MIN_RETRY)) { safely(forEpoch) }
-                }
+                left > Duration.ZERO && current(forEpoch) -> timing.waits.after(wait) { safely(forEpoch) }
 
                 // T1.411: the session's own view of a live connection, not a counter that can drift
-                !session.isLive() -> {
-                    rearm(forEpoch, Rearm.OPEN)
-                }
+                !session.isLive() -> rearm(forEpoch, Rearm.OPEN)
             }
         }
     }
@@ -382,6 +381,10 @@ public class HermesLink(
         override fun voiceToken(frame: Envelope) = voice.answer(frame) // after a revocation nothing waits: dropped
 
         override fun weather(frame: Envelope) = this@HermesLink.weather.answer(frame) // no match: dropped
+
+        override fun replyChannel(frame: Envelope) = if (revoked) Unit else this@HermesLink.replyChannel.answer(frame)
+
+        override fun liveEnded() = this@HermesLink.replyChannel.ended() // the last values stay, no longer live
 
         /** Reads `lastRevocation` apart from the decision: `LinkStates.on` stores the result before `decided` runs. */
         private fun faultOf(decision: LinkDecision): LinkFault? =

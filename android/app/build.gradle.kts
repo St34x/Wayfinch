@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The application module. It depends on every Android module, so its merged manifest is the app's whole manifest.
-// Its unit tests check the merged release manifest, the XML rule files, the sources and the lock files
-// (SAT-PL-01..11); `check` also dumps the release APK with aapt2 (SAT-PL-07).
+// Its unit tests check it, the XML rule files, the sources and the lock files (SAT-PL-01..11); `check` dumps the APK.
 import com.android.build.api.artifact.SingleArtifact
 import java.io.ByteArrayOutputStream
 import java.util.Properties
@@ -89,6 +88,7 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.coroutines.android)
+    implementation(libs.markwon.core)
     testImplementation(libs.okhttp.mockwebserver)
     testImplementation(libs.okhttp.tls)
     testImplementation(libs.coroutines.test)
@@ -101,11 +101,12 @@ dependencies {
 // SAT-PL-07 and SAT-PL-A1: `checkReleaseApk` reads the release APK back with aapt2; the notification hard rule gates
 // the prototype APK. Own scripts (size limit) under android/gradle/: Android lint's K2 analysis crashes on one here.
 listOf("release-apk-check", "notification-rule-gate").forEach { apply(from = rootDir.resolve("gradle/$it.gradle.kts")) }
+apply(from = rootDir.resolve("gradle/apk-abis.gradle.kts")) // I-25, R16: -PapkAbis, default arm64-v8a only
+val apkAbis = (extra["apkAbis"] as String).split(",") - "" // release, prototype; debug: all ABIs
+listOf("release", "prototype").map(android.buildTypes::getByName).forEach { it.ndk.abiFilters += apkAbis }
 
-// T1.246a: the identity of the prototype APK. The version code is the number of commits that lead to the built one (a
-// descendant always has a larger count), the version name `0.0.<count>-<short hash>`; both only for this variant.
-// Nothing is invented: without a count or hash (no git, a shallow checkout) `requirePrototypeIdentity` fails the
-// packaging. It also fails on the example id, which would install beside the operator's app instead of updating it.
+// T1.246a: the prototype APK's identity: version code = the commit count, version name `0.0.<count>-<short hash>`;
+// without a count or hash, or with the example id (it would install beside the app, not update it), packaging fails.
 val maxVersionCode = 2_100_000_000L
 
 /** The version code of the [count]th commit: the count itself, a positive Int below 2 100 000 000. */

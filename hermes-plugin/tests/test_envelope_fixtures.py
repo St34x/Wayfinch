@@ -52,6 +52,8 @@ def broken_rule(entry: dict[str, Any]) -> str:
         return "depth"
     if "surrogate" in entry["rule"]:
         return "surrogate"
+    if entry["rule"].startswith("Feb 29"):  # `ts` or another timestamp field (e.g. msg.out.file.expiresAt)
+        return "ts"
     return str(entry["field"])
 
 

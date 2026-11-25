@@ -71,7 +71,9 @@ def test_connect_binds_admin_sock_0600_answers_and_disconnect_removes_it(adapter
     # the answer says so (never a plain ok)
     assert revoked == b'{"v":1,"ok":false,"error":"not_persisted"}\n'
     audits = [r.getMessage() for r in caplog.records if "glasses revoke: deviceId=" in r.getMessage()]
-    assert audits == [f"glasses revoke: deviceId={UNKNOWN} reason=admin sessions_closed=0 overlay_failed=1"]
+    # the attachments hook (files_purged, registered at connect, ATT-4) counts first, then the cut's own counts
+    counts = "files_purged=0 sessions_closed=0 overlay_failed=1"
+    assert audits == [f"glasses revoke: deviceId={UNKNOWN} reason=admin {counts}"]
     assert not admin_path.exists() and answered is False
     assert not (state / OVERLAY_NAME).exists()  # nothing persistent while the registry cannot be read
     assert adapter.fatal_errors == []

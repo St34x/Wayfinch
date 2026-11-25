@@ -46,6 +46,8 @@ internal object ManifestRules {
             "android.permission.FOREGROUND_SERVICE_CAMERA",
             "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
             "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
+            // the dictation records only while the chat is on screen: a microphone service needs a visible rule change
+            "android.permission.FOREGROUND_SERVICE_MICROPHONE",
             "android.permission.SCHEDULE_EXACT_ALARM",
             "android.permission.USE_EXACT_ALARM",
         )
@@ -116,11 +118,46 @@ internal object ManifestRules {
         return bad + missing
     }
 
-    /** SAT-PL-02: no other activity has an intent filter; no provider at all. */
+    /** SAT-PL-02: no other activity has an intent filter; one provider only, [RECEIVED_PROVIDER] (SAT-ATT-19). */
     fun filtersAndProviders(doc: Document): List<String> {
         val activities = doc.all("activity") + doc.all("activity-alias")
         val filtered = activities.filter { it.filters().isNotEmpty() && !isLauncher(it) && !isEnrollLink(it) }
-        return filtered.map { "intent filter on ${it.name()}" } + doc.all("provider").map { "provider ${it.name()}" }
+        return filtered.map { "intent filter on ${it.name()}" } + providerProblems(doc.all("provider"))
+    }
+
+    /** The received files' provider of the release APK (attachments). */
+    const val RECEIVED_PROVIDER = "app.hudcompanion.conversation.ReceivedFileProvider"
+    private const val PATHS_KEY = "android.support.FILE_PROVIDER_PATHS"
+    private const val PATHS_RES = "@xml/received_files"
+
+    /**
+     * Exactly one provider: [RECEIVED_PROVIDER], `exported="false"`, `grantUriPermissions="true"`, no own process,
+     * no intent filter, and its one meta-data naming [PATHS_RES]; any other provider is a finding.
+     */
+    private fun providerProblems(providers: List<Element>): List<String> {
+        val others = providers.filter { it.name() != RECEIVED_PROVIDER }.map { "provider ${it.name()}" }
+        val ours = providers.singleOrNull { it.name() == RECEIVED_PROVIDER }
+        if (ours == null) return others + "no single $RECEIVED_PROVIDER"
+        val meta = ours.children("meta-data").singleOrNull()
+        val paths = meta != null && meta.android("name") == PATHS_KEY && meta.android("resource") == PATHS_RES
+        val grant = ours.android("grantUriPermissions") == "true"
+        return others +
+            listOfNotNull(
+                "received provider is not exported=\"false\"".takeIf { ours.android("exported") != "false" },
+                "received provider grantUriPermissions is not true".takeUnless { grant },
+                "own process for the received provider".takeIf { ours.android("process") != null },
+                "intent filter on the received provider".takeIf { ours.filters().isNotEmpty() },
+                "received provider paths are not $PATHS_RES alone".takeIf { !paths || ours.children().size != 1 },
+            )
+    }
+
+    /** SAT-ATT-19 / -35: the provider's paths [text] name one entry, the `cache-path` `received/`, nothing else. */
+    fun receivedPaths(text: String): List<String> {
+        val entries = parseXml(text).documentElement.children()
+        val one = entries.singleOrNull()
+        val ok = one != null && one.tagName == "cache-path" && one.getAttribute("path") == "received/"
+        val tags = entries.map { it.tagName }
+        return listOfNotNull("received paths are not exactly cache-path received/: $tags".takeUnless { ok })
     }
 
     /**

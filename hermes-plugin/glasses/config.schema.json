@@ -211,6 +211,13 @@
       "x-error": "must be an integer 30-900",
       "x-hint": "seconds an approval card can be answered; default 120"
     },
+    "lanes_live_refresh": {
+      "description": "Apply a change of a device's granted lanes in the signer's devices.json to its open session: when the 0.5 s poll of that file reads other lanes for a device than its session was admitted with, the session is closed 4410 (reconnect now) within about a second and the phone reconnects at once and gets a new welcome with the new lanes and agents. false = an open session keeps its lanes until it reconnects.",
+      "type": "boolean",
+      "default": true,
+      "x-error": "must be true or false",
+      "x-hint": "false keeps an open session's lanes until it reconnects"
+    },
     "long_answers": {
       "description": "Where long answers go.",
       "x-status": "planned",
@@ -227,17 +234,124 @@
           "not": {
             "const": "glasses"
           },
-          "default": "telegram",
           "x-error": "must be another platform than glasses",
-          "x-hint": "long answers would loop back to the glasses; use e.g. telegram",
+          "x-hint": "long answers would loop back to the glasses; use a platform name your gateway has",
           "x-echo": true
         }
       },
-      "default": {
-        "platform": "telegram"
-      },
+      "default": {},
       "x-error": "must be a mapping with the key platform",
-      "x-hint": "e.g. long_answers: {platform: telegram}"
+      "x-hint": "e.g. long_answers: {platform: <platform>}"
+    },
+    "reply_channel": {
+      "description": "The reply channel (where answers and hand-off results reach the operator): the phone picks one of the offered channels, the plugin stores the pick in <state dir>/reply-channel.json and adds one line to every glasses turn. The app (glasses) is always offered and is the default.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "platforms": {
+          "description": "Which other platforms the phone may pick. Empty = every platform the gateway has enabled and configured AND for which the default profile has a home channel; a non-empty list narrows that set, it never adds a platform. Platform names only.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "$ref": "#/$defs/platform",
+            "not": {
+              "const": "glasses"
+            }
+          },
+          "uniqueItems": true,
+          "default": [],
+          "x-error": "must be a list of distinct Hermes platform names other than glasses",
+          "x-hint": "e.g. platforms: [<platform>]; empty = every offered platform"
+        },
+        "turn_line": {
+          "description": "The line added to every glasses turn of a configured lane; {channel} = the chosen channel's label, or app_name for the app. Empty = no line.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "Reply channel: {channel}. Your answers and hand-off results reach the operator there; when you say where a reply will come, name this channel.",
+          "x-error": "must be a string",
+          "x-hint": "\"\" = no line"
+        },
+        "app_name": {
+          "description": "What {channel} says when the app is chosen.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "the Wayfinch app",
+          "x-error": "must be a string",
+          "x-hint": "e.g. the Wayfinch app"
+        },
+        "stub_text": {
+          "description": "What the app shows when an answer went to another channel ({channel} = its label).",
+          "x-status": "planned",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "Answer sent to {channel}.",
+          "x-error": "must be a string",
+          "x-hint": "{channel} = the channel's label"
+        },
+        "failed_text": {
+          "description": "The notice in the app when an answer could not be sent to the chosen channel ({channel} = its label).",
+          "x-status": "planned",
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "Could not send to {channel}; the answer is here.",
+          "x-error": "must be a string",
+          "x-hint": "{channel} = the channel's label"
+        },
+        "app_copy": {
+          "description": "Whether the app also keeps the full text of an answer sent to another channel: stub (no) or full.",
+          "x-status": "planned",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "stub",
+            "full",
+            null
+          ],
+          "default": "stub",
+          "x-error": "must be stub or full",
+          "x-hint": "stub (default) or full"
+        }
+      },
+      "default": {},
+      "x-error": "must be a mapping with the keys platforms, turn_line, app_name, stub_text, failed_text, app_copy",
+      "x-hint": "e.g. reply_channel: {platforms: [], app_copy: stub}"
+    },
+    "reply": {
+      "description": "Reply to a message (protocol level 5): a msg.in.replyTo from a level-5 device becomes Hermes' own reply context ([Replying to: \"...\"] above the operator's text for the agent). The quoted text is plain text from the phone (often the agent's own earlier answer): control characters are removed, it is never rendered or run, and only its id is logged.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "quote_max_chars": {
+          "description": "Characters (code points) of a quoted text the plugin keeps; a longer one is cut and ends with an ellipsis. Sent to a level-5 phone as welcome.limits.maxQuoteChars so it cuts the quote before sending. 0 = no cut of the plugin (the protocol bound of 2048 UTF-8 bytes still applies).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2048,
+          "default": 500,
+          "x-error": "must be an integer 0-2048",
+          "x-hint": "default 500; 0 = no cut of the plugin"
+        }
+      },
+      "default": {},
+      "x-error": "must be a mapping with the key quote_max_chars",
+      "x-hint": "e.g. reply: {quote_max_chars: 500}"
     },
     "signer": {
       "description": "The device-CA signer: a separate local service (planned, built outside this repository) that the plugin asks to issue and revoke device certificates. Used today: socket and user by glasses-admin crl and glasses-admin revoke, public_dir by glasses-admin crl --check, user and public_dir by glasses-admin list (it only reads).",
@@ -652,6 +766,89 @@
       "default": {},
       "x-error": "must be a mapping with the keys enabled, base_url, cache_minutes, timeout_s, per_minute, per_hour",
       "x-hint": "e.g. weather: {enabled: true, cache_minutes: 30}"
+    },
+    "attachments": {
+      "description": "Files from the phone chat to the agent and back (POST /files/, GET /files/<fileId> on the plugin socket, beside /ws; the edge needs its own /files/ location: deploy/examples/attachments/). Files are stored under <state dir>/files/ (0600), never parsed or run by the plugin; the log carries ids, sizes and kinds only.",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "description": "Serve /files/ and announce welcome.limits.maxUpload; false = /files/ answers 404, no maxUpload, and a file from the agent goes out as the failed_text notice.",
+          "type": "boolean",
+          "default": true,
+          "x-error": "must be true or false",
+          "x-hint": "false turns attachments off"
+        },
+        "max_upload_bytes": {
+          "description": "Largest uploaded file in bytes (checked on Content-Length and while reading; 413 above it); 0 = no cap of the plugin (the edge's client_max_body_size still applies).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "default": 524288000,
+          "x-error": "must be an integer 0-9007199254740991",
+          "x-hint": "default 524288000 (500 MiB, the edge example's client_max_body_size 500m); 0 = no cap"
+        },
+        "max_download_bytes": {
+          "description": "Largest file from the agent in bytes; a larger one is not copied and goes out as the failed_text notice; 0 = no cap.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "default": 524288000,
+          "x-error": "must be an integer 0-9007199254740991",
+          "x-hint": "default 524288000 (500 MiB); 0 = no cap"
+        },
+        "ttl_hours": {
+          "description": "Hours a file stays in the plugin's store (in and out); then the sweep deletes it and a download answers 410. A file handed to the agent then follows Hermes' own 24 h cache sweep.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "default": 24,
+          "x-error": "must be an integer of at least 1",
+          "x-hint": "default 24"
+        },
+        "min_free_bytes": {
+          "description": "Free space in bytes that must remain on the store's filesystem; an upload or a copy that would leave less is refused (507 / the failed_text notice), so a full disk never breaks Hermes' databases; 0 = no guard.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "default": 1073741824,
+          "x-error": "must be an integer 0-9007199254740991",
+          "x-hint": "default 1073741824 (1 GiB)"
+        },
+        "upload_bytes_per_s": {
+          "description": "Optional per-device read rate of an upload in bytes per second (a switchable security limit); 0 = off.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "default": 0,
+          "x-error": "must be an integer 0-9007199254740991",
+          "x-hint": "default 0 (off)"
+        },
+        "file_line": {
+          "description": "msg.out text of a file from the agent without a caption; {name} is the file's name. At most 448 characters, so the text with a 255-byte name fits msg.out.text (2048 bytes).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 448,
+          "default": "File: {name}",
+          "x-error": "must be a string of 1-448 characters",
+          "x-hint": "default 'File: {name}'"
+        },
+        "failed_text": {
+          "description": "msg.out notice when a file from the agent cannot be sent (too big, not a regular file, disk, attachments off); {name} is the file's name. At most 448 characters, as file_line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 448,
+          "default": "Could not send the file {name}.",
+          "x-error": "must be a string of 1-448 characters",
+          "x-hint": "default 'Could not send the file {name}.'"
+        }
+      },
+      "default": {},
+      "x-error": "must be a mapping with the keys enabled, max_upload_bytes, max_download_bytes, ttl_hours, min_free_bytes, upload_bytes_per_s, file_line, failed_text",
+      "x-hint": "e.g. attachments: {max_upload_bytes: 104857600}"
     }
   },
   "$defs": {

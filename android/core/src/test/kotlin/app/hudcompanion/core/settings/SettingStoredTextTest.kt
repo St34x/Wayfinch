@@ -101,7 +101,12 @@ class SettingStoredTextTest {
         assertTrue(rig.log.lines.all { Regex("settings clamped [a-z0-9._-]+").matches(it) }, "a log line holds a value")
         val restarted = Rig(rig.storage, schemas)
         names.forEach { assertEquals(rig.store.getText(it), restarted.store.getText(it), it) }
-        assertEquals(emptyList<String>(), restarted.log.lines, "stored text is always valid text")
+        // the roster's default is the not-seeded marker, by design no storable value (SettingKeys KDoc): when a write
+        // left the marker, a restart reads it as the default with its one key-only line; no other key may log
+        val roster = SettingKeys.VOICE_FILLER_LANGUAGES_ROSTER.name
+        val marker = restarted.store.getText(roster) == SettingKeys.FILLER_ROSTER_UNSET
+        val others = restarted.log.lines.filterNot { marker && it == "settings clamped $roster" }
+        assertEquals(emptyList<String>(), others, "stored text is always valid text")
     }
 
     @Disabled("known gap (IMPROVEMENT): a range clamps a number beyond Long to its minimum, not its maximum")

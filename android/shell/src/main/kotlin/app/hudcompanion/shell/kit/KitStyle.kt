@@ -44,6 +44,12 @@ public class KitStyle(
     public val onAccent: Int = colour(Role.ON_ACCENT)
     public val iconTint: Int = colour(Role.ICON_TINT)
 
+    /** The tint of the chat composer's icons (mic idle, attach, expand, Send): `iconTint` muted (I-118). */
+    public val composerIcon: Int = colour(Role.COMPOSER_ICON)
+
+    /** The chat composer's outline at rest (I-118): the colour of its 1 dp edge, calmer than `outline`. */
+    public val composerOutline: Int = colour(Role.COMPOSER_OUTLINE)
+
     internal fun colour(role: Role): Int = KitColours.of(role, night)
 
     /** [dp] in pixels at this screen's density. */

@@ -8,10 +8,38 @@ internal enum class ChatOrigin { TYPED, VOICE }
  * A message's state: his question [SENT] or [NOT_SENT] (with a [NotSentReason]); an answer [RECEIVING] while its
  * parts arrive, [COMPLETE] once its `final` part is in.
  */
-internal enum class ChatState { SENT, NOT_SENT, RECEIVING, COMPLETE }
+internal enum class ChatState { SENT, NOT_SENT, RECEIVING, COMPLETE, UPLOADING }
 
-/** Why a question did not go: the phone refused the lane before any frame, or the server refused it by code. */
-internal enum class NotSentReason { LANE_NOT_ENROLLED, LANE_FORBIDDEN, LANE_UNROUTED }
+/**
+ * Why a question did not go: the phone refused the lane before any frame, or the server refused it by code; or one of
+ * its files did not upload, one value per reason word of the attachments UX (section 2, step 10). New values go last:
+ * the stored book keeps the ordinals.
+ */
+internal enum class NotSentReason {
+    LANE_NOT_ENROLLED,
+    LANE_FORBIDDEN,
+    LANE_UNROUTED,
+    NO_CONNECTION,
+    FILE_TOO_LARGE,
+    SERVER_FULL,
+    UPLOAD_FAILED,
+    FILE_GONE,
+}
+
+/**
+ * One file of a message: his, as the picker named it ([size] null: not known), or an agent's from `msg.out.file`
+ * ([fileId], [kind] and [expiresAt] (epoch ms) as the server wrote them; [expired] once a download answered `410`).
+ * The card shows these, never bytes; the name is display text only, never part of a path.
+ */
+internal data class ChatFile(
+    val name: String,
+    val size: Long?,
+    val mime: String?,
+    val fileId: String? = null,
+    val kind: String? = null,
+    val expiresAt: Long? = null,
+    val expired: Boolean = false,
+)
 
 /**
  * One chat message. [mine] is his own message: set only by the phone's own send ([ChatLog.asked]), never from
@@ -20,7 +48,8 @@ internal enum class NotSentReason { LANE_NOT_ENROLLED, LANE_FORBIDDEN, LANE_UNRO
  * server-written `msg.out.agent` when it is a profile name, else the `welcome.agents` profile of the lane, else the
  * lane. [time] is epoch milliseconds (the phone's clock for his messages, the envelope `ts` for answers). [corr] is the
  * question an answer belongs to. [parts] are the envelope ids of an answer's parts: a part the server replays after a
- * reconnect is listed once. The text is untrusted plain text: never parsed, never logged.
+ * reconnect is listed once. [files] are his message's files (state [ChatState.UPLOADING] until the last `201`, then
+ * the `msg.in` leaves). The text is untrusted plain text: never parsed, never logged.
  */
 internal data class ChatMessage(
     val id: String,
@@ -34,6 +63,7 @@ internal data class ChatMessage(
     val state: ChatState,
     val notSent: NotSentReason? = null,
     val parts: List<String> = emptyList(),
+    val files: List<ChatFile> = emptyList(),
 ) {
     override fun toString(): String = "ChatMessage(id=$id, mine=$mine, lane=$lane, state=$state)" // never the text
 }

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# The attachments settings of the glasses platform in a Hermes config.yaml (all optional: these are the defaults).
+gateway:
+  platforms:
+    glasses:
+      extra:
+        attachments:
+          enabled: true
+          max_upload_bytes: 524288000      # 500 MiB per uploaded file (= the edge's client_max_body_size 500m); 0 = no cap of the plugin
+          max_download_bytes: 524288000    # 500 MiB per file from the agent; 0 = no cap
+          ttl_hours: 24                    # life of a file in the plugin's store
+          min_free_bytes: 1073741824       # keep 1 GiB free on the store's filesystem; 0 = no guard
+          upload_bytes_per_s: 0            # optional read rate of an upload; 0 = off
+          file_line: "File: {name}"
+          failed_text: "Could not send the file {name}."

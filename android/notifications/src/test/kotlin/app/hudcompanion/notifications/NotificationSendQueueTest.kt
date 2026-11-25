@@ -76,6 +76,40 @@ class NotificationSendQueueTest {
     }
 
     @Test
+    fun `a dead-session failure goes once more after the heal, its second failure is dropped`() {
+        var heals = 0
+        rig.queue.offer(item("k1"))
+        rig.queue.offer(item("k2"))
+        rig.queue.reoffer("k1", "session_dead") { heals++ }
+        assertEquals(listOf("k1", "k1"), rig.sink.sent.map { it.key })
+        rig.queue.reoffer("k1", "session_dead") { heals++ }
+        assertEquals(1, heals)
+        assertEquals(listOf("k1", "k1", "k2"), rig.sink.sent.map { it.key })
+        rig.queue.reoffer("k2", "session_dead") { heals++ }
+        rig.queue.released("k2", null)
+        assertEquals(2, heals, "the next item gets its own one heal")
+        assertEquals(2, rig.lines.count { it.matches(Regex("notif retry msg_id=[0-9]+ reason=session_dead")) })
+        assertEquals(1, rig.lines.count { it.matches(Regex("notif fail msg_id=[0-9]+ reason=session_dead")) })
+        rig.queue.reoffer("gone", "session_dead") { heals++ }
+        assertEquals(2, heals, "an event for a key not in flight healed")
+    }
+
+    @Test
+    fun `the driver's session and transfer words are fixed tokens of the fail line`() {
+        val words = listOf("session_dead", "blocked_app", "transfer_failed", "queue_full_or_unavailable")
+        words.forEachIndexed { i, word ->
+            rig.queue.offer(item("w$i"))
+            rig.queue.released("w$i", word)
+        }
+        assertEquals(
+            listOf("session_dead", "blocked_app", "transfer_failed", "other"),
+            rig.lines
+                .filter { it.startsWith("notif fail") }
+                .map { it.substringAfter("reason=") },
+        )
+    }
+
+    @Test
     fun `a failed transfer is logged with its reason only and never retried`() {
         rig.queue.offer(item("k1"))
         rig.queue.released("k1", "needs_reconnect")

@@ -176,8 +176,10 @@ not in tokens: tokens hold only side-free values (strokes, radii, greys, glyph s
 - **Dialog:** screen width minus 2 x 16 (at most 560), radius `radius.overlay`, padding 24, elevation `overlay`.
 - **List row:** min 56 / 72, side padding 16, content left edge on the 16 dp margin line, so rows, cards and headers align.
 - **Chip:** 32 high in a 48 hit area, radius `radius.control`; selected = filled plus a check icon (shape, not only colour).
-- **Text field:** outlined, min 56, hairline; focused 2 dp in `accent`; error 2 dp in the critical colour plus an icon
-  and a message.
+- **Text field:** outlined, filled with `surface`, min 56, hairline; focused 2 dp in `accent`; error 2 dp in the
+  critical colour plus an icon and a message. The chat composer is calmer (I-118): 1 dp `composer_outline` at rest,
+  1 dp `muted` focused (a running dictation keeps the 2 dp `accent` edge), its icons (mic, attach, expand, Send) in
+  `composer_icon`; every other field is unchanged.
 - **Glasses talk band:** a borderless 3-line text box (89 px) at the bottom of the text card; live words at most three
   updates per second; error lines hold 2 s, then the band is blank.
 - **Glasses text card:** a 324 px wide text box, at most 8 lines, no border in the first build; longer titles are cut

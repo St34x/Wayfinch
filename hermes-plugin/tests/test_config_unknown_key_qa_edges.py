@@ -93,6 +93,9 @@ def test_longest_printable_name_per_level() -> None:
         "voice.mint.": 22,
         "weather.": 15,
         "agents.": 7,
+        "attachments.": 21,
+        "reply_channel.": 13,
+        "reply.": 18,
     }
 
 

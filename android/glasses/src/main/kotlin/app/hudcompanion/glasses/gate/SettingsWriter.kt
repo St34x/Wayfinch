@@ -29,12 +29,15 @@ internal interface SettingsWriter {
 
     /** The driver's head-up angle write: switch on, then `{4: {2: degrees}}`, then one settings read to verify. */
     fun setHeadUpAngle(degrees: Int)
+
+    /** NOTIF-COUNT: one settings read alone (`0x09:2`, the driver's basic read); its reply carries every value. */
+    fun read()
 }
 
 /**
  * [SettingsWriter] on the vendored driver: its `setBrightness`, `setSilentMode`, `setDashboardPosition`,
  * `setHeadUpSwitch` and `setHeadUpAngle`; the head-up writes are followed by `requestVersionInfo` (the driver's
- * settings read `0x09:2`), whose reply carries the head-up tags.
+ * settings read `0x09:2`), whose reply carries the head-up tags; [read] is that read alone (NOTIF-COUNT).
  */
 internal class G2SettingsWriter(
     private val g2: G2,
@@ -59,6 +62,8 @@ internal class G2SettingsWriter(
         g2.setHeadUpAngle(degrees)
         g2.requestVersionInfo()
     }
+
+    override fun read() = g2.requestVersionInfo()
 
     private companion object {
         /** A negative level makes the driver send the auto frame only (hunk H13). */

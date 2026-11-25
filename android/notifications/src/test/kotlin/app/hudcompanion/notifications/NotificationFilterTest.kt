@@ -4,6 +4,7 @@ package app.hudcompanion.notifications
 import app.hudcompanion.core.settings.SettingKeys
 import app.hudcompanion.notifications.NotificationRig.Companion.APP
 import app.hudcompanion.notifications.NotificationRig.Companion.OWN
+import app.hudcompanion.notifications.NotificationRig.Companion.REPLIES
 import app.hudcompanion.notifications.NotificationRig.Companion.meta
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -91,5 +92,45 @@ class NotificationFilterTest {
         rig.intake.posted(meta(packageName = "org.example.other")) { error("text read for an app that is off") }
         assertEquals(listOf("notif drop reason=master_off", "notif drop reason=app_off"), rig.lines)
         assertEquals(emptyList<OutgoingNotification>(), rig.sink.sent)
+    }
+
+    @Test
+    fun `our reply channel is a source by default and every other notification of our app is dropped as own`() {
+        val rig = NotificationRig(apps = emptyList(), ownChannels = setOf(REPLIES))
+        val reply = meta(key = "0|$OWN|1|r1|10002", packageName = OWN).copy(channel = REPLIES)
+        val filter = NotificationFilter(rig.store, OWN, setOf(REPLIES))
+        assertNull(filter.drop(reply))
+        assertEquals(DropReason.APP_OFF, filter.drop(reply.copy(channel = "app_channel_link_v2")))
+        assertEquals(DropReason.APP_OFF, filter.drop(reply.copy(channel = null)))
+        rig.store.set(SettingKeys.NOTIFICATION_APPS, listOf(OWN))
+        assertEquals(DropReason.OWN, filter.drop(reply.copy(channel = "app_channel_link_v2")), "even when switched on")
+        assertNull(filter.drop(reply))
+        rig.store.set(SettingKeys.NOTIFICATION_APPS, emptyList())
+        assertEquals(DropReason.APP_OFF, filter.drop(meta().copy(channel = REPLIES)), "another app's channel id")
+        assertEquals(DropReason.APP_OFF, drop(rig, reply), "a filter without our source channels: our app is off")
+    }
+
+    @Test
+    fun `our reply channel keeps the master switch and the same skips as any app`() {
+        val rig = NotificationRig(apps = emptyList(), ownChannels = setOf(REPLIES))
+        val filter = NotificationFilter(rig.store, OWN, setOf(REPLIES))
+        val reply = meta(packageName = OWN).copy(channel = REPLIES)
+        assertEquals(DropReason.SUMMARY, filter.drop(reply.copy(summary = true)))
+        assertEquals(DropReason.SECRET, filter.drop(reply.copy(secret = true)))
+        assertEquals(DropReason.LOCAL_ONLY, filter.drop(reply.copy(localOnly = true)))
+        rig.store.set(SettingKeys.NOTIFICATIONS_ENABLED, false)
+        assertEquals(DropReason.MASTER_OFF, filter.drop(reply))
+    }
+
+    @Test
+    fun `a reply of our app reaches the queue with the agent as title, the reply as message and our app label`() {
+        val rig = NotificationRig(apps = emptyList(), ownChannels = setOf(REPLIES))
+        val reply = meta(key = "0|$OWN|1|r1|10002", packageName = OWN).copy(channel = REPLIES)
+        rig.post(reply, NotificationRig.text(title = "work", text = "the build is green"))
+        val sent = rig.sink.sent.single()
+        assertEquals(
+            listOf("work", "the build is green", "Sample app", OWN),
+            listOf(sent.title, sent.message, sent.displayName, sent.packageName),
+        )
     }
 }

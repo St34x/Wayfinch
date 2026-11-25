@@ -12,15 +12,19 @@ import app.hudcompanion.core.settings.SettingsStore
  * enables (true) or disables (false) the listener component. While the master switch is off, or no app is on, the
  * component is disabled and nothing is kept. Master off, an app switched off, access withdrawn and [revoked] clear the
  * queue and the key map; revocation also wipes `notifications.apps` to none. Items already on the glasses stay there.
- * RAM only: the one write is that wipe. Close it to stop watching the settings.
+ * RAM only: the one write is that wipe. Close it to stop watching the settings. [ownChannels] are the channels of our
+ * own app that are a source, enabled by default (the agent replies channel, operator 2026-11-21): with one, the master
+ * switch alone enables the listener component, no app needs to be on.
  */
+@Suppress("LongParameterList") // reason: the four ports of the core plus the one data set of our own source channels
 public class NotificationIntake(
     private val settings: SettingsStore,
     ownPackage: String,
     private val queue: NotificationSendQueue,
+    private val ownChannels: Set<String> = emptySet(),
     private val listenerSwitch: (Boolean) -> Unit,
 ) : AutoCloseable {
-    private val filter = NotificationFilter(settings, ownPackage)
+    private val filter = NotificationFilter(settings, ownPackage, ownChannels)
     private val lock = Any()
     private var apps: Set<String> = settings.get(SettingKeys.NOTIFICATION_APPS).toSet()
     private var listening: Boolean? = null
@@ -31,7 +35,7 @@ public class NotificationIntake(
      * off, or no app on, clears everything and disables it.
      */
     public fun sync() {
-        val anyApp = synchronized(lock) { apps.isNotEmpty() }
+        val anyApp = synchronized(lock) { apps.isNotEmpty() } || ownChannels.isNotEmpty()
         if (settings.get(SettingKeys.NOTIFICATIONS_ENABLED) && anyApp) {
             listen(true)
         } else {

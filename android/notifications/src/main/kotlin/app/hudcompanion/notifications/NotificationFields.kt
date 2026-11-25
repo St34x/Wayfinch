@@ -3,11 +3,12 @@ package app.hudcompanion.notifications
 
 /**
  * The fields of one admitted notification (spec notification-forwarding §1, §6): `title` = the newest message's
- * sender, else `EXTRA_TITLE`; `subtitle` = the conversation title or empty; `message` = the newest message, else
- * `EXTRA_BIG_TEXT`, else `EXTRA_TEXT`; `display_name` = the app label; `app_identifier` = the package; the post time.
- * The code mask runs here on title, subtitle and message, over the whole text. The control and bidi clean and the cut
- * to the firmware byte caps are the driver's (NF-1 `NotificationText`, one place), so the mask comes before the cut
- * as the spec asks. Pure.
+ * sender, else `EXTRA_TITLE`, else the app label; `subtitle` = the conversation title, else `EXTRA_SUB_TEXT`, else
+ * empty; `message` = the newest message, else `EXTRA_BIG_TEXT`, else `EXTRA_TEXT`; `display_name` = the app label;
+ * `app_identifier` = the package; the post time. The code mask runs here on title, subtitle and message, over the
+ * whole text (not on the app label used as a title: `display_name` is not masked either). The control and bidi clean
+ * and the cut to the firmware byte caps are the driver's (NF-1 `NotificationText`, one place), so the mask comes
+ * before the cut as the spec asks. Pure.
  */
 internal object NotificationFields {
     fun build(
@@ -22,16 +23,18 @@ internal object NotificationFields {
             if (!maskCodes) return value
             return CodeMask.mask(value).also { masked += it.second }.first
         }
-        val message = listOf(text.latest, text.bigText, text.text).firstOrNull { !it.isNullOrEmpty() }
         return OutgoingNotification(
             key = meta.key,
             packageName = meta.packageName,
-            title = masked(text.sender.takeUnless { it.isNullOrEmpty() } ?: text.title),
-            subtitle = masked(text.conversation),
-            message = masked(message),
+            title = first(text.sender, text.title)?.let { masked(it) } ?: text.appLabel,
+            subtitle = masked(first(text.conversation, text.subText)),
+            message = masked(first(text.latest, text.bigText, text.text)),
             postTimeMs = text.postTimeMs,
             displayName = text.appLabel,
             masked = masked,
         )
     }
+
+    /** The first value that is not null or empty. */
+    private fun first(vararg values: String?): String? = values.firstOrNull { !it.isNullOrEmpty() }
 }

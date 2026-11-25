@@ -39,6 +39,18 @@ public object Color {
         /** window behind cards (10-phone-screens section 1). */
         public const val BACKGROUND: Long = 0xFFEEEEEE
 
+        /**
+         * chat composer icons: mic, attach, expand, Send (I-118); muted against icon_tint, 3:1 or more on
+         * background and surface.
+         */
+        public const val COMPOSER_ICON: Long = 0xFF444444
+
+        /**
+         * chat composer outline at rest, 1 dp (I-118); 3:1 or more on background and surface; an estimate, no
+         * light reference.
+         */
+        public const val COMPOSER_OUTLINE: Long = 0xFF888888
+
         /** destructive text, error outline, error icon. */
         public const val CRITICAL: Long = 0xFFC62828
 
@@ -82,6 +94,12 @@ public object Color {
 
         /** dark value of color.phone.background. */
         public const val BACKGROUND: Long = 0xFF232427
+
+        /** dark value of color.phone.composer_icon; the measured 77 % of icon_tint over the field. */
+        public const val COMPOSER_ICON: Long = 0xFFBEBDBB
+
+        /** dark value of color.phone.composer_outline; 3.5:1 on background, 3.1:1 on surface. */
+        public const val COMPOSER_OUTLINE: Long = 0xFF797876
 
         /** dark value of color.phone.critical. */
         public const val CRITICAL: Long = 0xFFFF8A80

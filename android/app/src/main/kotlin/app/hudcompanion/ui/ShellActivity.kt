@@ -2,6 +2,7 @@
 package app.hudcompanion.ui
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Insets
 import android.os.Bundle
 import android.view.View
@@ -11,7 +12,11 @@ import android.widget.LinearLayout
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import app.hudcompanion.R
+import app.hudcompanion.core.settings.SettingsLog
+import app.hudcompanion.core.settings.SettingsStore
+import app.hudcompanion.service.LinkSessions
 import app.hudcompanion.service.LinkStartOnOpen
+import app.hudcompanion.settings.PrefsSettingsStorage
 import app.hudcompanion.shell.ScreenCapture
 import app.hudcompanion.shell.kit.BottomBar
 import app.hudcompanion.shell.kit.BottomBar.TabGlyph
@@ -39,6 +44,10 @@ import app.hudcompanion.ui.pages.VoiceFillerWordsPage
 import app.hudcompanion.ui.pages.VoicePage
 import app.hudcompanion.ui.pages.WeatherUnitsPage
 import app.hudcompanion.weather.WeatherProcess
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 /**
  * The phone shell (PS-20, T1.382b): ONE activity holding the pages of the four tabs Home, Assistant, Plugins and
@@ -50,7 +59,10 @@ import app.hudcompanion.weather.WeatherProcess
  * `HomeFeed.mirror`). The
  * navigation state survives
  * recreation and process death through the saved-instance bundle (one string). Not exported, no intent filter; it
- * reads nothing it was started with. The launch router opens it for an enrolled phone (`router_home_screen`).
+ * reads nothing it was started with. The launch router opens it for an enrolled phone (`router_home_screen`). The
+ * Assistant tab's dictation hears the activity's stop and destroy and the answer to the microphone dialog here; the
+ * mic shows once the link session offers a dictation (`LinkSession.dictation`: a running link in debug and prototype
+ * builds, none in release), bound once per activity and followed by the session for link loss and revocation.
  */
 @Suppress("TooManyFunctions") // reason: the activity lifecycle callbacks are one function each
 class ShellActivity : Activity() {
@@ -69,6 +81,13 @@ class ShellActivity : Activity() {
     /** The Assistant tab's chat (built once and kept); null until the tab is first shown. */
     private var assistant: AssistantScreen? = null
     private var stopAssistant: () -> Unit = {}
+
+    /** The Assistant dictation's scope (main thread), cancelled with the activity; [micBound] once the mic shows. */
+    private val micScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var micBound = false
+
+    /** Tells the link session to forget this activity's dictation (set when it is bound; called on destroy). */
+    private var unfollowMic: () -> Unit = {}
     private val built = mutableMapOf<PageId, MutableList<Pair<PageEntry, View>>>()
     private val backCallback = OnBackInvokedCallback { back() }
     private var backRegistered = false
@@ -108,7 +127,11 @@ class ShellActivity : Activity() {
         setContentView(root)
         show()
         stopWatching = HomeFeed.watch(this) { home?.render(HomeFeed.read(this)) }
-        stopAssistant = AssistantFeed.watch(this) { facts -> assistant?.render(facts) }
+        stopAssistant =
+            AssistantFeed.watch(this) { facts ->
+                assistant?.render(facts)
+                bindMic() // the link came up after the tab was built: the mic shows now
+            }
     }
 
     /** T1.383a: Home shows the facts now; T1.374 (R1-1 on the shell Home): the wish on and no link -> it starts. */
@@ -121,15 +144,40 @@ class ShellActivity : Activity() {
 
     /** WEATHER-PHONE (security review I-6): the app is no location user while its screen is off. */
     override fun onStop() {
+        assistant?.away() // home, screen off, another app: a dictation stops and releases the mic here
         WeatherProcess.stop()
         super.onStop()
     }
 
     override fun onDestroy() {
+        assistant?.away() // a rebuilt activity runs no recorder of the old one
+        unfollowMic() // and the session keeps no reference to the old one's dictation
+        micScope.cancel()
         stopWatching()
         stopAssistant()
         bannerHooks?.close()
         super.onDestroy()
+    }
+
+    /** Android's answer to a permission dialog of this activity: the mic's answer goes to the Assistant tab. */
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        assistant?.permission(permissions, grantResults)
+    }
+
+    /** The system file picker came back (the Assistant tab's attach glyph): a picked file goes to the tab. */
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?,
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == ATTACH_REQUEST && resultCode == RESULT_OK) assistant?.picked(data?.data)
+        if (requestCode == SAVE_REQUEST) assistant?.saved(if (resultCode == RESULT_OK) data?.data else null)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -205,7 +253,10 @@ class ShellActivity : Activity() {
             PageId.ASSISTANT -> {
                 val screen = AssistantPage.create(this, style, AssistantFeed.host(this))
                 assistant = screen
+                screen.onAttach = { runCatching { startActivityForResult(it, ATTACH_REQUEST) } }
+                screen.onSave = { runCatching { startActivityForResult(it, SAVE_REQUEST) } }
                 screen.render(AssistantFeed.read(this))
+                bindMic()
                 screen.root
             }
 
@@ -231,6 +282,26 @@ class ShellActivity : Activity() {
         }
 
     /**
+     * Binds the Assistant mic once: the link session's dictation (over the session's running link, read at each key,
+     * and its voice lease) on the composer, followed by the session so a link drop or a revocation stops it, and
+     * unfollowed when this activity is destroyed. Nothing while the tab is not built or the session has none (no
+     * running link yet; release: no session).
+     */
+    private fun bindMic() {
+        val screen = assistant?.takeIf { !micBound } ?: return
+        val session = LinkSessions.of(this) ?: return
+        val wiring = session.dictation(SettingsStore(PrefsSettingsStorage(this), SettingsLog {}))
+        if (wiring != null) {
+            micBound = true
+            screen.dictate { input ->
+                val phone = session.follow(wiring.build(this, input, micScope))
+                unfollowMic = { session.unfollow(phone) }
+                phone
+            }
+        }
+    }
+
+    /**
      * With the bar shown (a top-level page, no keyboard), the bar takes the navigation inset as its bottom padding and
      * the page gets the other insets only; otherwise the bar is hidden and the page takes them all.
      */
@@ -247,6 +318,12 @@ class ShellActivity : Activity() {
     internal companion object {
         /** The saved-instance key of the navigation state ([PageStack.encode]). */
         const val STATE = "shell_nav"
+
+        /** The request code of the Assistant tab's system file picker ([onActivityResult]). */
+        private const val ATTACH_REQUEST = 7301
+
+        /** The request code of a file card's Save, the system 'save as' ([onActivityResult]). */
+        private const val SAVE_REQUEST = 7302
         private const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
 

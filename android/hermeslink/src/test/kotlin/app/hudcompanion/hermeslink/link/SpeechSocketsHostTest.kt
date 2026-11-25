@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package app.hudcompanion.hermeslink.link
 
+import app.hudcompanion.hermeslink.link.tls.speechClient
 import app.hudcompanion.protocol.generated.VoiceTokenBody
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -10,10 +11,13 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -59,6 +63,28 @@ class SpeechSocketsHostTest {
             assertNotNull(socket, "$host must open")
             socket?.cancel()
         }
+    }
+
+    @Test
+    fun `a declared host also opens with the OkHttp ping interval on, an undeclared one never`() {
+        val sockets = SpeechSockets(client).apply { pingMs = { 5_000 } }
+        regions.forEach { host ->
+            val socket = sockets.open("wss://$host/transcribe-websocket", "k", "{}", quiet)
+            assertNotNull(socket, "$host must open with a ping interval")
+            socket?.cancel()
+        }
+        assertNull(sockets.open("wss://evil.example.com/transcribe-websocket", "k", "{}", quiet))
+    }
+
+    @Test
+    fun `the factory ping client pings at the setting and shares the dispatcher, ping 0 is the client itself`() {
+        val pinged = speechClient(5_000, client)
+        assertEquals(5_000, pinged.pingIntervalMillis)
+        assertEquals(client.followRedirects, pinged.followRedirects, "the redirect rule of the client it came from")
+        assertFalse(speechClient(5_000, speechClient()).followRedirects, "the speech client's no-redirect rule stays")
+        assertSame(client.dispatcher, pinged.dispatcher)
+        assertSame(client.connectionPool, pinged.connectionPool)
+        assertSame(client, speechClient(0, client))
     }
 
     @Test
@@ -178,12 +204,27 @@ class SpeechSocketsHostTest {
                 "wss://stt-rt.eu.soniox.com" to "stt-rt.eu.soniox.com",
                 "wss://stt-rt.eu.soniox.com$PATH?x=1" to "stt-rt.eu.soniox.com",
                 "wss://user@stt-rt.eu.soniox.com$PATH" to "stt-rt.eu.soniox.com",
-                "wss://STT-RT.EU.SONIOX.COM$PATH" to "STT-RT.EU.SONIOX.COM",
+                "wss://STT-RT.EU.SONIOX.COM$PATH" to "stt-rt.eu.soniox.com",
                 "not a url" to "none",
             )
         assertRefused(cases.map { it.first }, SpeechSockets(client, trace = { traced += it }))
         val loopback = "speech: endpoint rejected host=${server.hostName}"
         assertEquals(listOf(loopback) + cases.map { "speech: endpoint rejected host=${it.second}" }, traced)
+    }
+
+    @Test
+    fun `a refused endpoint's trace names the host OkHttp would dial, read by OkHttp's own parser alone`() {
+        val cases =
+            listOf(
+                "wss://stt-rt.soniox.com\\@evil.example$PATH" to "stt-rt.soniox.com",
+                "wss://evil.example\\@stt-rt.soniox.com$PATH" to "evil.example",
+                "wss://Stt-Rt.Soniox.Com:8443$PATH" to "stt-rt.soniox.com",
+                "wss://evil%0a.example$PATH" to "none",
+            )
+        assertRefused(cases.map { it.first }, SpeechSockets(client, trace = { traced += it }))
+        assertEquals(cases.map { "speech: endpoint rejected host=${it.second}" }, traced.drop(1))
+        val code = File(sourceRoot, "SpeechSockets.kt").readText()
+        assertFalse(code.contains("java.net.URI") || code.contains("URI("), "a second URL parser in SpeechSockets.kt")
     }
 
     private fun assertRefused(
@@ -198,3 +239,6 @@ class SpeechSocketsHostTest {
 }
 
 private const val PATH = "/transcribe-websocket"
+
+/** The main sources of this package (the Gradle test task runs in the module directory). */
+private val sourceRoot = File("src/main/kotlin/app/hudcompanion/hermeslink/link")

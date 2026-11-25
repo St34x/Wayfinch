@@ -32,8 +32,9 @@ internal class MaskingLog(
  * (`G2: label: detail`) keeps its label and loses everything after it: the driver puts names, addresses, serials and
  * exception messages there. The cut is the first colon after `G2: ` in the original line; a colon inside an address
  * or a hex run moves the cut to the end of that run (no cut when the run ends the line). Last, a labelled serial
- * (`SN:`, `serial=`, `device_name to`) and the serial after an arm marker (`_L_`, `_R_`) are replaced. One driver line
- * stays whole: `G2: Charging: true|false`. The case line (`glasses: case ...`, small numbers and flags) passes as is.
+ * (`SN:`, `serial=`, `device_name to`) and the serial after an arm marker (`_L_`, `_R_`) are replaced. Three driver
+ * lines stay whole: `G2: Charging: true|false`, `G2: Authentication response: L|R secAuth=true|false|?` and `G2: Scan
+ * failed with error code: <int>`. The case line (`glasses: case ...`, small numbers and flags) passes as is.
  */
 internal object LogMask {
     private const val DRIVER = "G2: "
@@ -59,15 +60,22 @@ internal object LogMask {
     private val ARM_SERIAL = Regex("""(_[LR]_)[A-Za-z0-9]+""")
 
     /**
-     * The one driver line kept whole: the glasses' charging flag (settings field 13, `G2.kt`
-     * `parseDeviceRequestResponse`) is a bare boolean, no name, address or serial; cut to `<masked>` the export could
-     * not tell charging from not.
+     * The driver lines kept whole (spec B-75: status codes kept): each is a fixed label and one value that holds no
+     * name, address, serial or text; cut to `<masked>` the export could not tell the values apart. The glasses'
+     * charging flag (settings field 13, `G2.kt` `parseDeviceRequestResponse`, a bare boolean); the per-arm auth answer
+     * (`G2.kt` AUTHENTICATION reply: arm `L`/`R`, `secAuth` true/false/`?`); the scan error code (an `Int`, so at most
+     * 10 digits: a 12-digit number stays masked as an address). Any other text on such a line cuts it as before.
      */
-    private val KEPT_DRIVER_LINE = Regex("""G2: Charging: (?:true|false)""")
+    private val KEPT_DRIVER_LINES =
+        listOf(
+            Regex("""G2: Charging: (?:true|false)"""),
+            Regex("""G2: Authentication response: [LR] secAuth=(?:true|false|\?)"""),
+            Regex("""G2: Scan failed with error code: -?\d{1,10}"""),
+        )
 
     fun mask(raw: String): String {
         val line = cap(raw)
-        if (KEPT_DRIVER_LINE.matches(line)) return line
+        if (KEPT_DRIVER_LINES.any { it.matches(line) }) return line
         val cut = if (line.startsWith(DRIVER)) cutAt(line) else -1
         val kept = if (cut < 0) values(line) else values(line.substring(0, cut)) + ": <masked>"
         return kept

@@ -31,8 +31,9 @@ data class NativeNotificationStatus(
 /**
  * The display settings the glasses reported (T1.462): from the settings read reply (`0x09` cmd 2, field 4: tag 2
  * brightness level, 18 auto brightness, 3 height, 4 distance, 14 silent mode, 7 head-up switch [headUp], 8 head-up
- * angle [headUpAngle] in degrees) or the silent push (`0x09` cmd 3, field 5.2: [silent] only). Null = not in that reply
- * (for the head-up pair: unknown, see `Bridge.settingsOf`); raw values, the app maps them.
+ * angle [headUpAngle] in degrees, 19 the glasses' own unread notification count [unread], NOTIF-COUNT) or the silent
+ * push (`0x09` cmd 3, field 5.2: [silent] only). Null = not in that reply (for the head-up pair and the count: unknown,
+ * see `Bridge.settingsOf`); raw values, the app maps them.
  */
 data class DeviceSettings(
     val level: Int? = null,
@@ -42,4 +43,5 @@ data class DeviceSettings(
     val silent: Boolean? = null,
     val headUp: Boolean? = null,
     val headUpAngle: Int? = null,
+    val unread: Int? = null,
 )

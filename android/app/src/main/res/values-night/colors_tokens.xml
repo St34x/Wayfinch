@@ -15,6 +15,8 @@
     <color name="token_critical">#FF8A80</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.CRITICAL, pinned by ThemeColoursMatchTokensTest -->
     <color name="token_attention">#FFF176</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.ATTENTION, pinned by ThemeColoursMatchTokensTest -->
     <color name="token_icon_tint">#ECEBE7</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.ICON_TINT, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_composer_outline">#797876</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.COMPOSER_OUTLINE, pinned by ThemeColoursMatchTokensTest -->
+    <color name="token_composer_icon">#BEBDBB</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.COMPOSER_ICON, pinned by ThemeColoursMatchTokensTest -->
     <color name="token_surface_well">#1C1D1F</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.SURFACE_WELL, pinned by ThemeColoursMatchTokensTest -->
     <color name="token_slider_fill">#4E4F54</color> <!-- ui-literal-ok: mirrors Color.PhoneDark.SLIDER_FILL, pinned by ThemeColoursMatchTokensTest -->
 </resources>

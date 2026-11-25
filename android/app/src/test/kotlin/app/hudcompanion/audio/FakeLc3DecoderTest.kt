@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 package app.hudcompanion.audio
 
+import app.hudcompanion.sat.androidRoot
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.File
 
 /** T1.444: the fake obeys the [Lc3Decoder] contract, so adapters can be tested on it. */
 class FakeLc3DecoderTest {
@@ -53,5 +55,18 @@ class FakeLc3DecoderTest {
         decoder.close()
         assertTrue(decoder.closed)
         assertThrows(IllegalStateException::class.java) { decoder.decode(frame(1)) }
+    }
+
+    @Test
+    fun `the fake lives in test sources only, so no APK carries it`() {
+        val mains =
+            androidRoot
+                .listFiles()
+                .orEmpty()
+                .map { File(it, "src/main") }
+                .filter { it.isDirectory }
+        assertTrue(mains.isNotEmpty(), "no module main source set found under $androidRoot")
+        val shipped = mains.flatMap { main -> main.walk().filter { it.name == "FakeLc3Decoder.kt" }.toList() }
+        assertEquals(emptyList<File>(), shipped)
     }
 }

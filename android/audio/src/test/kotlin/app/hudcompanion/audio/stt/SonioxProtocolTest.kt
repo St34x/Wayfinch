@@ -80,6 +80,12 @@ class SonioxProtocolTest {
     }
 
     @Test
+    fun `the ping message is the ping type object with the id`() {
+        assertEquals("""{"type":"ping","id":1}""", SonioxProtocol.pingMessage(1))
+        assertEquals("""{"type":"ping","id":42}""", SonioxProtocol.pingMessage(42))
+    }
+
+    @Test
     fun `a stream builds its start message once`() {
         val stream = SttAssembly(SonioxStreamParams(model = "m"))
         stream.start()

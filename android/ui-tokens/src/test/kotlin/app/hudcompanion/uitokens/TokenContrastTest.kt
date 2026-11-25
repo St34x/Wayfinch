@@ -147,6 +147,48 @@ class TokenContrastTest {
     }
 
     @Test
+    fun `the composer outline and icon tokens hold 3 to 1 on background and surface in both themes`() {
+        val themes =
+            mapOf(
+                "light" to listOf(Color.Phone.BACKGROUND, Color.Phone.SURFACE),
+                "dark" to listOf(Color.PhoneDark.BACKGROUND, Color.PhoneDark.SURFACE),
+            )
+        val roles =
+            mapOf(
+                "light composer_outline" to Color.Phone.COMPOSER_OUTLINE,
+                "light composer_icon" to Color.Phone.COMPOSER_ICON,
+                "dark composer_outline" to Color.PhoneDark.COMPOSER_OUTLINE,
+                "dark composer_icon" to Color.PhoneDark.COMPOSER_ICON,
+                "light muted (the focused outline)" to Color.Phone.MUTED,
+                "dark muted (the focused outline)" to Color.PhoneDark.MUTED,
+            )
+        for ((name, colour) in roles) {
+            for (ground in themes.getValue(name.substringBefore(' '))) {
+                val got = ratio(colour, ground)
+                assertTrue(got >= OUTLINE_MIN, "$name on $ground: $got")
+            }
+        }
+    }
+
+    @Test
+    fun `the composer outline and icon are muted against the tokens they replace in the composer`() {
+        assertEquals(0xFF888888, Color.Phone.COMPOSER_OUTLINE)
+        assertEquals(0xFF444444, Color.Phone.COMPOSER_ICON)
+        assertEquals(0xFF797876, Color.PhoneDark.COMPOSER_OUTLINE)
+        assertEquals(0xFFBEBDBB, Color.PhoneDark.COMPOSER_ICON)
+        val pairs =
+            listOf(
+                Triple(Color.PhoneDark.COMPOSER_OUTLINE, Color.PhoneDark.OUTLINE, Color.PhoneDark.BACKGROUND),
+                Triple(Color.PhoneDark.COMPOSER_ICON, Color.PhoneDark.ICON_TINT, Color.PhoneDark.BACKGROUND),
+                Triple(Color.Phone.COMPOSER_OUTLINE, Color.Phone.OUTLINE, Color.Phone.BACKGROUND),
+                Triple(Color.Phone.COMPOSER_ICON, Color.Phone.ICON_TINT, Color.Phone.BACKGROUND),
+            )
+        for ((calm, bright, ground) in pairs) {
+            assertTrue(ratio(calm, ground) < ratio(bright, ground), "$calm is not calmer than $bright")
+        }
+    }
+
+    @Test
     fun `the ratio function matches known WCAG values`() {
         assertEquals(WHITE_ON_BLACK, ratio(0xFFFFFFFF, 0xFF000000), 0.001)
         assertEquals(1.0, ratio(0xFF123456, 0xFF123456), 0.0001)

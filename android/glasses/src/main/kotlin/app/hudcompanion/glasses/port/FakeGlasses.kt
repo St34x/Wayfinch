@@ -140,6 +140,9 @@ public class FakeGlasses(
 
     override fun setHeadUpAngle(degrees: Int): Boolean = record("setHeadUpAngle", degrees)
 
+    /** A settings read writes nothing, so it is not in [settingsWrites]; true while the link is up. */
+    override fun refreshSettings(): Boolean = up
+
     private fun record(
         kind: String,
         vararg value: Int,

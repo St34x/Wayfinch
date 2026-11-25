@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: Apache-2.0 -->
-<!-- T1.264b (REV R8): the eight resource keys of the `todo` module manifest (TODO_MANIFEST). No item text ever sits
-     in a key or a text here; the privacy note names both of the module's own reads: its store and the next alarm. -->
+<!-- T1.264b (REV R8): the seven resource keys of the `todo` module manifest (TODO_MANIFEST). No item text ever sits
+     in a key or a text here. -->
 <resources>
     <string name="module_todo_name">To-do list</string>
     <string name="module_todo_summary">A short to-do list on the glasses card, with your phone\'s next alarm.</string>
     <string name="module_todo_reason_clock">The time, to show when an item is due.</string>
-    <string name="module_todo_privacy">Your to-do items stay on this phone, encrypted, and are never sent to the server. The module also reads the next alarm from your phone\'s clock app. Removing this phone from your server deletes the list.</string>
     <string name="module_todo_glance_alarm">Next alarm</string>
     <string name="module_todo_glance_open">Open to-dos</string>
     <string name="module_todo_widget_name">To-do</string>

@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from . import config as _config
 from . import handoff_guard as _handoff_guard
+from . import reply_channel_io as _reply_channel_io
 from . import status_wiring as _status_wiring
 from .config import ALLOWED_USERS_ENV, MAX_MESSAGE_LENGTH, PLATFORM_NAME, validate_config
 
@@ -56,9 +57,7 @@ REQUIRED_MODULES = ("aiohttp", "jsonschema", "cryptography")
 
 PLATFORM_HINT = (
     "The user reads replies on a small smart-glasses display. Start with a one- or two-sentence "
-    "answer that stands on its own. If more detail is needed, give it in full after that; the "
-    "glasses show the start and forward the full text to the user's long-answer channel. Do not "
-    "mention this forwarding."
+    "answer that stands on its own. If more detail is needed, give it in full after that."
 )
 
 
@@ -111,3 +110,4 @@ def register(ctx: PluginContext) -> None:
     ctx.register_hook("pre_tool_call", _handoff_guard.pre_tool_call)
     for name, callback in _status_wiring.CALLBACKS.items():  # agent.status and provider errors (T1.351c)
         ctx.register_hook(name, callback)
+    ctx.register_hook("pre_llm_call", _reply_channel_io.pre_llm_call)  # the second one: the reply-channel line

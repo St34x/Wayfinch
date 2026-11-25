@@ -138,6 +138,26 @@ internal val refusals =
         Triple("codec-invalid", "s2d-weather-current-wmo-code-decimal", "frame.body.wmo_code: $INTEGER"),
         Triple("invalid", "weather.current-min-null", "frame.body.min_c: $NULL"),
         Triple("invalid", "weather.unavailable-reason-unknown", "does not contain element with name 'busy'"),
+        Triple("invalid", "reply.channel-extra-field", UNKNOWN_KEY),
+        Triple("invalid", "reply.channel-item-chat-id", UNKNOWN_KEY),
+        Triple("invalid", "reply.channel.set-chat-id", UNKNOWN_KEY),
+        Triple("invalid", "reply.channel.set-no-platform", "'platform'"),
+        Triple("invalid", "msg.in-attachments-extra-key", UNKNOWN_KEY),
+        Triple("invalid", "msg.in-with-file", UNKNOWN_KEY),
+        Triple("invalid", "msg.out-file-url", UNKNOWN_KEY),
+        Triple("invalid", "msg.out-file-kind-unknown", "does not contain element with name 'executable'"),
+        Triple("invalid", "msg.out-file-size-negative", "frame.body.file.size: $BOUNDS"),
+        Triple("invalid", "msg.out-file-no-expiry", "'expiresAt'"),
+        Triple("invalid", "welcome-max-upload-negative", "frame.body.limits.maxUpload: $BOUNDS"),
+        Triple("invalid", "msg.in-reply-to-extra-key", UNKNOWN_KEY),
+        Triple("invalid", "msg.in-reply-to-file-extra-key", UNKNOWN_KEY),
+        Triple("invalid", "msg.in-reply-to-author-unknown", "does not contain element with name 'system'"),
+        Triple("invalid", "msg.in-reply-to-kind-unknown", "does not contain element with name 'image'"),
+        Triple("invalid", "msg.in-reply-to-no-id", "'id'"),
+        Triple("invalid", "msg.in-reply-to-file-size-negative", "frame.body.replyTo.file.size: $BOUNDS"),
+        Triple("invalid", "msg.in-reply-to-null", "frame.body.replyTo: $NULL"),
+        Triple("invalid", "welcome-max-quote-chars-over", "frame.body.limits.maxQuoteChars: $BOUNDS"),
+        Triple("invalid", "welcome-max-quote-chars-negative", "frame.body.limits.maxQuoteChars: $BOUNDS"),
     )
 
 /** A fixture that is refused with a reason of its own (the typed decode, not a message the table can pin). */
@@ -153,7 +173,9 @@ internal val knownGaps: Map<String, List<String>> =
         "lane pattern" to
             listOf("lane-too-long", "lane-trailing-cr", "lane-trailing-lf", "lane-uppercase")
                 .map { "invalid/$it" },
-        "id pattern" to listOf("invalid/bad-ulid", "invalid/voice.session-bad-session-id"),
+        "id pattern" to
+            listOf("bad-ulid", "voice.session-bad-session-id", "msg.in-attachments-bad-id", "msg.in-reply-to-bad-id")
+                .map { "invalid/$it" },
         "base64 pattern" to
             listOf("bad-base64-alphabet", "bad-base64-length", "bad-base64-padding").map { "invalid/$it" },
         "timestamp pattern" to
@@ -172,6 +194,27 @@ internal val knownGaps: Map<String, List<String>> =
                 "welcome-agents-about-too-long",
                 "welcome-agents-about-bidi",
             ).map { "invalid/$it" },
+        "channel label pattern" to
+            listOf(
+                "reply.channel-label-65",
+                "reply.channel-label-empty",
+                "reply.channel-label-bidi",
+                "reply.channel-label-rlm",
+                "reply.channel-label-newline",
+            ).map { "invalid/$it" },
+        "platform pattern" to listOf("invalid/reply.channel.set-platform-capital"),
+        "file name pattern" to
+            listOf("slash", "backslash", "nul", "newline", "bidi", "rlm", "256", "empty")
+                .map { "invalid/msg.out-file-name-$it" } +
+            listOf("slash", "newline").map { "invalid/msg.in-reply-to-file-name-$it" },
+        "media type pattern" to listOf("no-slash", "params").map { "invalid/msg.out-file-mime-$it" },
+        "item count" to
+            listOf(
+                "reply.channel-17-channels",
+                "msg.in-attachments-33",
+                "msg.in-attachments-empty-list",
+                "msg.in-attachments-duplicate",
+            ).map { "invalid/$it" },
         "one-value enum" to
             listOf("empty", "notify", "phone-skill", "root-side", "rule-of-two").map { "invalid/approval-source-$it" },
         "contains deny" to listOf("invalid/approval-choices-once"),
@@ -181,6 +224,8 @@ internal val knownGaps: Map<String, List<String>> =
                 "oversize-msg-in-text",
                 "oversize-msg-out-text",
                 "voice.token-token-too-long",
+                "msg.in-reply-to-empty-text",
+                "msg.in-reply-to-text-2049",
             ).map { "invalid/$it" },
         "conditional keywords" to
             listOf(
@@ -188,6 +233,12 @@ internal val knownGaps: Map<String, List<String>> =
                 "long-ref-truncated-without-full-text",
                 "voice.token-grant-and-refused",
                 "voice.token-neither",
+                "msg.in-empty-text-no-attachments",
+                "msg.in-reply-to-text-without-text",
+                "msg.in-reply-to-text-with-file",
+                "msg.in-reply-to-file-without-file",
+                "msg.in-reply-to-file-with-text",
+                "msg.in-reply-to-on-open-part",
             ).map { "invalid/$it" },
         "seq direction" to
             listOf(
@@ -198,6 +249,7 @@ internal val knownGaps: Map<String, List<String>> =
                 "invalid/seq-on-welcome",
                 "invalid/voice.token-with-seq",
                 "invalid/weather.current-with-seq",
+                "invalid/reply.channel-with-seq",
                 "codec-invalid/d2s-error-with-seq",
             ),
         "number range" to listOf("invalid/weather.current-temp-huge", "invalid/weather.request-lat-out-of-range"),
@@ -210,8 +262,12 @@ internal val knownGaps: Map<String, List<String>> =
                 "s2d-msg-out-text-2052b-emoji",
                 "s2d-msg-out-text-514b-long-ref-cyrillic",
                 "s2d-msg-out-text-516b-long-ref-emoji",
+                "s2d-msg-out-file-name-256b-cyrillic",
+                "d2s-msg-in-reply-text-2050b-cyrillic",
+                "d2s-msg-in-reply-file-name-256b-cyrillic",
             ).map { "codec-invalid/$it" },
-        "calendar of ts" to listOf("codec-invalid/d2s-ts-2027-02-29"),
+        "calendar of ts" to
+            listOf("d2s-ts-2027-02-29", "s2d-msg-out-file-expires-2027-02-29").map { "codec-invalid/$it" },
         "lone surrogate" to listOf("codec-invalid/d2s-msg-in-lone-surrogate"),
         "depth 32 of an open field" to
             listOf("d2s-skill-result-output-depth-33", "s2d-skill-call-args-depth-33")

@@ -105,7 +105,9 @@ class LinkEntrySourceRulesTest {
         val methods =
             LinkEntry::class.java.declaredMethods
                 .filter { isOpen(it.modifiers, it.name) }
-        assertEquals(setOf("link", "onSwapped"), methods.map { it.name }.toSet())
+        // ATT-5: `uploader` (the `/files/` uploader over the owner's own link source, null while link() gives none);
+        // FILES-FROM-AGENT-2: `downloader` takes only ReceivedFiles, none of the parameters A6 forbids
+        assertEquals(setOf("link", "onSwapped", "uploader", "downloader"), methods.map { it.name }.toSet())
         assertEquals(
             setOf("get"),
             LinkEntry.Companion::class.java.declaredMethods

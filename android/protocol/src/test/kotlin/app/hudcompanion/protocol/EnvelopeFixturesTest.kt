@@ -67,7 +67,7 @@ class EnvelopeFixturesTest {
     fun `the valid fixtures cover every frame type of the contract`() {
         val seen = frames("valid").map { decode(it).body.frameType }.toSet()
         assertEquals(deviceToServerTypes + serverToDeviceTypes, seen)
-        assertEquals(33, seen.size)
+        assertEquals(35, seen.size)
     }
 
     @Test

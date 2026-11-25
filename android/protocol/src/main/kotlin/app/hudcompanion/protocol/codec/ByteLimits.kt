@@ -6,8 +6,11 @@ package app.hudcompanion.protocol.codec
 internal val byteLimits: Map<String, Int> =
     mapOf(
         "msg.in:text" to 2048,
+        "msg.in:replyTo.text" to 2048,
+        "msg.in:replyTo.file.name" to 255,
         "msg.out:text" to 2048,
         "msg.out:longRef.fullText" to 4096,
+        "msg.out:file.name" to 255,
         "approval.request:summary" to 300,
         "approval.request:detail" to 4000,
         "approval.request:forText" to 200,

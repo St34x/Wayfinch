@@ -73,6 +73,11 @@ class AssistantSpecQaTest {
             RefusalWords.UNROUTED -> "app_assistant_refused_unrouted"
             RefusalWords.FORBIDDEN -> "app_assistant_refused_forbidden"
             RefusalWords.OTHER -> "app_assistant_refused_other"
+            RefusalWords.NO_CONNECTION -> "app_assistant_refused_offline"
+            RefusalWords.TOO_LARGE -> "app_assistant_refused_too_large"
+            RefusalWords.SERVER_FULL -> "app_assistant_refused_server_full"
+            RefusalWords.UPLOAD_FAILED -> "app_assistant_refused_upload_failed"
+            RefusalWords.FILE_GONE -> "app_assistant_refused_file_gone"
         }
 
     @Test

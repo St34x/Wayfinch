@@ -30,6 +30,10 @@ It runs `./gradlew :app:assembleRelease :app:checkReleaseApk` in `android/`. `ch
 Some but not all four values set is an error: the build stops at configuration and names the missing ones (never a
 value). The release build never falls back to the Android debug key.
 
+The release and prototype APKs carry native libraries (ONNX Runtime, the voice gate) for arm64-v8a only, the ABI of the
+phone. `-PapkAbis=all` (or a comma list of `arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) changes that; any other value
+stops the build. The debug build always keeps every ABI, so the emulator (x86_64) runs it.
+
 ## Your own signing key
 
 Make a key once, outside the repository, and keep a backup: an installed app only takes updates signed with the same

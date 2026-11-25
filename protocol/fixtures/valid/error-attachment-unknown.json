@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "error",
+  "ts": "2026-10-03T18:00:00Z",
+  "corr": "01JABCDEFGHJKMNPQRSTVWXYZ1",
+  "body": {
+    "code": "attachment_unknown",
+    "message": "attachment unknown"
+  }
+}

@@ -218,10 +218,14 @@ def test_register_hooks_the_hand_off_guard_first_then_the_eight_status_hooks():
 
     ctx = FakeCtx()
     glasses.register(ctx)
-    # The guard is registered first, then the status callbacks in the documented order (T1.351c).
-    assert [name for name, _ in ctx.hooks] == ["pre_tool_call", *STATUS_HOOK_NAMES]
+    # The guard is registered first, then the status callbacks in the documented order (T1.351c), then the
+    # reply-channel line as a second pre_llm_call callback (it returns the turn line; the status one returns None).
+    from glasses import reply_channel_io
+
+    assert [name for name, _ in ctx.hooks] == ["pre_tool_call", *STATUS_HOOK_NAMES, "pre_llm_call"]
     assert ctx.hooks[0] == ("pre_tool_call", handoff_guard.pre_tool_call)
-    assert [cb for _, cb in ctx.hooks[1:]] == [status_wiring.CALLBACKS[n] for n in STATUS_HOOK_NAMES]
+    assert [cb for _, cb in ctx.hooks[1:-1]] == [status_wiring.CALLBACKS[n] for n in STATUS_HOOK_NAMES]
+    assert ctx.hooks[-1] == ("pre_llm_call", reply_channel_io.pre_llm_call)
     assert all(cb is not handoff_guard.pre_tool_call for _, cb in ctx.hooks[1:])
 
 

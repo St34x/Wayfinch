@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "msg.in",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "text": "yes, rerun them",
+    "origin": "typed",
+    "part": 1,
+    "partOf": "01JABCDEFGHJKMNPQRSTVWXYZ2",
+    "final": true,
+    "replyTo": {
+      "id": "01JABCDEFGHJKMNPQRSTVWXYZ1",
+      "author": "agent",
+      "kind": "text",
+      "text": "Build 412 is green; two tests were flaky."
+    }
+  }
+}

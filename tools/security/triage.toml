@@ -32,3 +32,12 @@ snippet = "0b371b1d2ec3"
 verdict = "false-positive"
 reason = "compares the public SHA-256 of a release archive with its pinned value in the repo; nothing secret, no timing oracle"
 expires = 2027-10-01
+
+[[triage]]
+tool = "opengrep"
+id = "wayfinch.taint-untrusted-to-path"
+path = "hermes-plugin/glasses/files_routes.py"
+snippet = "293dabd9b5ea"
+verdict = "false-positive"
+reason = "the request fileId only selects a record: FileStore._record refuses any id that is not the protocol ULID before its one path join (file_store.py:127-130); os.open gets out/<record.file_id>, a ULID the server made (file_store.py:177, 202); the rule's sanitizers cannot see a regex guard"
+expires = 2027-10-01

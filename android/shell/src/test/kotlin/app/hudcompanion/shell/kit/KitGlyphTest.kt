@@ -218,4 +218,67 @@ class KitGlyphTest {
                 "................",
             )
     }
+
+    @Test
+    fun `the mic is the DICT-1 sheet's glyph cell for cell, outline when idle and filled while listening`() {
+        val off =
+            (
+                "................ ......####...... .....#....#..... .....#....#..... " +
+                    ".....#....#..... .....#....#..... ..#..#....#..#.. ..#..#....#..#.. " +
+                    "..#...####...#.. ...#........#... ....##....##.... ......####...... " +
+                    ".......##....... .......##....... .....######..... ................"
+            ).split(" ")
+        val filledRows = setOf(2, 3, 4, 5, 6, 7)
+        val on = off.mapIndexed { i, row -> if (i in filledRows) row.replace("#....#", "######") else row }
+        assertEquals(off, KitGlyph.MIC.shape.rows(false), "mic, outline")
+        assertEquals(on, KitGlyph.MIC.shape.rows(true), "mic, filled")
+    }
+
+    @Test
+    fun `the paperclip, the page and the x are the attachments sheet's rows, one form each`() {
+        val attach =
+            (
+                "................ ................ ..........##.... .........##.#... " +
+                    "........#....#.. .......#.....#.. ......#..###.... .....#..##.#.... " +
+                    "....#..##.##.... ...#..##.##..... ..##.##.##...... ..#....##....... " +
+                    "..#...##........ ...####......... ................ ................"
+            ).split(" ")
+        val close =
+            (
+                "........... ........... ..#.....#.. ...#...#... ....#.#.... .....#..... " +
+                    "....#.#.... ...#...#... ..#.....#.. ........... ..........."
+            ).split(" ")
+        assertEquals(attach, KitGlyph.ATTACH.shape.rows(false), "attach")
+        assertEquals(close, KitGlyph.CLOSE.shape.rows(false), "close")
+        assertEquals(16, KitGlyph.FILE.shape.n)
+        listOf(KitGlyph.ATTACH, KitGlyph.FILE, KitGlyph.CLOSE).forEach {
+            assertEquals(it.shape.rows(false), it.shape.rows(true), "${it.name}: no filled form of its own")
+        }
+    }
+
+    @Test
+    fun `expand and collapse are the two diagonal arrow pairs of spec section 7, 16 cells, 24 dp`() {
+        val expand =
+            (
+                "................ ................ ........######.. ............##.. " +
+                    "...........#.#.. ..........#..#.. .........#...#.. ........#....#.. " +
+                    "..#....#........ ..#...#......... ..#..#.......... ..#.#........... " +
+                    "..##............ ..######........ ................ ................"
+            ).split(" ")
+        val collapse =
+            (
+                "................ ................ ........#....#.. ........#...#... " +
+                    "........#..#.... ........#.#..... ........##...... ........######.. " +
+                    "..######........ ......##........ .....#.#........ ....#..#........ " +
+                    "...#...#........ ..#....#........ ................ ................"
+            ).split(" ")
+        assertEquals(expand, KitGlyph.EXPAND.shape.rows(false), "expand")
+        assertEquals(collapse, KitGlyph.COLLAPSE.shape.rows(false), "collapse")
+        listOf(KitGlyph.EXPAND, KitGlyph.COLLAPSE).forEach {
+            assertEquals(16, it.shape.n, it.name)
+            assertEquals(24, it.shape.boxDp, "${it.name}: the 24 dp box")
+            assertEquals(it.shape.rows(false), it.shape.rows(true), "${it.name}: no filled form of its own")
+            assertEquals(false, it.mirrors, "${it.name}: diagonal, not a direction of reading")
+        }
+    }
 }

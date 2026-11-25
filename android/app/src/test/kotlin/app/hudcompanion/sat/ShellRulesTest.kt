@@ -104,7 +104,15 @@ class ShellRulesTest {
         // SET-1: + BackgroundPage.kt, DisplayPage.kt, NumberChoice.kt, SettingsRows.kt, WeatherUnitsPage.kt
         // POS-TILT: + HeadUpPage.kt (the HeadUp display page, opened from the Display page)
         // AGENT-PICKER: + AgentPickerSheet.kt
-        assertEquals(39, files.size, "the shell files moved: ${files.keys}")
+        // RC-3b: + RepliesRow.kt, RepliesSheet.kt
+        // MD-2: + ChatMarkdown.kt
+        // ATT-5: + AssistantFiles.kt, AssistantFileChips.kt (the composer's attach glyph and pending file chips)
+        // COMPOSER-EXPAND: + AssistantEditor.kt, ComposerLimits.kt (the full-screen message editor and its two limits)
+        // FILES-FROM-AGENT-2: + AssistantAgentFiles.kt (the agent's file card row and its three-dots menu)
+        // FILES-FROM-AGENT-3: + AssistantSave.kt, AssistantFileMenu.kt (the Save flow and the file card menu moved out)
+        // FILES-FROM-AGENT-4: + AssistantPreview.kt, AssistantPreviewContent.kt, AssistantPreviewRules.kt,
+        // AssistantPdfPages.kt, AssistantPdfColumn.kt (the in-app full-screen preview of a file)
+        assertEquals(54, files.size, "the shell files moved: ${files.keys}")
         assertEquals(emptyMap<String, String>(), files.filterValues { serviceUse.containsMatchIn(it) })
         val planted = files.getValue("ShellActivity.kt").plant("        nav.back()\n", "        stopService(x)\n")
         assertTrue(serviceUse.containsMatchIn(planted), "planted negative passed")

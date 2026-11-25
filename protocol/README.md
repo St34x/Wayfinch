@@ -14,8 +14,11 @@ frames against this schema; golden fixtures live in `fixtures/` (T1.03).
 - `fixtures/` — golden frames (`valid/`, `invalid/`, `codec-valid/`, `codec-invalid/`, `raw-invalid/`: text that is
   not JSON or repeats a key) and `lexical.json` (bare values, control characters, escapes, whitespace) both stacks
   test against.
+- `files-upload-answer.schema.json` — the JSON answer of the HTTP `POST /files/` upload (level 4); it reuses the
+  envelope's `$defs` (`ulid`, `fileSize`, `fileKind`, `mediaType`, `timestamp`); fixtures in `http-fixtures/valid/` and `http-fixtures/invalid/`.
 - This document: the field, message-type, close-code and error-code tables below, the delivery rule, the HTTP
-  `/enroll` request and answers (the one call outside the WebSocket), and the
+  `/enroll` request and answers (the one call outside the WebSocket before enrolment), the HTTP `/files/` requests
+  and answers (attachments), and the
   limits table (UTF-8 byte limits per field) in *Limits and validation notes*. Tests and `tools/codegen/` parse the
   message-type and limits tables, so their row format is part of the API.
 
@@ -49,7 +52,7 @@ frames against this schema; golden fixtures live in `fixtures/` (T1.03).
 | `id` | yes | ULID, unique per sender. D→S frames are processed at most once (dedupe by `id` within 10 min). |
 | `type` | yes | one of the types below; selects the `body` sub-schema. |
 | `ts` | yes | RFC 3339 date-time with offset (`Z` or ±hh:mm ≤ ±14:00), e.g. `2026-10-03T18:00:00Z`; field ranges are checked (see Limits). |
-| `seq` | S→D | per-device monotonic integer 1…2^53−1, acked by the device. **Required** on S→D-only types except `welcome`, `agent.status` and `voice.token`; **forbidden** on D→S-only types, on `ping`/`pong`, on `welcome`, on `agent.status` and on `voice.token`; **optional** on `error` only, except the provider-failure codes (rules in Delivery). |
+| `seq` | S→D | per-device monotonic integer 1…2^53−1, acked by the device. **Required** on S→D-only types except `welcome`, `agent.status`, `reply.channel`, `voice.token` and the `weather.*` answers; **forbidden** on D→S-only types, on `ping`/`pong`, on `welcome`, on `agent.status`, on `reply.channel`, on `voice.token` and on the `weather.*` answers; **optional** on `error` only, except the provider-failure codes (rules in Delivery). |
 | `corr` | no | ULID of the frame this one answers. |
 | `lane` | no | lane name, pattern `^[a-z][a-z0-9_-]{0,31}$`. A pattern, not a list: which lanes exist is server config (examples here use `assistant` and `work`). |
 | `body` | yes | type-specific object; every body schema has `additionalProperties: false` and bounds on every field. |
@@ -62,12 +65,12 @@ No other top-level field is allowed. Field names in the design marked `?` are op
 
 | type | dir | body (required, `?` = optional) |
 |---|---|---|
-| `hello` | D→S | `appVersion`, `protocol` (the highest protocol level the device reads, 1–255: `1` = envelope v1, `2` = v1 plus the optional agent names, see below; the envelope `v` stays `1`), `lastAckedSeq`, `manifestHash`, `glasses{model, fw}` |
-| `welcome` | S→D | `deviceId`, `serverTime`, `lanes[]` (≤32), `limits{maxFrame, maxAudioSec}`, `resumeFrom` (the `seq` of the first frame the server replays on this connection; no `seq` on the `welcome` itself), `agents[]?{lane, profile, name?, about?}` (≤32, unique; the Hermes profile each lane is routed to and the lane's optional display name and description, see below) |
+| `hello` | D→S | `appVersion`, `protocol` (the highest protocol level the device reads, 1–255: `1` = envelope v1, `2` = v1 plus the optional agent names, see below, `3` = level 2 plus the reply-channel frames `reply.channel` / `reply.channel.set`, `4` = level 3 plus the attachment fields `welcome.limits.maxUpload`, `msg.in.attachments` and `msg.out.file`, see "Attachments" below, `5` = level 4 plus the reply fields `welcome.limits.maxQuoteChars` and `msg.in.replyTo`, see "Reply to a message" below; the envelope `v` stays `1`), `lastAckedSeq`, `manifestHash`, `glasses{model, fw}` |
+| `welcome` | S→D | `deviceId`, `serverTime`, `lanes[]` (≤32), `limits{maxFrame, maxAudioSec, maxUpload?, maxQuoteChars?}` (`maxUpload`: level 4, bytes 0…2^53−1, the largest file `POST /files/` takes, `0` = no cap of the server's own, absent = attachments off; `maxQuoteChars`: level 5, 0–2048, the characters of a quoted text the server keeps, `0` = no cut of the server's own, absent = the server does not read `msg.in.replyTo`), `resumeFrom` (the `seq` of the first frame the server replays on this connection; no `seq` on the `welcome` itself), `agents[]?{lane, profile, name?, about?}` (≤32, unique; the Hermes profile each lane is routed to and the lane's optional display name and description, see below) |
 | `ping` | both | `{}` (every 25 s) |
 | `pong` | both | `{}` |
 | `ack` | D→S | `upToSeq` |
-| `msg.in` | D→S | `text` (1–2048 B per frame; a text of any length: a longer one goes as parts, see "Whole `msg.in` texts" below), `part?`, `partOf?`, `final?` (the part fields, only on a multi-part text), `origin` `ptt`\|`wake`\|`typed` (`typed` reserved; `ptt` = any gesture that started the capture, long press or tap, so there is no `tap` value), `langHint?`, `stt?{sessionId, provider, audioMs}` (the streamed capture's metadata: `sessionId` ULID of the `voice.session`, `provider` `soniox`, `audioMs` 0–60000; absent for typed text and the clip fallback; the phone's claim, for logs only: the usage caps count the minted `sessionCapS`, never `audioMs`; the server writes it to one audit line only, T1.165b) |
+| `msg.in` | D→S | `text` (1–2048 B per frame, empty only when `attachments` is present; a text of any length: a longer one goes as parts, see "Whole `msg.in` texts" below), `attachments?[]` (level 4: 1–32 unique items `{fileId}`, each a ULID from a `POST /files/` answer, see "Attachments" below), `replyTo?{id, author, kind, text?, file?{name, size}}` (level 5: the message this one replies to; `id` ULID, `author` `user`\|`agent`, `kind` `text` (with `text`, 1–2048 B) \| `file` (with `file`: `name` 1–255 B as `msg.out.file.name`, `size` bytes); only on the frame that completes the text, never on a part with `final` false; see "Reply to a message" below), `part?`, `partOf?`, `final?` (the part fields, only on a multi-part text), `origin` `ptt`\|`wake`\|`typed` (`typed` reserved; `ptt` = any gesture that started the capture, long press or tap, so there is no `tap` value), `langHint?`, `stt?{sessionId, provider, audioMs}` (the streamed capture's metadata: `sessionId` ULID of the `voice.session`, `provider` `soniox`, `audioMs` 0–60000; absent for typed text and the clip fallback; the phone's claim, for logs only: the usage caps count the minted `sessionCapS`, never `audioMs`; the server writes it to one audit line only, T1.165b) |
 | `audio.start` | D→S | `clipId`, `mime` = `audio/ogg;codecs=opus` |
 | `audio.chunk` | D→S | `clipId`, `chunk` (standard base64 with padding, ≤31744 chars = 23808 audio bytes) |
 | `audio.end` | D→S | `clipId`, `durationMs` (0–30000) |
@@ -76,7 +79,7 @@ No other top-level field is allowed. Field names in the design marked `?` are op
 | `weather.request` | D→S | `lat` (number −90…90), `lon` (number −180…180), both rounded to 2 decimals by the phone. Asks for the current weather; the answer is one `weather.current` or `weather.unavailable` with `corr` = the request's `id` (see "Weather" below) |
 | `weather.current` | S→D | `temp_c` (number −100…100, 1 decimal), `wmo_code` (integer 0–99), `is_day` (bool), `min_c?`, `max_c?` (number −100…100, 1 decimal; absent = unknown), `fetched_at` (timestamp, UTC). Ephemeral: no `seq`, never outboxed (Delivery) |
 | `weather.unavailable` | S→D | `reason` `upstream`\|`invalid`\|`disabled`\|`rate`. Ephemeral: no `seq`, never outboxed (Delivery) |
-| `msg.out` | S→D | `kind` `answer`\|`ack`\|`push`\|`delta`\|`heard`\|`notice`, `text` (≤2048 B; ≤512 B with `longRef`), `chatId` (`glasses:<lane>`), `final`, `notice?{kind, ref?}` (required when `kind` = `notice`, forbidden otherwise), `longRef?{id, channel, profile, status, fullText? ≤4096 B, truncated?}` — `channel` is a platform name (`glasses.long_answers.platform`, default `telegram`), `profile` a Hermes profile name; `agent?` (a Hermes profile name, `^[a-z0-9][a-z0-9_-]{0,63}$`: the profile the lane of `chatId` is routed to, see below) |
+| `msg.out` | S→D | `kind` `answer`\|`ack`\|`push`\|`delta`\|`heard`\|`notice`, `text` (≤2048 B; ≤512 B with `longRef`), `chatId` (`glasses:<lane>`), `final`, `notice?{kind, ref?}` (required when `kind` = `notice`, forbidden otherwise), `longRef?{id, channel, profile, status, fullText? ≤4096 B, truncated?}` — `channel` is a platform name (`glasses.long_answers.platform`, default `telegram`), `profile` a Hermes profile name; `agent?` (a Hermes profile name, `^[a-z0-9][a-z0-9_-]{0,63}$`: the profile the lane of `chatId` is routed to, see below), `file?{fileId, name, size, mime, kind, expiresAt}` (level 4: a file from the agent; `name` 1–255 B, one line, no `/`, `\`, control or bidi character; `mime` `type/subtype` ≤255; `kind` `image`\|`video`\|`audio`\|`document`; see "Attachments" below) |
 | `long.status` | S→D | `id`, `status` `sent`\|`retrying`\|`failed` |
 | `approval.request` | S→D | `approvalId`, `source` `hermes` (required; no other value: root-side, notify-only and phone-skill items never travel as this frame), `summary` (≤300 B), `detail?` (≤4000 B), `choices` ⊆ {`once`,`deny`} (1–2, unique) and **always containing `deny`** (`["deny"]` or `["deny","once"]`), `expiresAt`; allowlisted metadata, each optional: `profile?` (`^[a-z][a-z0-9_-]{0,31}$`), `tool?` (`^[A-Za-z][A-Za-z0-9_.-]{0,63}$`), `forText?` (≤200 B; the user's own `msg.in` text, absent when there is none), `requestedAt?` (timestamp), `cwd?` (≤512 B; phone only). No other field. The server sends `detail` only when `summary` had to be cut: the whole command (line breaks kept) when it fits 4000 B; a command over 4000 B is deny-only (`choices` `["deny"]`, `detail` its cut start). `profile` is the Hermes profile of the asking session, sent only when it matches the pattern, is served by this gateway and is not `root_side`, `rule_of_two`, `notify`, `hermes` or `system` |
 | `approval.response` | D→S | `approvalId`, `choice` `once`\|`deny`, `via` `glasses`\|`phone`. The server accepts only `via` `phone`: any other `via` resolves nothing and the card stays |
@@ -85,6 +88,8 @@ No other top-level field is allowed. Field names in the design marked `?` are op
 | `card.state` | S→D | exactly one of `approvalId` / `clarifyId`, `state` (see below) |
 | `hud.state` | S→D | `hermes` `up`\|`degraded`, `pendingApprovals`, `unreadPushes`, `longChannel?` (platform name, or `none` when no long-answer channel is configured) |
 | `agent.status` | S→D | `chatId` (`glasses:<lane>`), `state` `thinking`\|`tool`\|`approval`\|`queued`\|`streaming`\|`idle`, `step?{n, of}` (1–99 each, `n` ≤ `of`). Ephemeral: no `seq`, never outboxed (Delivery); no free string field |
+| `reply.channel` | S→D | Level 3. `current` (a platform name: `glasses` = the app, else one of `channels[].platform`), `channels[]` (0–16, unique, `{platform, label}`; `label` 1–64 characters, one line, no control or bidi character; `glasses` never listed). Where agent answers go, see "Reply channel" below. Ephemeral: no `seq`, never outboxed (Delivery) |
+| `reply.channel.set` | D→S | Level 3. `platform` only (a platform name: `glasses` or one of the last `reply.channel.channels`); no other field. Refused when not offered now: `error` `reply_channel_unavailable` with `corr` |
 | `skill.manifest` | D→S | `manifestVersion`, `skills[]` (≤256 objects; entries validated by `skill-manifest.schema.json`, separate task) |
 | `skill.call` | S→D | `callId`, `skill` (`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`), `args{}`, `mode` `read`\|`act`, `deadlineMs` (1–600000) |
 | `skill.result` | D→S | `callId`, `status` `ok`\|`denied`\|`expired`\|`invalid`\|`error`\|`unavailable`, `output?{}`, `error?` (≤500 B) |
@@ -183,8 +188,8 @@ its speech stream to the provider (T1.447) is planned. Rules of the pair, bindin
   these regions needs no new APK; a fifth region needs a new APK, because the closed list is the security boundary.
   Moving that declaration into the talking module's `networkHosts` is planned (T1.166).
   The phone's speech socket follows no redirect: a 3xx answer to the upgrade ends that stream, so audio and the start
-  message never go to a host the redirect names. A refused upgrade (HTTP 400-499) fails the turn (PROMPT 7) and asks
-  no new key.
+  message never go to a host the redirect names. A refused upgrade (any HTTP status 300-599: a redirect, a 4xx or a
+  5xx) fails the turn (PROMPT 7; a phone dictation shows `Speech service refused the connection`) and asks no new key.
 - **`origin`.** `ptt` stays the value for any gesture that started a capture (the glasses long press, a tap, a phone
   button): there is no `tap` value, and `msg.in.origin` is unchanged. `wake` is the wake word. Whether a capture is a
   follow-up inside a talk session is `voice.session.followUp`, not a third origin.
@@ -215,6 +220,96 @@ provider never sees the phone's address and no key or provider host lives in the
   error text holds them. The data is Open-Meteo's (CC BY 4.0): the phone shows "Weather data by Open-Meteo.com" where
   it shows the weather.
 
+**Reply channel** (protocol level 3; spec of the feature: where agent answers and hand-off results go). The server
+keeps ONE operator-wide choice of where agent answers go: `glasses` (the app, always offered, the default) or one
+platform the server offers now (a Hermes messaging platform that is enabled and configured and has a home channel for
+the default profile; derived on the server at each read, never a list in the app). Rules of the two frames:
+
+- `reply.channel{current, channels[]}` (S→D) tells the phone the choice in effect and the channels it may pick, by
+  platform name and a display `label` only (1–64 characters, one line: no control character U+0000–U+001F,
+  U+007F–U+009F, no line or paragraph separator, no bidi character U+061C, U+200E, U+200F, U+202A–U+202E,
+  U+2066–U+2069; at most 16 items, unique; `glasses` is never an item). It carries no chat id, user id, home channel,
+  profile or token. The server sends it right after `welcome` and after every accepted change, to every connected device
+  whose `hello.protocol` is `3` or more; a level-1/2 device never gets it (it would refuse the unknown type). Ephemeral
+  like `agent.status`: no `seq`, never outboxed, never replayed; a device that was offline gets the current state at its
+  next `welcome`.
+- `reply.channel.set{platform}` (D→S, level 3) is the phone's pick: `platform` only (`additionalProperties: false`, the
+  platform pattern `^[a-z][a-z0-9_-]{0,31}$`), so a pick can never name a chat, user, address or profile; an extra field
+  or a value off the pattern (`Telegram`, `glasses ` with a space) is `invalid_frame` and changes nothing. A pick that is
+  `glasses` or offered now is stored, then `reply.channel` goes to every connected level-3 device. Otherwise the server
+  answers `error` `reply_channel_unavailable` (connection-scoped, no `seq`, `corr` = the `reply.channel.set` frame's
+  `id`), keeps the choice unchanged and sends that device a `reply.channel` with the unchanged state.
+- `msg.out.longRef` (level 1, unchanged) is the pointer the server puts on the app's one-line note when an answer went
+  to another channel.
+
+Status: the two frames, the generated types and both codecs (the seq rules and the label's bidi rule) are built; the
+server side (the offered list, the stored choice, the sends) and the phone side (the Settings row) are planned (rows
+of the reply-channel spec).
+
+**Attachments** (protocol level 4). Any file goes from the phone's chat to the agent and back; the BYTES never travel
+on the WebSocket: they go over HTTP `/files/` (below), and the frames carry only ids and display metadata. Three
+fields, all optional, so a frame without them is valid at every level:
+
+- `welcome.limits.maxUpload` (integer bytes, 0…2^53−1): the largest file `POST /files/` takes (the server's setting
+  `attachments.max_upload_bytes`); `0` = no cap of the server's own (the edge's body cap still applies); absent =
+  attachments are off. The phone refuses a pick over it before any upload.
+- `msg.in.attachments[]` (1–32 items, unique, each exactly `{fileId}`, a ULID from a `201` answer of `POST /files/`):
+  the files sent with this text; `text` may then be empty (without `attachments` it needs at least 1 character, as
+  before). The server checks each `fileId` belongs to the sending device, is unused and not expired; otherwise it
+  answers `error` `attachment_unknown` (connection-scoped, no `seq`, `corr` = the `msg.in` id) and hands nothing on.
+- `msg.out.file{fileId, name, size, mime, kind, expiresAt}` (server-written): a file from the agent; `text` is its
+  caption or the server's one-line `File: <name>`. `name` is the server-sanitised display name (1–255 UTF-8 bytes,
+  one line: no `/`, no `\`, no control character U+0000–U+001F, U+007F–U+009F, no line or paragraph separator, no
+  bidi character U+061C, U+200E, U+200F, U+202A–U+202E, U+2066–U+2069); `size` bytes 0…2^53−1; `mime` `type/subtype`
+  without parameters (≤255 characters, `$defs/mediaType`), a label and the viewer intent's type only, never
+  trusted; `kind` `image`\|`video`\|`audio`\|`document` (`$defs/fileKind`, set by the server from the bytes, never the
+  phone's word); `expiresAt` when the server deletes it. The phone fetches it with `GET /files/<fileId>` from its
+  configured server: a frame never carries a URL or host, and the file is stored and opened by `fileId`, never by
+  `name`.
+
+Compatibility: a phone below level 4 refuses an unknown body key (`invalid_frame`), so the server sends
+`maxUpload` and `file` only to a device whose `hello.protocol` is `4` or more; a lower device gets no `maxUpload` and,
+for a file from the agent, the `msg.out` `text` line without `file`. A `msg.in` with `attachments` from a device whose
+`hello.protocol` is below 4 is the server's to refuse. Status: the fields, the generated types, both codecs (the
+patterns of `name`, `mime` and `fileId`, the 32-item bound and the 255-byte limit of `name`) and the fixtures are
+built; on the server the level gating of `maxUpload` (`server_session.max_upload`) and of `file` (a lower device
+gets the answer without `file`, live and on replay: `hermes-plugin/glasses/lane_agents.py`) is built; the rest of the
+server side and the phone side are rows ATT-4 and ATT-5 of the attachments spec.
+
+**Reply to a message** (protocol level 5). The operator quotes one message of the chat (his own or the agent's) in
+his reply; the agent then sees Hermes' own reply context, as for a Telegram reply. Two fields, both optional, so a
+frame without them is valid at every level:
+
+- `welcome.limits.maxQuoteChars` (integer 0–2048, server-written): the server reads `msg.in.replyTo` and keeps at
+  most this many characters (code points) of its quoted text (the server's setting `reply.quote_max_chars`, default
+  500); `0` = no cut of the server's own (the 2048-byte bound below still applies); absent = the server does not read
+  `replyTo` (an older plugin, or a device below level 5). The phone sends `replyTo` only while it is present and cuts
+  the quote to it; without it the phone puts the quote into `text` itself (its fallback).
+- `msg.in.replyTo{id, author, kind, text?, file?{name, size}}`: `id` = the ULID of the quoted message as the phone
+  stored it (the envelope `id` of its `msg.in` part 0, or of the first `msg.out` frame of an answer; a phone-made
+  ULID for a message that never had one); `author` `user` (the operator's own message) \| `agent` (the agent of this
+  chat); `kind` `text` carries `text` (1–2048 UTF-8 bytes, the quoted text as the phone holds it, cut on a code-point
+  boundary) and no `file`; `kind` `file` carries `file{name, size}` (the rule of `msg.out.file.name`, `size` bytes)
+  and no `text`. No other key (`additionalProperties: false` on both objects). It rides only on the frame that
+  completes the text: a one-frame text, or the last part of a multi-part text (`final` true); a part with `final`
+  false that carries it is `invalid_frame`.
+
+What the server does with it (built, `hermes-plugin/glasses/reply_quote.py`, `adapter_router.py`): for a device whose
+last `hello.protocol` is 5 or more, the Hermes `MessageEvent` of the message gets `reply_to_message_id` = `id`,
+`reply_to_text` = the quoted text with control characters removed (U+0000–U+001F except tab and line feed, U+007F–U+009F)
+and cut to `reply.quote_max_chars` code points (a cut text ends with `…`), or `File: <name> (<size> bytes)` for a
+file, and `reply_to_is_own_message` = (`author` is `agent`). Hermes then writes `[Replying to: "<text>"]` (for
+`agent`: `[Replying to your previous message: "<text>"]`) above the operator's text for the agent. Nothing else reads
+it: the server never routes, authorises, looks up or stores anything by `id` or `author` (the event's `user_id` stays
+the authenticated device, the lane comes from the envelope as before), never renders or runs `text` (Markdown or HTML
+in it stay literal characters for the agent) and logs the `id` only, never the text. A device below level 5 that
+sends `replyTo` anyway: the field is ignored and the message goes on without reply context (one log line with the
+`id`); it is not refused, because the operator's own text must not be lost for a quote, and there is no error code
+the phone needs to learn. A quote that is empty once cleaned gives no reply context. Compatibility: a phone below
+level 5 refuses an unknown body key, so `maxQuoteChars` goes only to a device whose `hello.protocol` is 5 or more; a
+server below level 5 refuses a `msg.in` with `replyTo` (`invalid_frame`), which is why the phone waits for
+`maxQuoteChars`. The phone side (the swipe, the quote bar, sending `replyTo`) is planned (row REPLY-PHONE).
+
 `meeting.audio` belongs to an earlier meeting design in which the server relayed the audio; in the planned meeting
 mode the phone streams to the provider directly and sends transcripts, and that frame is to be replaced.
 
@@ -234,7 +329,7 @@ for an approval card.
 
 One rule, used by the field table above and by both codecs:
 
-- **S→D-only types** (except `welcome`, `agent.status` and `voice.token`) always carry `seq` and stay in the server outbox until acked (`ack.upToSeq`; TTL 24 h, max 500
+- **S→D-only types** (except `welcome`, `agent.status`, `reply.channel`, `voice.token` and the `weather.*` answers) always carry `seq` and stay in the server outbox until acked (`ack.upToSeq`; TTL 24 h, max 500
   per device; overflow drops the oldest unpinned frames, `push` first, and stores `error` `outbox_overflow`; pending
   approval and clarify cards are exempt from TTL and eviction; built, T1.09b).
 - **`ping` / `pong`** (keepalive, both directions) never carry `seq` and are never outboxed. The schema rejects `seq`
@@ -266,6 +361,10 @@ One rule, used by the field table above and by both codecs:
   connection-scoped: the server's `encode` refuses a `seq` on it and it is never outboxed.
 - **`weather.current` / `weather.unavailable`** (S→D only) are live answers to one `weather.request`: no `seq`, never
   stored in the outbox, never replayed; the schema rejects `seq` on them and the server's `encode` refuses it.
+- **`reply.channel`** (S→D only, level 3) is ephemeral like `agent.status`: no `seq`, never stored in the outbox, never
+  replayed; the schema rejects `seq` on it, the server's `encode` refuses it with `seq`, and the codec refuses a
+  `reply.channel` that arrives from the device. `reply.channel.set` is D→S only and, like every D→S frame, never has
+  `seq`.
 - **D→S frames** never carry `seq`; they are processed at most once (dedupe by `id` within 10 min). Built for `msg.in`
   (T1.08): in memory per device, at most 1024 ids, forgotten on a restart; a repeated `id` is dropped without an
   answer (a durable dedupe with a receipt is T1.168, planned).
@@ -283,6 +382,7 @@ rejects `seq` on any D→S frame, including `error`; the server's `encode` also 
 | `4401` | `unauthorized` | device token or client-certificate fingerprint missing/invalid, detected after the WebSocket upgrade. The phone handles it (no automatic reconnect, nothing wiped); the server does not send it today: it checks the credentials before the upgrade and answers `401` (below) |
 | `4403` | `revoked` | the device was revoked: sent at once to a connected device (transport aborted if the close handshake takes >500 ms) and to every reconnect attempt that reaches the upgrade. Built (T1.63a, `hermes-plugin/glasses/connections.py`, `revoke.py`): every close of a connection marked revoked is `4403`, whatever started it |
 | `4409` | `replaced` | a newer connection for the same device took over (one connection per device). The client must not reconnect automatically sooner than 60 s and shows "connected elsewhere"; an app instance that itself holds the newer connection just drops the old socket. Built (T1.07c, `hermes-plugin/glasses/connections.py`): the old connection is closed with this code (transport aborted if the close handshake takes >500 ms) and anything queued for it is dropped; frames sent from then on go only to the new connection |
+| `4410` | `reconnect` | the server asks the phone to reconnect now: the session's certificate was superseded or its granted lanes changed. Not a revocation: the phone wipes nothing, shows no banner and reconnects at once, outside its backoff (at most every other time unless the closed connection was up 60 s); the new `welcome` carries the current lanes and agents. Built for the lanes: with `lanes_live_refresh` on (the default) the server closes a session with this code, reason `lanes changed`, within about a second of a `devices.json` read that grants its device another lane set than the session was admitted with (`hermes-plugin/glasses/connections.py` `close_regranted`, fed by the `revoked_ids.py` poll; also right after the upgrade when the poll's current read already differs); a revoked device gets `4403` instead. The certificate case is not sent yet (planned) |
 | `1000` | `normal` | standard RFC 6455 normal close |
 | `1001` | `going_away` | standard RFC 6455: server shutdown / restart (built, T1.07c: every connection gets it on shutdown, also a device whose upgrade completes after shutdown began); also every connection while the plugin cannot read the signer's `devices.json` (missing, unreadable, malformed, wrongly owned, loose mode; built, T1.63c: the live sessions when the bad file is found, and every upgrade that completes until a valid file is read). Not a revocation: the phone wipes nothing and reconnects with its normal backoff; while the file stays bad the reconnect is answered `503` with `Retry-After` (the phone backs off and tries again, no re-enrol) |
 | `1008` | `policy_violation` | standard RFC 6455: the connection exceeded its inbound byte budget (128 KiB per second, burst 128 KiB, each frame charged at least 256 bytes, WebSocket protocol pings included); the frame is not decoded or dispatched. Also a frame the connection's send queue refuses (full or ending): the outbox keeps it and replays it after the reconnect (built, T1.09b). T1.09c will also use it for the hello and idle deadlines (planned, not built) |
@@ -318,7 +418,11 @@ them directly), so closing a connection discards what is queued and the writer t
 
 ## Error codes used so far
 
-`unsupported_version`, `outbox_overflow`, `lane_forbidden`, `lane_unrouted`, `parts_broken`, `provider_down` (meeting state).
+`unsupported_version`, `outbox_overflow`, `lane_forbidden`, `lane_unrouted`, `parts_broken`, `provider_down` (meeting state),
+`reply_channel_unavailable` (level 3: a `reply.channel.set` naming a platform the server does not offer now; connection-scoped,
+no `seq`, `corr` = the set frame's `id`; see "Reply channel"), `attachment_unknown` (level 4: a `msg.in` whose
+`attachments` name a `fileId` that is unknown, of another device, expired or already used; connection-scoped, no `seq`,
+`corr` = the `msg.in` id, nothing is handed on; see "Attachments").
 New codes must match `^[a-z][a-z0-9_]{0,63}$`.
 
 Provider failures (T1.351b, `hermes-plugin/glasses/provider_errors.py`) use a closed list, the schema's
@@ -366,7 +470,7 @@ listener yet). The checks run in the order of the module docstring; the first on
 | `frame_too_deep` | the raw nesting pre-scan, or an open field (`skill.call.args`, `skill.result.output`, a `skill.manifest.skills[]` item) nested deeper than 32 |
 | `invalid_text` | bytes that are not UTF-8; a string or key that is not Unicode scalar values (lone surrogate) |
 | `invalid_json` | not one JSON text; `NaN`/`Infinity`; a number literal too large for a finite float (`1e999`); a key repeated in one object |
-| `invalid_frame` | fails the envelope schema; Feb 29 of a common year; a non-integer spelling (`1.0`, `1e0`) in an integer field; `seq` on a D→S-only type, `ping`, `pong`, `welcome`, `agent.status`, `voice.token`, `weather.current` or `weather.unavailable`, and an S→D-only type (those five excepted) without `seq` (the schema refuses these first); a first frame that is not `hello`, and a second `hello` on one connection (session rules of `server_session.py`, the session stays up) |
+| `invalid_frame` | fails the envelope schema; Feb 29 of a common year; a non-integer spelling (`1.0`, `1e0`) in an integer field; `seq` on a D→S-only type, `ping`, `pong`, `welcome`, `agent.status`, `reply.channel`, `voice.token`, `weather.current` or `weather.unavailable`, and an S→D-only type (those six excepted) without `seq` (the schema refuses these first); a first frame that is not `hello`, and a second `hello` on one connection (session rules of `server_session.py`, the session stays up) |
 | `invalid_seq` | `seq` on a device-sent `error`, or on an S→D-only type sent by the device (the schema requires `seq` there, so only the direction rule can refuse it; a `welcome` has no `seq`, so the direction rule refuses the one without; the same for `agent.status` and `voice.token`) |
 | `field_too_long` | a string over its UTF-8 byte limit (limits table) |
 
@@ -387,9 +491,12 @@ rejects a string the byte rule accepts). Producers truncate on a code-point boun
 | field | max UTF-8 bytes |
 |---|---|
 | `msg.in.text` | 2048 |
+| `msg.in.replyTo.text` | 2048 |
+| `msg.in.replyTo.file.name` | 255 |
 | `msg.out.text` | 2048 |
 | `msg.out.text` with `longRef` | 512 |
 | `msg.out.longRef.fullText` | 4096 |
+| `msg.out.file.name` | 255 |
 | `approval.request.summary` | 300 |
 | `approval.request.detail` | 4000 |
 | `approval.request.forText` | 200 |
@@ -412,7 +519,8 @@ in patterned fields (ids, lanes, base64) is not escaped. Exception: the open obj
 their size is bounded by the frame cap and their nesting depth by the codec (max depth 32). Second exception: a
 `welcome` with 32 agents whose `name` and `about` are all at their limit of astral characters is 77 KB when every
 character is escaped; as the server sends it (raw UTF-8, at most 4 bytes per character) it stays under half the cap,
-and the size tests count these two fields that way.
+and the size tests count these two fields that way. The same holds for the `label` of `reply.channel.channels[]`
+(16 labels of 64 characters; about 13 KB even when every character is escaped, under the cap either way).
 
 Other rules:
 
@@ -445,7 +553,10 @@ Other rules:
   still accepts are listed by rule in the Kotlin tests, and a test fails when one starts or stops being refused):
   lane pattern, id pattern, base64 pattern, timestamp pattern, provider field pattern (the `voice.token` endpoint,
   token and model), approval profile pattern, agent profile pattern (`msg.out.agent`), agent label pattern
-  (`welcome.agents[].name` / `.about`), one-value enum (`approval.request.source`), contains deny (an
+  (`welcome.agents[].name` / `.about`), channel label pattern (`reply.channel.channels[].label`), platform pattern
+  (`reply.channel.set.platform`, `reply.channel.current` and `.channels[].platform`), file name pattern
+  (`msg.out.file.name`, `msg.in.replyTo.file.name`), media type pattern (`msg.out.file.mime`), item count (the `minItems`, `maxItems` and
+  `uniqueItems` of an array, e.g. `reply.channel.channels`, `msg.in.attachments`), one-value enum (`approval.request.source`), contains deny (an
   `approval.request.choices` without `deny`), bidi control characters, string length, conditional keywords, seq
   direction, number range (the `minimum` / `maximum` of the `weather.*` numbers), UTF-8 byte limit,
   calendar of ts, lone surrogate, depth 32 of an open field, and the frame
@@ -456,16 +567,17 @@ Other rules:
   (`audio.start.mime`, `meeting.audio.mime`, `meeting.start.mic`, `clarify.response.dismiss` = true,
   `voice.token.grant.provider` and `msg.in.stt.provider` = `soniox`; the one-value enum `approval.request.source` =
   `hermes`), `maxItems`
-  (`welcome.lanes` 32, `welcome.agents` 32, `approval.request.choices` 2, `clarify.request.choices` 4, `skill.manifest.skills` 256,
+  (`welcome.lanes` 32, `welcome.agents` 32, `reply.channel.channels` 16, `msg.in.attachments` 32, `approval.request.choices` 2, `clarify.request.choices` 4, `skill.manifest.skills` 256,
   `meeting.start.langHints` 8, `meeting.start.prepTerms` 50, `voice.token.grant.config.languageHints` 8), `maxProperties` (`skill.call.args` 64,
   `skill.result.output` 256, each `skill.manifest.skills[]` item 64), bidi controls and the card, `longRef`,
-  `voice.token` (exactly one of `grant` and `refused`) and `approval.request.choices` (`contains: deny`)
+  `voice.token` (exactly one of `grant` and `refused`), `approval.request.choices` (`contains: deny`) and `msg.in`
+  (an empty `text` only with `attachments`; `attachments` non-empty and unique; `replyTo` with a non-empty `text` for `kind` `text`, a `file` for `kind` `file`, never on a part with `final` false)
   keywords (`invalid_frame`), `seq` direction, the `minimum` / `maximum` of the `weather.*` numbers (`invalid_frame`),
   depth 32, the UTF-8 byte limits (`field_too_long`) and Feb 29. A
   repeated key is `invalid_frame` there (the generated decoder does not say which rule it broke), and the phone
   sends no `error` frame for a refused server frame, so the code is only logged. Not checked on the phone, which
-  accepts these frames and the server refuses them: `minLength` of the strings no pattern bounds from below (e.g. an
-  empty `msg.in.text`, `hello.appVersion`, `clarify.response.answer` or `audio.chunk.chunk`; 16 fields in all, counted
+  accepts these frames and the server refuses them: `minLength` of the strings no pattern bounds from below (e.g.
+  `hello.appVersion`, `clarify.response.answer` or `audio.chunk.chunk`; 15 fields in all, `msg.in.replyTo.text` aside, which the frame codec checks, counted
   from the schema; the corpus has no empty-string case for one of them, `skill.result.error`, a known gap), `minItems`
   (none left on its own: an empty `approval.request.choices` fails the `deny` rule above), `uniqueItems` (`welcome.lanes`, `welcome.agents`, `approval.request.choices`,
   `meeting.start.langHints`, `voice.token.grant.config.languageHints`) and the keywords that tie the fields of `msg.out` `notice`, `meeting.control`,
@@ -527,6 +639,57 @@ When the plugin shuts down it stops taking new connections and gives an open `/e
 120 s) to finish; a request still open after that is closed without an answer (retry later). A request that had not
 reached the signer yet makes no signer call then; one that had may still complete at the signer, and its answer is
 lost.
+
+## HTTP `/files/`
+
+Level 4 (see "Attachments"). The bytes of an attachment travel over HTTP beside the WebSocket, on the same edge
+location pattern and the same plugin socket, never as frames: one request per file, the body is the raw file, no
+encoding. Both requests authenticate exactly as the `/ws` upgrade (the edge's verified client certificate in
+`X-Client-Cert` and `Authorization: Bearer <token>`; the same check, the same order and the same `401` / `403` / `503`
+bodies as the table under "WebSocket close codes"). Status: the plugin routes and store are built (row ATT-4); the
+phone's upload client is built in `:hermeslink` (`link/files/FileUpload.kt`: the link's own mTLS client and token,
+one file after the other, a `503` sent again after the larger of `Retry-After` and 2 s, a setting) and the phone says
+level 4 in `hello`; built, not yet tested on the device (JVM tests written, not run); the phone's file cards, Retry
+and download are planned (row ATT-5); the edge location: the host admin, `deploy/examples/attachments/` (root's lines,
+checked with `nginx -t`, applied with the plugin install). This
+section and the answer schema are the contract both rows build to.
+
+**Upload: `POST /files/`.**
+
+| part | rule |
+|---|---|
+| body | the raw file bytes; `Content-Length` when the phone knows the size, else chunked transfer |
+| `X-File-Name` | the original file name, UTF-8, percent-encoded, 1–255 bytes once decoded; display only (the server stores the file as its `fileId` and keeps the name, sanitised, as metadata) |
+| `Content-Type` | the phone's MIME for the file; display only, never trusted (the server sets `kind` from the bytes) |
+| `X-Upload-Id` | a ULID the phone makes per pick: a repeat after a success returns the same answer and stores nothing new |
+
+| status | meaning |
+|---|---|
+| `201` | stored; JSON body per `files-upload-answer.schema.json`: `{fileId, size, sha256, kind, mime, expiresAt}` (`fileId` ULID, `size` bytes, `sha256` 64 lower-case hex digits of the stored bytes, `kind` `image`\|`video`\|`audio`\|`document`, `mime` the MIME passed to the agent, `expiresAt` when the server deletes it); fixtures `http-fixtures/valid/`, `http-fixtures/invalid/` |
+| `400` | a header is missing or malformed (a name with nothing printable left once sanitised, a bad `X-Upload-Id`), or the body ended early (a `Content-Length` body stopped short, a chunked body with no last chunk, a reset; the edge cuts a chunked body past its cap this way): a failed upload, nothing is kept |
+| `401` / `403` / `503` | as the `/ws` upgrade (same check) |
+| `404` | attachments are off on the server (`attachments.enabled` false) |
+| `413` | `Content-Length`, or the bytes read, pass `attachments.max_upload_bytes` (the value of `welcome.limits.maxUpload`); nothing is kept. The edge answers its own `413` (example edge: JSON `{"error":"too_large"}`) for a body over its `client_max_body_size` |
+| `507` | the store's filesystem would fall below `attachments.min_free_bytes` of free space; nothing is kept |
+
+**Download: `GET /files/<fileId>`** (`fileId` from a `msg.out.file`; the phone builds the URL from its configured
+server, never from a frame).
+
+| status | meaning |
+|---|---|
+| `200` | the exact bytes, streamed; `Content-Type: application/octet-stream`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Content-Length` |
+| `401` / `403` / `503` | as the `/ws` upgrade (same check) |
+| `404` | an unknown id, or a file not sent to a lane of this device (never `403`, so the ids of other lanes are not confirmed); also when attachments are off |
+| `410` | the file has expired (after `expiresAt`) |
+
+The plugin never decodes, renders, unzips, runs or previews a file; `mime` is a label, never a branch in its code. A
+revoked device's transfer stops at the revoke, as `/ws` closes.
+
+Behind the example edge (`deploy/examples/attachments/nginx-files-location.conf.example`) the phone also meets the
+edge's own answers before the plugin: `444` (connection closed, no answer) for no, a revoked, an unknown or an expired
+client certificate and for any method but `GET` and `POST` (`HEAD` too; the plugin's `405` is only seen by a direct
+caller); a refusal of the edge's rate zone (30 requests a minute per client certificate, burst 10); `413` above its
+body cap (500 MiB, the plugin default `attachments.max_upload_bytes`).
 
 ## Tests
 

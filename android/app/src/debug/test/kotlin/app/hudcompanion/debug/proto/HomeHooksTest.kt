@@ -74,6 +74,7 @@ class HomeHooksTest {
         assertTrue("GlassesOwner.adapterMade = idleHook()" in process, "ProtoProcess sets no Home hook")
         assertTrue(".also { adapterMade?.invoke(it) }" in owner, "the glasses factory calls no hook")
         assertTrue(Regex("""IdleScreen\.events\(\s*object : ConversationEvents""").containsMatchIn(controller))
+        assertTrue("c.replyPage = { settings.get(SettingKeys.GLASSES_REPLY_PAGE) }" in process, "no page switch")
         assertTrue(
             File(androidRoot, "app/src/release").walkTopDown().none { it.isFile && "adapterMade" in it.readText() },
         )

@@ -12,6 +12,7 @@ import app.hudcompanion.conformance.DisplayRig
 import app.hudcompanion.conformance.Viewport
 import app.hudcompanion.shell.kit.Card
 import app.hudcompanion.shell.kit.KitStyle
+import app.hudcompanion.shell.kit.KitSwitch
 import app.hudcompanion.shell.kit.ListRow
 import app.hudcompanion.shell.kit.PageFrame
 import app.hudcompanion.shell.kit.RowContent
@@ -149,6 +150,20 @@ class KitStatesInstrumentedTest {
         assertFalse("a disabled switch row toggled", row.checked)
         assertEquals(0, changes)
         assertFalse("TalkBack is not told it is disabled", nodeOf(row).isEnabled)
+    }
+
+    @Test
+    fun aLockedBareSwitchIsAnnouncedAsDisabled() {
+        val (_, page) =
+            pages.show(Viewport.REFERENCE) { a, s ->
+                PageFrame(a, s, "Switch", null).also { it.addBlock(KitSwitch(a, s).also { sw -> sw.on = true }) }
+            }
+        val bare = page.all<KitSwitch>().single()
+        assertTrue("an unlocked bare switch is announced as enabled", nodeOf(bare).isEnabled)
+        pages.change { bare.locked = true }
+        val node = nodeOf(bare)
+        assertFalse("TalkBack is not told a locked bare switch is disabled", node.isEnabled)
+        assertTrue("a locked bare switch keeps its state", node.isChecked)
     }
 
     @Test

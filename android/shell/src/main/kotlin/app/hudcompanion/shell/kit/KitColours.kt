@@ -22,6 +22,12 @@ internal enum class Role(
     ON_ACCENT(Phone.ON_ACCENT, PhoneDark.ON_ACCENT),
     ICON_TINT(Phone.ICON_TINT, PhoneDark.ICON_TINT),
 
+    /** The chat composer's outline at rest (I-118): the field's edge colour, lower in contrast than [OUTLINE]. */
+    COMPOSER_OUTLINE(Phone.COMPOSER_OUTLINE, PhoneDark.COMPOSER_OUTLINE),
+
+    /** The chat composer's icons (I-118): the mic, attach, expand and Send, muted against [ICON_TINT]. */
+    COMPOSER_ICON(Phone.COMPOSER_ICON, PhoneDark.COMPOSER_ICON),
+
     /** The fan's zone (DS-FAN): the light theme's yellow `attention`, the dark theme's grey `surface_variant`. */
     FAN_ZONE(Phone.ATTENTION, PhoneDark.SURFACE_VARIANT),
 }

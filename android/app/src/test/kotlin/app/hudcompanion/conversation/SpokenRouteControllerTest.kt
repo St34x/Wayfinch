@@ -16,11 +16,14 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-/** T1.455: the conversation routes each reply by the voice agent's word: the turn's own, late (list only), typed. */
+/**
+ * T1.455: the conversation routes each reply by the voice agent's word: the turn's own, late (list only), typed or
+ * started by the agent (list only; drawn too only with the page switch `glasses.reply_page` on, as the rigs run).
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SpokenRouteControllerTest {
     @Test
-    fun `a late spoken answer is listed but never drawn, the turn's own is neither, a typed one is both`() =
+    fun `a late, a typed and an agent-started answer are listed but never drawn, the turn's own is neither`() =
         runTest {
             val drawn = mutableListOf<String>()
             val events =
@@ -44,11 +47,11 @@ class SpokenRouteControllerTest {
             val voice = ConversationVoice(MicLease()) { routes[it.corr] ?: SpokenRoute.NONE }
             val controller = ConversationController(store, scope, events, voice)
             controller.attach(link)
-            listOf("TURN" to "own", "LATE" to "late", null to "typed").forEach { (corr, text) ->
+            listOf("TURN" to "own", "LATE" to "late", "TYPED9" to "typed", null to "notice").forEach { (corr, text) ->
                 link.feed.trySend(LinkReply(corr, MsgOutBody(MsgOutKind.ANSWER, text, "chat", true)))
             }
-            assertEquals(listOf("typed"), drawn)
-            assertEquals(listOf("late", "typed"), store.value.entries.map { it.text })
+            assertEquals(emptyList<String>(), drawn, "the reply notification is their way to the glasses")
+            assertEquals(listOf("late", "typed", "notice"), store.value.entries.map { it.text })
             scope.cancel()
         }
 }

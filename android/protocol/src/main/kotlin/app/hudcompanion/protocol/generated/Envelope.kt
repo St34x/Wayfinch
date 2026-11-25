@@ -81,6 +81,10 @@ public typealias SttModel = String
 
 public typealias Base64Chunk = String
 
+public typealias MediaType = String
+
+public typealias FileSize = Long
+
 @Serializable
 public data class HelloGlasses(
     public val model: String,
@@ -108,6 +112,10 @@ public data class WelcomeLimits(
     public val maxFrame: Long,
     @WireInteger(minimum = 1, maximum = 30)
     public val maxAudioSec: Long,
+    @WireInteger(minimum = 0, maximum = 9007199254740991)
+    public val maxUpload: Long? = null,
+    @WireInteger(minimum = 0, maximum = 2048)
+    public val maxQuoteChars: Long? = null,
 )
 
 @Serializable
@@ -166,6 +174,27 @@ public data class MsgInStt(
 )
 
 @Serializable
+public data class MsgInAttachmentsItem(
+    public val fileId: Ulid,
+)
+
+@Serializable
+public data class MsgInReplyToFile(
+    public val name: String,
+    @WireInteger(minimum = 0, maximum = 9007199254740991)
+    public val size: FileSize,
+)
+
+@Serializable
+public data class MsgInReplyTo(
+    public val id: Ulid,
+    public val author: MsgInReplyToAuthor,
+    public val kind: MsgInReplyToKind,
+    public val text: String? = null,
+    public val file: MsgInReplyToFile? = null,
+)
+
+@Serializable
 @SerialName("msg.in")
 public data class MsgInBody(
     public val text: String,
@@ -176,6 +205,8 @@ public data class MsgInBody(
     @WireInteger(minimum = 0, maximum = 9007199254740991)
     public val part: Long? = null,
     public val partOf: Ulid? = null,
+    public val attachments: List<MsgInAttachmentsItem>? = null,
+    public val replyTo: MsgInReplyTo? = null,
 ) : Body {
     override val frameType: String
         get() = "msg.in"
@@ -320,6 +351,17 @@ public data class MsgOutLongRef(
 )
 
 @Serializable
+public data class MsgOutFile(
+    public val fileId: Ulid,
+    public val name: String,
+    @WireInteger(minimum = 0, maximum = 9007199254740991)
+    public val size: FileSize,
+    public val mime: MediaType,
+    public val kind: FileKind,
+    public val expiresAt: Timestamp,
+)
+
+@Serializable
 @SerialName("msg.out")
 public data class MsgOutBody(
     public val kind: MsgOutKind,
@@ -329,6 +371,7 @@ public data class MsgOutBody(
     public val notice: MsgOutNotice? = null,
     public val longRef: MsgOutLongRef? = null,
     public val agent: Profile? = null,
+    public val file: MsgOutFile? = null,
 ) : Body {
     override val frameType: String
         get() = "msg.out"
@@ -439,6 +482,31 @@ public data class AgentStatusBody(
 ) : Body {
     override val frameType: String
         get() = "agent.status"
+}
+
+@Serializable
+public data class ReplyChannelChannelsItem(
+    public val platform: Platform,
+    public val label: String,
+)
+
+@Serializable
+@SerialName("reply.channel")
+public data class ReplyChannelBody(
+    public val current: Platform,
+    public val channels: List<ReplyChannelChannelsItem>,
+) : Body {
+    override val frameType: String
+        get() = "reply.channel"
+}
+
+@Serializable
+@SerialName("reply.channel.set")
+public data class ReplyChannelSetBody(
+    public val platform: Platform,
+) : Body {
+    override val frameType: String
+        get() = "reply.channel.set"
 }
 
 @Serializable
@@ -584,6 +652,34 @@ public enum class HintLevel {
     MEDIUM,
     @SerialName("high")
     HIGH,
+}
+
+@Serializable
+public enum class FileKind {
+    @SerialName("image")
+    IMAGE,
+    @SerialName("video")
+    VIDEO,
+    @SerialName("audio")
+    AUDIO,
+    @SerialName("document")
+    DOCUMENT,
+}
+
+@Serializable
+public enum class MsgInReplyToAuthor {
+    @SerialName("user")
+    USER,
+    @SerialName("agent")
+    AGENT,
+}
+
+@Serializable
+public enum class MsgInReplyToKind {
+    @SerialName("text")
+    TEXT,
+    @SerialName("file")
+    FILE,
 }
 
 @Serializable
@@ -856,6 +952,8 @@ private val bodySerializers: Map<String, KSerializer<out Body>> = mapOf(
     "card.state" to CardStateBody.serializer(),
     "hud.state" to HudStateBody.serializer(),
     "agent.status" to AgentStatusBody.serializer(),
+    "reply.channel" to ReplyChannelBody.serializer(),
+    "reply.channel.set" to ReplyChannelSetBody.serializer(),
     "skill.manifest" to SkillManifestBody.serializer(),
     "skill.call" to SkillCallBody.serializer(),
     "skill.result" to SkillResultBody.serializer(),
@@ -1063,6 +1161,7 @@ public val deviceToServerTypes: Set<String> = setOf(
     "weather.request",
     "approval.response",
     "clarify.response",
+    "reply.channel.set",
     "skill.manifest",
     "skill.result",
     "meeting.start",
@@ -1085,6 +1184,7 @@ public val serverToDeviceTypes: Set<String> = setOf(
     "card.state",
     "hud.state",
     "agent.status",
+    "reply.channel",
     "skill.call",
     "skill.cancel",
     "meeting.state",

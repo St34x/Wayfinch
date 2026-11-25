@@ -1,0 +1,79 @@
+{
+  "v": 1,
+  "id": "01JABCDEFGHJKMNPQRSTVWXYZ0",
+  "type": "reply.channel",
+  "ts": "2026-10-03T18:00:00Z",
+  "body": {
+    "current": "glasses",
+    "channels": [
+      {
+        "platform": "platform00",
+        "label": "Platform 0"
+      },
+      {
+        "platform": "platform01",
+        "label": "Platform 1"
+      },
+      {
+        "platform": "platform02",
+        "label": "Platform 2"
+      },
+      {
+        "platform": "platform03",
+        "label": "Platform 3"
+      },
+      {
+        "platform": "platform04",
+        "label": "Platform 4"
+      },
+      {
+        "platform": "platform05",
+        "label": "Platform 5"
+      },
+      {
+        "platform": "platform06",
+        "label": "Platform 6"
+      },
+      {
+        "platform": "platform07",
+        "label": "Platform 7"
+      },
+      {
+        "platform": "platform08",
+        "label": "Platform 8"
+      },
+      {
+        "platform": "platform09",
+        "label": "Platform 9"
+      },
+      {
+        "platform": "platform10",
+        "label": "Platform 10"
+      },
+      {
+        "platform": "platform11",
+        "label": "Platform 11"
+      },
+      {
+        "platform": "platform12",
+        "label": "Platform 12"
+      },
+      {
+        "platform": "platform13",
+        "label": "Platform 13"
+      },
+      {
+        "platform": "platform14",
+        "label": "Platform 14"
+      },
+      {
+        "platform": "platform15",
+        "label": "Platform 15"
+      },
+      {
+        "platform": "platform16",
+        "label": "Platform 16"
+      }
+    ]
+  }
+}

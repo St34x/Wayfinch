@@ -69,6 +69,16 @@ internal sealed interface GlassesMirrorInput {
         override val atMs: Long,
     ) : Status
 
+    /**
+     * NOTIF-COUNT: the glasses' unread notification count (settings tag 19) of their settings report, sent by
+     * `GlassesControls.publish`. Unlike the other inputs, a null [count] is a report too: the port reports nothing
+     * known (before the first read of a link, after a drop), so the mirror's count is unknown again.
+     */
+    data class Unread(
+        val count: Int?,
+        override val atMs: Long,
+    ) : Status
+
     /** Worn or not: only from a frame probe P4 proved (no caller until then). */
     data class Worn(
         val worn: Boolean,

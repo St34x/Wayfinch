@@ -40,7 +40,8 @@ def test_frames_without_the_new_fields_stay_valid(schema, validator):
 
 
 def test_the_new_fields_are_the_last_property_of_their_body(schema):
-    assert list(schema["$defs"]["body.msg.out"]["properties"])[-1] == "agent"
+    # level 4 appended `file` after `agent` (protocol/README.md "Attachments"): new keys only ever go last
+    assert list(schema["$defs"]["body.msg.out"]["properties"])[-2:] == ["agent", "file"]
     assert list(schema["$defs"]["body.welcome"]["properties"])[-1] == "agents"
 
 

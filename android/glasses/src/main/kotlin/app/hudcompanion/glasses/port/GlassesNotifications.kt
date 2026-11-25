@@ -99,13 +99,20 @@ public class GlassesNotifications(
         if (settings.get(SettingKeys.NOTIFICATIONS_ENABLED)) configure(enabled = true)
     }
 
-    /** The driver's delivery event for [key]; anything but `delivered` drops the item with a §8 reason. */
+    /**
+     * The driver's delivery event for [key]; anything but `delivered` drops the item with a §8 reason. A dead driver
+     * session (`session_dead`) while the link is up and the master is on is healed once per item: the controls go
+     * again (the driver restarts its session) and the same item is offered once more.
+     */
     internal fun delivered(
         key: String,
         status: String,
         reason: String,
     ) {
-        queue.released(key, if (status == DELIVERED) null else failure(reason))
+        val word = if (status == DELIVERED) null else failure(reason)
+        val up = synchronized(lock) { connected() }
+        val heal = word == SESSION_DEAD && up && settings.get(SettingKeys.NOTIFICATIONS_ENABLED)
+        if (heal) queue.reoffer(key, SESSION_DEAD) { configure(enabled = true) } else queue.released(key, word)
     }
 
     override fun send(item: OutgoingNotification) {
@@ -201,6 +208,7 @@ public class GlassesNotifications(
         private const val MSG_ID_KEY = "notifications.msg_id_high"
         private const val DELIVERED = "delivered"
         private const val NEEDS_RECONNECT = "needs_reconnect"
+        private const val SESSION_DEAD = "session_dead"
         private const val STATUS_PREFIX = "status_"
 
         private val DISPLAY_CARD =
@@ -221,9 +229,16 @@ public class GlassesNotifications(
                 "file_service_unavailable",
             )
 
-        /** Driver reasons with a §8 word of their own (the firmware statuses by number, `FileService.statusName`). */
+        /**
+         * Driver reasons with a §8 word of their own (the firmware statuses by number, `FileService.statusName`);
+         * `queue_full_or_unavailable` and `session_dead` both mean the driver's notification session is not running.
+         */
         private val FAILURES =
             mapOf(
+                "queue_full_or_unavailable" to SESSION_DEAD,
+                SESSION_DEAD to SESSION_DEAD,
+                "blocked_app" to "blocked_app",
+                "transfer_failed" to "transfer_failed",
                 "ack_timeout" to "ack_timeout",
                 "ble_write_rejected" to "write_rejected",
                 "START_ERR" to "status_1",

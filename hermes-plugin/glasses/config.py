@@ -185,6 +185,11 @@ def resolve_state_dir(cfg: GlassesConfig, hermes_home: os.PathLike[str] | str) -
     return Path(cfg.state_dir) if cfg.state_dir else Path(hermes_home) / PLATFORM_NAME
 
 
+def default_state_dir(cfg: GlassesConfig) -> Path:
+    """``resolve_state_dir`` with the process's Hermes home (``HERMES_HOME``, else ``~/.hermes``), as the edge uses."""
+    return resolve_state_dir(cfg, os.environ.get("HERMES_HOME") or Path.home() / ".hermes")
+
+
 def environ_reader(environ: Mapping[str, str] | None = None) -> Callable[[str], str]:
     env = os.environ if environ is None else environ
     return lambda name: (env.get(name) or "").strip()

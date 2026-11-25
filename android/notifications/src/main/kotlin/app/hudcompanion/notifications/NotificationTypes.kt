@@ -2,8 +2,9 @@
 package app.hudcompanion.notifications
 
 /**
- * What the filter reads of one posted notification, before any text is read: its key and package and the flags of
- * the skips. [ongoing] is an ongoing event or a foreground-service notification. RAM only; [toString] holds no key.
+ * What the filter reads of one posted notification, before any text is read: its key and package, the flags of the
+ * skips and its [channel] (the one channel of our own app that is a source, `NotificationIntake`'s `ownChannels`).
+ * [ongoing] is an ongoing event or a foreground-service notification. RAM only; [toString] holds no key.
  */
 internal data class NotificationMeta(
     val key: String,
@@ -12,6 +13,7 @@ internal data class NotificationMeta(
     val ongoing: Boolean,
     val localOnly: Boolean,
     val secret: Boolean,
+    val channel: String? = null,
 ) {
     override fun toString(): String = "NotificationMeta(summary=$summary ongoing=$ongoing local=$localOnly)"
 }
@@ -19,13 +21,14 @@ internal data class NotificationMeta(
 /**
  * The texts of an admitted notification, read only after the filter let it through: [sender] and [latest] of the
  * newest MessagingStyle message, the extras `EXTRA_TITLE` ([title]), `EXTRA_CONVERSATION_TITLE` ([conversation]),
- * `EXTRA_BIG_TEXT` ([bigText]) and `EXTRA_TEXT` ([text]), the app label and the post time. RAM only; [toString]
- * holds a length, never a text.
+ * `EXTRA_SUB_TEXT` ([subText]), `EXTRA_BIG_TEXT` ([bigText]) and `EXTRA_TEXT` ([text]), the app label and the post
+ * time. RAM only; [toString] holds a length, never a text.
  */
 internal data class PostedText(
     val sender: String?,
     val title: String?,
     val conversation: String?,
+    val subText: String?,
     val latest: String?,
     val bigText: String?,
     val text: String?,
@@ -33,7 +36,7 @@ internal data class PostedText(
     val postTimeMs: Long,
 ) {
     override fun toString(): String {
-        val chars = listOfNotNull(sender, title, conversation, latest, bigText, text).sumOf { it.length }
+        val chars = listOfNotNull(sender, title, conversation, subText, latest, bigText, text).sumOf { it.length }
         return "PostedText(chars=$chars)"
     }
 }

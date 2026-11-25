@@ -124,6 +124,7 @@ internal class ProtoRig {
         )
     val controller: ProtoController =
         ProtoController(link, glasses, ProtoDispatchers(main, workerExecutor.asCoroutineDispatcher()))
+            .also { it.replyPage = { true } } // these tests draw every answer: the page switch on
 
     val fake: FakeGlassesText get() = adapters.last().inner
 

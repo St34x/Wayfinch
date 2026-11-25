@@ -7,6 +7,8 @@ import app.hudcompanion.core.revoke.RevocationHook
 import app.hudcompanion.hermeslink.enroll.EnrolEntry
 import app.hudcompanion.hermeslink.identity.KeystoreSealer
 import app.hudcompanion.hermeslink.identity.Sealer
+import app.hudcompanion.hermeslink.link.files.RECEIVED_DIR
+import app.hudcompanion.hermeslink.link.files.ReceivedFiles
 import java.io.File
 import java.util.concurrent.Executor
 
@@ -36,6 +38,7 @@ internal inline fun <T> chatFirst(
 internal class ChatEntry(
     ports: Ports,
     writer: Executor = chatStoreWriter(),
+    notice: ReplyNotice? = null,
 ) {
     /** The process's revocation as the entry sees it: step 5 of the sequence and the stored revoked flag. */
     interface Revocation {
@@ -44,19 +47,26 @@ internal class ChatEntry(
         fun revoked(): Boolean
     }
 
-    /** The store's directory and sealer, the revocation, and the dirs a store may never live under. */
+    /** The store's dir and sealer, the revocation, the dirs a store may never live under, the received files. */
+    @Suppress("LongParameterList") // reason: the entry's fixed ports; the received files are the fifth, with a default
     class Ports(
         val dir: File,
         val sealer: Sealer,
         val revocation: Revocation,
         val refusedRoots: List<File> = emptyList(),
+        val received: ReceivedFiles? = null,
     )
 
-    /** The chat of the process; the chat screen and the voice chain read its `view`. */
-    val log: ChatLog = ChatLog(ChatStore(ports.dir, ports.sealer, ports.refusedRoots), writer = writer)
+    /** The chat of the process; the chat screen and the voice chain read its `view`; `notice` shows reply notices. */
+    val log: ChatLog =
+        ChatLog(ChatStore(ports.dir, ports.sealer, ports.refusedRoots), writer = writer, notice = notice)
+
+    /** The agent's files on the phone (the card row downloads into it); null where a test builds none. */
+    val received: ReceivedFiles? = ports.received
 
     init {
         ports.revocation.register(chatWipe(log)) // before any read: a revocation from now on wipes it in the same run
+        ports.received?.let { ports.revocation.register(receivedWipe(it)) } // the agent's files go with the chat
         if (ports.revocation.revoked()) log.wipe() else log.load()
     }
 
@@ -92,7 +102,11 @@ internal class ChatEntry(
                     override fun revoked(): Boolean = enrol.revoked()
                 }
             val refused = listOf(app.cacheDir, app.codeCacheDir) // external storage is refused by its path anyway
-            return ChatEntry(Ports(app.filesDir, KeystoreSealer(CHAT_KEY_ALIAS), revocation, refused))
+            val received = ReceivedFiles(File(app.cacheDir, RECEIVED_DIR)) // app-private cache, never shared
+            return ChatEntry(
+                Ports(app.filesDir, KeystoreSealer(CHAT_KEY_ALIAS), revocation, refused, received),
+                notice = ReplyNotifier(app),
+            )
         }
     }
 }

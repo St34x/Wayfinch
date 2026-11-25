@@ -176,16 +176,49 @@ class SettingsDriverRunTest {
     @Test
     fun `the captured read reply gives head-up off and angle 30, absent tag 7 being off, with one log line`() {
         inbound(payload(CAPTURED_READ))
-        val read = GlassesSettings(level = 100, auto = true, height = 6, headUp = false, headUpAngle = 30)
+        val read = GlassesSettings(level = 100, auto = true, height = 6, headUp = false, headUpAngle = 30, unread = 1)
         assertEquals(read, port.settings.value)
         val logged = TestHooks.logLines.filter { it.startsWith("settings: read brightness=100 ") }
-        assertTrue(logged.any { it.endsWith(" headup=false angle=30") }, "${TestHooks.logLines}")
+        assertTrue(logged.any { it.endsWith(" headup=false angle=30 unread=1") }, "${TestHooks.logLines}")
+    }
+
+    @Test
+    fun `tag 19 is the glasses' unread count, a push without it keeps the count and a link drop forgets it`() {
+        inbound(bytes(0x08, 0x02, 0x10, 0x05, 0x22, 0x05, 0x08, 0x01, 0x98, 0x01, 0x03)) // tag 1, unread 3
+        assertEquals(3, port.settings.value.unread)
+        inbound(bytes(0x08, 0x03, 0x10, 0x06, 0x2A, 0x02, 0x10, 0x01)) // the silent push carries no count
+        assertEquals(3, port.settings.value.unread)
+        inbound(bytes(0x08, 0x02, 0x10, 0x07, 0x22, 0x04, 0x08, 0x01, 0x60, 0x57)) // full snapshot, no tag 19 = 0
+        assertEquals(0, port.settings.value.unread)
+        assertTrue(TestHooks.logLines.any { it.startsWith("settings: read ") && it.endsWith(" unread=0") })
+        glasses.release()
+        assertEquals(null, port.settings.value.unread)
+    }
+
+    @Test
+    fun `refreshSettings sends one settings read and no write, and nothing without a link`() {
+        assertTrue(port.refreshSettings())
+        assertEquals(1, settingsReads.get())
+        assertEquals(emptyList<ByteArray>(), settingsFrames.toList())
+        glasses.release()
+        assertFalse(port.refreshSettings())
+        assertEquals(1, settingsReads.get())
+    }
+
+    @Test
+    fun `a delivered notification asks the glasses for one settings read, a failed one does not`() {
+        val hooks = checkNotNull(DriverHooks.listener)
+        hooks.typed(DELIVERY, mapOf("notificationId" to "k1", "status" to "failed", "reason" to "session_dead"))
+        assertEquals(0, settingsReads.get(), "no read after a failed delivery")
+        hooks.typed(DELIVERY, mapOf("notificationId" to "k1", "status" to "delivered", "reason" to ""))
+        assertEquals(1, settingsReads.get(), "one read after the delivery")
+        assertEquals(emptyList<ByteArray>(), settingsFrames.toList())
     }
 
     @Test
     fun `a full reply with no head-up tags reads off and 0, a push without tag 1 keeps what was known`() {
         inbound(bytes(0x08, 0x02, 0x10, 0x05, 0x22, 0x06, 0x08, 0x01, 0x38, 0x01, 0x40, 0x28)) // tag 1, on, 40
-        assertEquals(GlassesSettings(headUp = true, headUpAngle = 40), port.settings.value)
+        assertEquals(GlassesSettings(headUp = true, headUpAngle = 40, unread = 0), port.settings.value)
         inbound(payload(CAPTURED_CHARGING_PUSH)) // no tag 1: tag 8 = 30, tag 7 absent = unknown, so "on" stays
         assertEquals(true, port.settings.value.headUp)
         assertEquals(30, port.settings.value.headUpAngle)
@@ -211,6 +244,9 @@ class SettingsDriverRunTest {
         private const val NONE = -1
         private const val HEADER = 8
         private const val CRC = 2
+
+        /** The driver's typed event of a finished notification transfer (`Bridge.sendTypedMessage`). */
+        private const val DELIVERY = "native_notification_delivery"
         val AUTO_OFF = listOf(0x1A, 0x04, 0x0A, 0x02, 0x08, 0x00)
         val HEAD_UP_OFF = listOf(0x1A, 0x04, 0x22, 0x02, 0x08, 0x00)
         val HEAD_UP_ON = listOf(0x1A, 0x04, 0x22, 0x02, 0x08, 0x01)
